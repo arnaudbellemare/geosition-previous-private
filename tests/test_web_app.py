@@ -128,6 +128,13 @@ def test_homepage_redirects_to_platform(client):
     assert response.headers["location"] == "/platform"
 
 
+def test_root_fastapi_entrypoint_exports_web_app():
+    """Root main.py deve esporre la stessa app FastAPI della piattaforma."""
+    import main as entrypoint
+
+    assert entrypoint.app is app
+
+
 def test_demo_contiene_form_audit(client):
     """La demo legacy deve contenere il form per l'URL di audit."""
     response = client.get("/demo")
