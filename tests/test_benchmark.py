@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from unittest.mock import patch
 
-import pytest
 from click.testing import CliRunner
 
 from geo_optimizer.core.benchmark.citation_share import compute_task_citation_metrics
@@ -62,6 +60,15 @@ def test_benchmark_store_run_persistence(tmp_path):
     assert store.get_benchmark_run(result.run_id) is not None
     snapshots = store.get_snapshots_for_run(result.run_id)
     assert len(snapshots) == 2
+
+    summary = store.get_latest_citation_share_summary("velora.example")
+    assert summary is not None
+    assert summary.sample_size == 2
+    assert summary.target_cited_count == 2
+    assert summary.target_citation_rate == 1.0
+    assert summary.provider_coverage == {"chatgpt": 1, "perplexity": 1}
+    assert summary.competitor_citation_rates["rivala.example"] == 1.0
+    assert summary.top_cited_sources["rivala.example"] == 2
 
 
 def test_citation_share_metrics_target_and_competitors():

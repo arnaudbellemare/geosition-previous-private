@@ -8,8 +8,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from geo_optimizer.core.audit import run_full_audit
-from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.benchmark.runner import run_domain_benchmark
+from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.collection.normalize import batch_from_dict, batch_to_benchmark_answers
 from geo_optimizer.core.monitor import normalize_monitor_domain
 from geo_optimizer.saas.auth import login_user, register_user, resolve_session
@@ -20,7 +20,6 @@ from geo_optimizer.saas.domain_verify import (
     verify_domain,
 )
 from geo_optimizer.saas.models import PlatformDashboard
-from geo_optimizer.saas.store import PlatformStore
 
 
 class PlatformService:
@@ -198,6 +197,30 @@ class PlatformService:
             "link": asdict(link),
         }
 
+    def citation_share_summary(self, token: str, *, domain: str = "") -> dict:
+        """Return latest AI-answer monitoring summary for a verified domain."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing citation share.")
+        self._require_verified(org.org_id, normalized)
+
+        from geo_optimizer.storage.paths import resolve_benchmark_db_path
+
+        bench_db = os.environ.get("GEO_BENCHMARK_DB")
+        benchmark_store = BenchmarkStore(Path(bench_db) if bench_db else resolve_benchmark_db_path())
+        summary = benchmark_store.get_latest_citation_share_summary(normalized)
+        if summary is None:
+            return {
+                "domain": normalized,
+                "has_data": False,
+                "message": "Run an AI benchmark to start monitoring citation share.",
+            }
+        return {
+            "has_data": True,
+            "summary": asdict(summary),
+        }
+
     def _require_verified(self, org_id: int, domain: str) -> None:
         for record in self.store.list_domains(org_id):
             if record.domain == domain and record.status == "verified":
@@ -212,6 +235,14 @@ class PlatformService:
         raise ValueError(
             "Verify your work-email domain before using standings, citations, audits, or benchmarks."
         )
+
+    def _primary_domain(self, org_id: int) -> str:
+        """Return the first verified domain, falling back to the first added domain."""
+        domains = self.store.list_domains(org_id)
+        for record in domains:
+            if record.status == "verified":
+                return record.domain
+        return domains[0].domain if domains else ""
 
     def _normalize_domain(self, domain: str) -> str:
         raw = domain.strip().lower()

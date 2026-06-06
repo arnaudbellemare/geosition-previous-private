@@ -8,11 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from geo_optimizer.core.benchmark.monitoring import build_citation_share_summary
 from geo_optimizer.models.config import BENCHMARK_DB_PATH, DEFAULT_BENCHMARK_RETENTION_DAYS
 from geo_optimizer.models.results.benchmark import (
     BenchmarkRunRecord,
     BenchmarkScheduleRecord,
     BenchmarkScoreBreakdown,
+    CitationShareSummary,
     CitationSnapshotRecord,
     CompetitorMentionRecord,
     EvidenceArtifactRecord,
@@ -529,6 +531,18 @@ class BenchmarkStore:
                 )
             )
         return results
+
+    def get_latest_citation_share_summary(self, domain: str) -> CitationShareSummary | None:
+        """Return the latest AI-answer monitoring summary for a domain."""
+        runs = self.list_benchmark_runs(domain, limit=1)
+        if not runs:
+            return None
+        run = runs[0]
+        return build_citation_share_summary(
+            run,
+            self.get_snapshots_for_run(run.run_id),
+            self.get_competitor_mentions_for_run(run.run_id),
+        )
 
     def get_schedule(self, domain: str) -> BenchmarkScheduleRecord | None:
         """Fetch schedule for a domain if present."""

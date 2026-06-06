@@ -23,7 +23,6 @@ from geo_optimizer.web.app import (
     app,
 )
 
-
 # ─── Fixture: AuditResult mock ───────────────────────────────────────────────
 
 
@@ -122,16 +121,17 @@ def client_strict():
 # ─── Test: GET / ─────────────────────────────────────────────────────────────
 
 
-def test_homepage_ritorna_200_e_html(client):
-    """GET / deve restituire 200 con content-type HTML."""
-    response = client.get("/")
+def test_homepage_redirects_to_platform(client):
+    """GET / deve portare alla piattaforma GEOSITION."""
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/platform"
+
+
+def test_demo_contiene_form_audit(client):
+    """La demo legacy deve contenere il form per l'URL di audit."""
+    response = client.get("/demo")
     assert response.status_code == 200
-    assert "text/html" in response.headers["content-type"]
-
-
-def test_homepage_contiene_form_audit(client):
-    """L'homepage deve contenere il form per l'URL di audit."""
-    response = client.get("/")
     assert b"url-input" in response.content
     assert b"GEOSITION" in response.content
 
@@ -264,7 +264,7 @@ def test_post_audit_usa_cache_per_secondo_request(client):
 
 def test_rate_limit_429_dopo_troppe_richieste(client):
     """Dopo aver superato il rate limit, deve restituire 429."""
-    from geo_optimizer.web.app import _RATE_LIMIT_MAX_REQUESTS, _RATE_LIMIT_WINDOW
+    from geo_optimizer.web.app import _RATE_LIMIT_MAX_REQUESTS
 
     mock_result = _make_mock_audit_result()
 
@@ -285,8 +285,9 @@ def test_rate_limit_429_dopo_troppe_richieste(client):
 
 def test_check_rate_limit_blocca_dopo_limite():
     """_check_rate_limit() returns False after exceeding the limit."""
-    from geo_optimizer.web.app import _RATE_LIMIT_MAX_REQUESTS, _RATE_LIMIT_WINDOW
     import time
+
+    from geo_optimizer.web.app import _RATE_LIMIT_MAX_REQUESTS
 
     test_ip = "10.0.0.99_test_rate_limit"
     now = time.time()
@@ -522,7 +523,6 @@ def test_verify_bearer_token_senza_geo_api_token_ritorna_true():
     """_verify_bearer_token returns True when GEO_API_TOKEN is not configured."""
     import geo_optimizer.web.app as app_module
     from geo_optimizer.web.app import _verify_bearer_token
-    from unittest.mock import MagicMock
 
     # Arrange: simulate _API_TOKEN = None
     original = app_module._API_TOKEN
@@ -545,7 +545,6 @@ def test_verify_bearer_token_con_token_corretto_ritorna_true():
     """_verify_bearer_token returns True with a valid token in the Authorization header."""
     import geo_optimizer.web.app as app_module
     from geo_optimizer.web.app import _verify_bearer_token
-    from unittest.mock import MagicMock
 
     # Arrange: imposta un token di test
     original = app_module._API_TOKEN
@@ -567,7 +566,6 @@ def test_verify_bearer_token_con_token_sbagliato_ritorna_false():
     """_verify_bearer_token returns False with an incorrect token."""
     import geo_optimizer.web.app as app_module
     from geo_optimizer.web.app import _verify_bearer_token
-    from unittest.mock import MagicMock
 
     # Arrange
     original = app_module._API_TOKEN
@@ -589,7 +587,6 @@ def test_verify_bearer_token_senza_header_authorization_ritorna_false():
     """_verify_bearer_token returns False when the Authorization header is missing."""
     import geo_optimizer.web.app as app_module
     from geo_optimizer.web.app import _verify_bearer_token
-    from unittest.mock import MagicMock
 
     # Arrange
     original = app_module._API_TOKEN
@@ -609,7 +606,6 @@ def test_verify_bearer_token_senza_header_authorization_ritorna_false():
 
 def test_post_audit_con_token_valido_restituisce_200(client):
     """POST /api/audit with GEO_API_TOKEN set and correct token returns 200."""
-    import os
     import geo_optimizer.web.app as app_module
 
     original_token = app_module._API_TOKEN

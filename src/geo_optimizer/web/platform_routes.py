@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from geo_optimizer.saas.service import PlatformService
@@ -246,6 +247,7 @@ async def api_dashboard(token: str = Depends(require_token)):
         "organization": asdict(dash.organization),
         "user": asdict(dash.user),
         "domains": [asdict(d) for d in dash.domains],
+        "primary_verified_domain": dash.primary_verified_domain,
         "competitors": [asdict(c) for c in dash.competitors],
         "prompts": [asdict(p) for p in dash.prompts],
         "recent_benchmarks": [asdict(b) for b in dash.recent_benchmarks],
@@ -288,6 +290,14 @@ async def api_add_prompt(body: PromptBody, token: str = Depends(require_token)):
 async def api_audit(body: DomainBody, token: str = Depends(require_token)):
     try:
         return _get_service().run_site_audit(token, body.domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/visibility/summary")
+async def api_visibility_summary(domain: str = "", token: str = Depends(require_token)):
+    try:
+        return _get_service().citation_share_summary(token, domain=domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
