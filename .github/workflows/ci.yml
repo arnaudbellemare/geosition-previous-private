@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          submodules: true
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v6
@@ -64,6 +66,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          submodules: true
 
       - uses: actions/setup-python@v6
         with:
@@ -85,3 +89,41 @@ jobs:
         run: |
           pip install .
           pip-audit --ignore-vuln CVE-2026-4539  # pygments: no fix version available yet
+
+  geo-aeo-tracker:
+    name: GEO/AEO Tracker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/geo-aeo-tracker/package-lock.json
+
+      - name: Install and build submodule
+        run: |
+          cd apps/geo-aeo-tracker
+          npm ci
+          npm run build
+
+  seo-artifacts:
+    name: SEO program artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install npm devdeps and verify SEO artifacts
+        run: |
+          npm ci
+          npm run seo:verify
