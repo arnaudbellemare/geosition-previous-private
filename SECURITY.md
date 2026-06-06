@@ -16,7 +16,7 @@ If you discover a security vulnerability in GEO Optimizer, please report it resp
 
 ### How to Report
 
-1. **Email**: Send details to [juancamilo.auriti@gmail.com](mailto:juancamilo.auriti@gmail.com)
+1. **Email**: Send details to [asapbellemare@gmail.com](mailto:asapbellemare@gmail.com)
 2. **Subject**: `[SECURITY] GEO Optimizer — Brief description`
 3. **Include**:
    - Description of the vulnerability

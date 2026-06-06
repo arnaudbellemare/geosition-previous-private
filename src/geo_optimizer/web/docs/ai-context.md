@@ -232,4 +232,4 @@ cp ~/geosition/ai-context/kiro-steering.md .kiro/steering/geo-optimizer.md
 
 ---
 
-*GEOSITION by Juan Camilo Auriti — https://github.com/auriti-labs/geosition*
+*GEOSITION by Arnaud Bellemare — https://github.com/arnaudbellemare/geosition*

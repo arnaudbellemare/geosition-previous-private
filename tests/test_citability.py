@@ -1144,7 +1144,7 @@ class TestChatgptShopping:
                 "@type": "Product",
                 "name": "GEOSITION Pro",
                 "image": "https://example.com/img.jpg",
-                "brand": {"@type": "Brand", "name": "Auriti Labs"},
+                "brand": {"@type": "Brand", "name": "Arnaud Bellemare"},
                 "offers": {
                     "price": "99.00",
                     "availability": "https://schema.org/InStock"
@@ -1936,13 +1936,13 @@ class TestEntityResolution:
         html = """
         <html><head>
             <script type="application/ld+json">
-            {"@type": "Organization", "name": "Auriti Labs",
+            {"@type": "Organization", "name": "Arnaud Bellemare",
              "description": "Open-source AI optimization tools",
-             "sameAs": ["https://github.com/Auriti-Labs", "https://twitter.com/AuritiLabs"]}
+             "sameAs": ["https://github.com/arnaudbellemare", "https://twitter.com/ArnaudBellemare"]}
             </script>
         </head>
         <body>
-            <p>Auriti Labs is an open-source organization that builds tools
+            <p>Arnaud Bellemare is an open-source organization that builds tools
             for AI search engine optimization and web visibility.</p>
         </body></html>
         """
@@ -1987,15 +1987,15 @@ class TestKgDensity:
         """Content with many explicit relationship statements scores high."""
         html = """
         <html><body>
-            <p>GEOSITION is a Python toolkit developed by Auriti Labs.
+            <p>GEOSITION is a Python toolkit developed by Arnaud Bellemare.
             It is part of the open-source AI tools ecosystem. The project
             was founded in 2025 and is based in Italy. The tool belongs to
             the category of SEO optimization software. It was created by
             Juan Camilo and is maintained by the community.</p>
             <script type="application/ld+json">
             {"@type": "SoftwareApplication", "name": "GEOSITION",
-             "author": {"@type": "Organization", "name": "Auriti Labs"},
-             "publisher": {"@type": "Organization", "name": "Auriti Labs"}}
+             "author": {"@type": "Organization", "name": "Arnaud Bellemare"},
+             "publisher": {"@type": "Organization", "name": "Arnaud Bellemare"}}
             </script>
         </body></html>
         """

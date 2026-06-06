@@ -13,7 +13,7 @@ Tests all core business logic, utilities, models, and configuration:
 
 All HTTP calls are mocked — no network access.
 
-Author: Juan Camilo Auriti
+Author: Arnaud Bellemare
 """
 
 import os

@@ -12,7 +12,7 @@
     "PDF and HTML report export"
   ],
   "installation": "pip install geosition",
-  "documentation": "https://auriti-labs.github.io/geosition/",
-  "repository": "https://github.com/Auriti-Labs/geosition",
+  "documentation": "https://arnaudbellemare.github.io/geosition/",
+  "repository": "https://github.com/arnaudbellemare/geosition",
   "license": "MIT"
 }

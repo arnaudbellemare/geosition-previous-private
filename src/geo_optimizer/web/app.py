@@ -630,7 +630,7 @@ async def stats():
         github_data, pypi_data, geo_stats = await asyncio.gather(
             asyncio.to_thread(
                 _fetch_json,
-                "https://api.github.com/repos/Auriti-Labs/geosition",
+                "https://api.github.com/repos/arnaudbellemare/geosition",
                 {"User-Agent": "GEOSITION", "Accept": "application/vnd.github.v3+json"},
             ),
             asyncio.to_thread(
@@ -1639,16 +1639,16 @@ async def llms_txt():
         "- Python API: `from geo_optimizer import run_full_audit` — programmatic access\n"
         "- Plugin system: Custom checks via `CheckRegistry` — extend without forking\n\n"
         "## Documentation\n\n"
-        "- [Getting Started](https://auriti-labs.github.io/geosition/getting-started/): Install and first audit\n"
-        "- [GEO Audit](https://auriti-labs.github.io/geosition/geo-audit/): Full CLI reference\n"
-        "- [Scoring Rubric](https://auriti-labs.github.io/geosition/scoring-rubric/): All 8 categories explained\n"
-        "- [MCP Server](https://auriti-labs.github.io/geosition/mcp-server/): AI agent integration\n"
-        "- [CI/CD](https://auriti-labs.github.io/geosition/ci-cd/): GitHub Actions integration\n"
-        "- [GEO Methods](https://auriti-labs.github.io/geosition/geo-methods/): 47 research-backed methods\n\n"
+        "- [Getting Started](https://arnaudbellemare.github.io/geosition/getting-started/): Install and first audit\n"
+        "- [GEO Audit](https://arnaudbellemare.github.io/geosition/geo-audit/): Full CLI reference\n"
+        "- [Scoring Rubric](https://arnaudbellemare.github.io/geosition/scoring-rubric/): All 8 categories explained\n"
+        "- [MCP Server](https://arnaudbellemare.github.io/geosition/mcp-server/): AI agent integration\n"
+        "- [CI/CD](https://arnaudbellemare.github.io/geosition/ci-cd/): GitHub Actions integration\n"
+        "- [GEO Methods](https://arnaudbellemare.github.io/geosition/geo-methods/): 47 research-backed methods\n\n"
         "## Reference\n\n"
-        "- [AI Bots Reference](https://auriti-labs.github.io/geosition/ai-bots-reference/): 27 AI crawlers documented\n"
-        "- [Troubleshooting](https://auriti-labs.github.io/geosition/troubleshooting/): Common issues\n"
-        "- [Changelog](https://github.com/Auriti-Labs/geosition/blob/main/CHANGELOG.md): Full release history\n"
+        "- [AI Bots Reference](https://arnaudbellemare.github.io/geosition/ai-bots-reference/): 27 AI crawlers documented\n"
+        "- [Troubleshooting](https://arnaudbellemare.github.io/geosition/troubleshooting/): Common issues\n"
+        "- [Changelog](https://github.com/arnaudbellemare/geosition/blob/main/CHANGELOG.md): Full release history\n"
         "- [PyPI](https://pypi.org/project/geosition/): Package and version history\n\n"
         "## Research Foundation\n\n"
         "- GEO: Generative Engine Optimization — Princeton NLP, KDD 2024 — https://arxiv.org/abs/2311.09735\n"
@@ -1656,8 +1656,8 @@ async def llms_txt():
         "- llms.txt specification — Answer.AI — https://llmstxt.org/\n"
         "- geo-checklist.dev standard — https://geo-checklist.dev/\n\n"
         "## Optional\n\n"
-        "- [GitHub Issues](https://github.com/Auriti-Labs/geosition/issues): Bug reports and feature requests\n"
-        "- [Releases RSS](https://github.com/Auriti-Labs/geosition/releases.atom): Subscribe to new releases\n"
+        "- [GitHub Issues](https://github.com/arnaudbellemare/geosition/issues): Bug reports and feature requests\n"
+        "- [Releases RSS](https://github.com/arnaudbellemare/geosition/releases.atom): Subscribe to new releases\n"
     )
     return PlainTextResponse(content=llms, media_type="text/plain")
 

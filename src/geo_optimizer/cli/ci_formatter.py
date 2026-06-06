@@ -121,7 +121,7 @@ def format_audit_sarif(result: AuditResult) -> str:
                 "tool": {
                     "driver": {
                         "name": "GEOSITION",
-                        "informationUri": "https://github.com/auriti-labs/geosition",
+                        "informationUri": "https://github.com/arnaudbellemare/geosition",
                         "version": _get_version(),
                         "rules": rules,
                     }

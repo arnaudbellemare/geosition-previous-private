@@ -7,7 +7,7 @@
 ### Make your website visible to AI search engines
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-3776ab?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![CI](https://github.com/Auriti-Labs/geosition/actions/workflows/ci.yml/badge.svg)](https://github.com/Auriti-Labs/geosition/actions)
+[![CI](https://github.com/arnaudbellemare/geosition/actions/workflows/ci.yml/badge.svg)](https://github.com/arnaudbellemare/geosition/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8b5cf6?style=flat-square)](https://modelcontextprotocol.io)
 **Audit · Score · Fix · Monitor — for AI citation readiness.**
@@ -236,7 +236,7 @@ geo audit --url https://example.com --format github    # GitHub Actions annotati
 
 ```yaml
 # .github/workflows/geo.yml
-- uses: Auriti-Labs/geosition@v1
+- uses: arnaudbellemare/geosition@v1
   with:
     url: https://yoursite.com
     min-score: 70        # Fail the build if score drops below 70
@@ -378,12 +378,12 @@ All URL inputs are validated against private IP ranges (RFC 1918, loopback, link
 ## Contributing
 
 ```bash
-git clone https://github.com/Auriti-Labs/geosition.git
+git clone https://github.com/arnaudbellemare/geosition.git
 cd geosition && pip install -e ".[dev]"   # or: pip install geosition
 pytest tests/ -v   # 1393 tests
 ```
 
-[Bug reports](https://github.com/Auriti-Labs/geosition/issues/new) · [Feature requests](https://github.com/Auriti-Labs/geosition/issues/new) · [CONTRIBUTING.md](CONTRIBUTING.md)
+[Bug reports](https://github.com/arnaudbellemare/geosition/issues/new) · [Feature requests](https://github.com/arnaudbellemare/geosition/issues/new) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
 
@@ -393,6 +393,6 @@ pytest tests/ -v   # 1393 tests
 
 If this saved you time, a star helps others find it.
 
-[![Star on GitHub](https://img.shields.io/github/stars/Auriti-Labs/geosition?style=for-the-badge&color=facc15&logo=github&label=Star)](https://github.com/Auriti-Labs/geosition/stargazers)
+[![Star on GitHub](https://img.shields.io/github/stars/arnaudbellemare/geosition?style=for-the-badge&color=facc15&logo=github&label=Star)](https://github.com/arnaudbellemare/geosition/stargazers)
 
 </div>

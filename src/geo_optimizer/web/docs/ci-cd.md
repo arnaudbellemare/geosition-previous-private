@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Auriti-Labs/geosition@v1
+      - uses: arnaudbellemare/geosition@v1
         with:
           url: https://yoursite.com
 ```
@@ -46,7 +46,7 @@ That's it. The action installs Python, installs `geosition`, runs the audit, and
 ### Enforce a minimum score
 
 ```yaml
-- uses: Auriti-Labs/geosition@v1
+- uses: arnaudbellemare/geosition@v1
   with:
     url: https://yoursite.com
     min-score: 70
@@ -69,7 +69,7 @@ The step fails if the score drops below 70.
 ### SARIF upload (GitHub Security tab)
 
 ```yaml
-- uses: Auriti-Labs/geosition@v1
+- uses: arnaudbellemare/geosition@v1
   with:
     url: https://yoursite.com
     format: sarif
@@ -82,7 +82,7 @@ When `format: sarif`, results automatically appear in the **Security** tab of yo
 ### Post results as a PR comment
 
 ```yaml
-- uses: Auriti-Labs/geosition@v1
+- uses: arnaudbellemare/geosition@v1
   id: geo
   with:
     url: https://yoursite.com
@@ -98,14 +98,14 @@ When `format: sarif`, results automatically appear in the **Security** tab of yo
         owner: context.repo.owner,
         repo: context.repo.repo,
         issue_number: context.issue.number,
-        body: `## ${emoji} GEO Audit Results\n\n| Metric | Value |\n|--------|-------|\n| Score | **${score}**/100 |\n| Band | \`${band}\` |\n\n_Powered by [GEOSITION](https://github.com/Auriti-Labs/geosition)_`
+        body: `## ${emoji} GEO Audit Results\n\n| Metric | Value |\n|--------|-------|\n| Score | **${score}**/100 |\n| Band | \`${band}\` |\n\n_Powered by [GEOSITION](https://github.com/arnaudbellemare/geosition)_`
       });
 ```
 
 ### JUnit output (for CI dashboards)
 
 ```yaml
-- uses: Auriti-Labs/geosition@v1
+- uses: arnaudbellemare/geosition@v1
   with:
     url: https://yoursite.com
     format: junit
@@ -130,7 +130,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: Auriti-Labs/geosition@v1
+      - uses: arnaudbellemare/geosition@v1
         id: geo
         with:
           url: https://yoursite.com

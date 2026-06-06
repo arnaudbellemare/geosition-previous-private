@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 📖 Documentation
-    url: https://auritidesign.it/docs/geosition/
+    url: https://arnaudbellemare.github.io/geosition/
     about: Check the docs before opening an issue
   - name: 💬 Discussions
-    url: https://github.com/Auriti-Labs/geosition/discussions
+    url: https://github.com/arnaudbellemare/geosition/discussions
     about: Ask questions or share ideas

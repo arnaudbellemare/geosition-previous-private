@@ -1,22 +1,22 @@
 title: GEOSITION
 description: "Make websites visible to AI search engines. Audit, fix, and optimize for ChatGPT, Perplexity, Claude, and Gemini."
-url: "https://auriti-labs.github.io"
+url: "https://arnaudbellemare.github.io"
 baseurl: "/geosition"
 lang: en
 
 author:
-  name: "Auriti Labs"
-  url: "https://github.com/Auriti-Labs"
+  name: "Arnaud Bellemare"
+  url: "https://github.com/arnaudbellemare"
 
-repository: Auriti-Labs/geosition
+repository: arnaudbellemare/geosition
 
 # SEO
 twitter:
   card: summary_large_image
 social:
-  name: Auriti Labs
+  name: Arnaud Bellemare
   links:
-    - https://github.com/Auriti-Labs
+    - https://github.com/arnaudbellemare
     - https://pypi.org/project/geosition/
 
 # Build

@@ -32,7 +32,7 @@ python3 --version
 **One-liner (recommended):**
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/auriti-labs/geosition/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/arnaudbellemare/geosition/main/install.sh | bash
 ```
 
 This script:
@@ -45,14 +45,14 @@ You never need to activate the venv manually — `./geo` handles it.
 
 > **Custom install path?** The `--dir` flag cannot be used with `curl | bash` (the flag is intercepted by `bash`, not the script). Download first, then pass the flag:
 > ```bash
-> curl -sSL https://raw.githubusercontent.com/auriti-labs/geosition/main/install.sh -o install.sh
+> curl -sSL https://raw.githubusercontent.com/arnaudbellemare/geosition/main/install.sh -o install.sh
 > bash install.sh --dir /custom/path
 > ```
 
 **Manual alternative** (if you prefer to inspect first):
 
 ```bash
-git clone https://github.com/auriti-labs/geosition.git ~/geosition
+git clone https://github.com/arnaudbellemare/geosition.git ~/geosition
 cd ~/geosition
 bash install.sh
 ```

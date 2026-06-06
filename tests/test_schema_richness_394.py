@@ -72,7 +72,7 @@ class TestSchemaRichnessGraduatedScoring:
                 "@type": "Article",
                 "headline": "GEO Guide",
                 "description": "Guida completa",
-                "author": {"@type": "Person", "name": "Auriti"},
+                "author": {"@type": "Person", "name": "Acme"},
                 "datePublished": "2026-01-01",
                 "dateModified": "2026-03-01",
                 "image": "https://example.com/img.jpg",
