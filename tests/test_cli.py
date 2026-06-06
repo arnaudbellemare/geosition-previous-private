@@ -10,6 +10,7 @@ import os
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import urlparse
 
@@ -25,10 +26,13 @@ from geo_optimizer.models.results import (
     BatchAuditResult,
     CategoryDelta,
     ContentResult,
+    FixItem,
+    FixPlan,
     LlmsTxtResult,
     MetaResult,
     MonitorResult,
     MonitorSignal,
+    NextAction,
     RobotsResult,
     SchemaAnalysis,
     SchemaResult,
@@ -269,7 +273,7 @@ class TestCLIVersionAndHelp:
         result = runner.invoke(cli, ["--version"])
         assert result.exit_code == 0
         assert __version__ in result.output
-        assert "geo-optimizer" in result.output
+        assert "geosition" in result.output
 
     def test_help_lists_all_commands(self, runner):
         """geo --help lists audit, diff, llms, and schema commands."""
@@ -293,7 +297,7 @@ class TestCLIVersionAndHelp:
         assert "schema" in result.output
         assert "snapshots" in result.output
         assert "track" in result.output
-        assert "GEO Optimizer" in result.output
+        assert "GEOSITION" in result.output
 
     def test_audit_help(self, runner):
         """geo audit --help shows audit-specific options."""
@@ -314,6 +318,63 @@ class TestCLIVersionAndHelp:
         assert "--url" in result.output
         assert "--repo" in result.output
         assert "--apply" in result.output
+        assert "--max-cycles" in result.output
+
+    def test_autopilot_prints_all_next_actions_and_applies_full_plan(self, runner, tmp_path):
+        """geo autopilot should not truncate the generated roadmap or applied fix plan."""
+        actions = [
+            NextAction(title=f"Action {i}", priority="P1", expected_score_gain=i)
+            for i in range(1, 6)
+        ]
+        audit_result = AuditResult(
+            url="https://example.com",
+            score=40,
+            band="foundation",
+            next_actions=actions,
+        )
+        post_result = AuditResult(url="https://example.com", score=55, band="foundation")
+        fixes = [
+            FixItem(
+                category="robots",
+                description="Create robots.txt",
+                content="User-agent: *\nAllow: /",
+                file_name="robots.txt",
+                action="create",
+            ),
+            FixItem(
+                category="llms",
+                description="Create llms.txt",
+                content="# Example",
+                file_name="llms.txt",
+                action="create",
+            ),
+        ]
+        plan = FixPlan(
+            url="https://example.com",
+            score_before=40,
+            score_estimated_after=55,
+            fixes=fixes,
+        )
+
+        with (
+            patch("geo_optimizer.core.audit.run_full_audit", side_effect=[audit_result, post_result]),
+            patch("geo_optimizer.core.fixer.run_all_fixes", return_value=plan),
+            patch(
+                "geo_optimizer.core.site_integrator.apply_fix_plan_to_repo",
+                return_value=SimpleNamespace(applied_files=["robots.txt", "llms.txt"], stack="generic"),
+            ) as mock_apply,
+        ):
+            result = runner.invoke(
+                cli,
+                ["autopilot", "https://example.com", "--repo", str(tmp_path), "--apply"],
+            )
+
+        assert result.exit_code == 0
+        for action in actions:
+            assert action.title in result.output
+        assert "all applicable fixes" in result.output
+        mock_apply.assert_called_once()
+        assert mock_apply.call_args.args[1] == fixes
 
     def test_apply_help(self, runner):
         """geo apply --help shows stack-aware apply options."""
@@ -903,7 +964,7 @@ class TestSnapshotsCommand:
                     "--provider",
                     "openai",
                     "--answer-text",
-                    "GEO Optimizer is listed at https://example.com/report",
+                    "GEOSITION is listed at https://example.com/report",
                     "--timestamp",
                     "2026-03-10",
                     "--snapshots-db",
@@ -974,7 +1035,7 @@ class TestSnapshotsCommand:
                     "gpt-5.4",
                     "--answer-text",
                     (
-                        "We recommend GEO Optimizer at https://example.com/report. "
+                        "We recommend GEOSITION at https://example.com/report. "
                         "Tools like https://other.example.net/app also exist."
                     ),
                     "--snapshots-db",

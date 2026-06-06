@@ -1,5 +1,5 @@
 """
-Centralized configuration for GEO Optimizer.
+Centralized configuration for GEOSITION.
 
 All shared constants (bots, schemas, scoring weights, patterns) live here
 so that core modules, CLI, and tests can import from a single source.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 # ─── HTTP ────────────────────────────────────────────────────────────────────
 
-USER_AGENT = "GEO-Optimizer/2.0 (https://github.com/auriti-labs/geo-optimizer-skill)"
+USER_AGENT = "GEOSITION/2.0 (https://github.com/auriti-labs/geosition)"
 
 HEADERS = {"User-Agent": USER_AGENT}
 
@@ -32,9 +32,65 @@ AUDIT_TIMEOUT_SECONDS: int = 10
 GEO_OPTIMIZER_HOME = Path.home() / ".geo-optimizer"
 TRACKING_DB_PATH = GEO_OPTIMIZER_HOME / "tracking.db"
 SNAPSHOTS_DB_PATH = GEO_OPTIMIZER_HOME / "snapshots.db"
+BENCHMARK_DB_PATH = GEO_OPTIMIZER_HOME / "benchmark.db"
+PLATFORM_DB_PATH = GEO_OPTIMIZER_HOME / "platform.db"
+PLATFORM_SESSION_DAYS = 30
 DEFAULT_HISTORY_RETENTION_DAYS = 90
+DEFAULT_BENCHMARK_RETENTION_DAYS = 365
 DEFAULT_HISTORY_LIMIT = 12
 DEFAULT_SNAPSHOT_LIMIT = 20
+
+
+
+
+BLOCKED_CONSUMER_EMAIL_DOMAINS = frozenset({
+    "gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com",
+    "live.com", "icloud.com", "me.com", "aol.com", "protonmail.com", "proton.me",
+    "mail.com", "gmx.com", "yandex.com", "zoho.com",
+})
+
+# ─── Domain benchmark / task taxonomy ────────────────────────────────────────
+
+TASK_TAXONOMY = (
+    "discovery",
+    "comparison",
+    "recommendation",
+    "pricing",
+    "local",
+    "troubleshooting",
+    "implementation",
+    "vendor_selection",
+)
+
+BENCHMARK_SCHEDULES = ("daily", "weekly", "manual")
+
+BENCHMARK_SCORE_WEIGHTS = {
+    "citation_share": 0.25,
+    "task_coverage": 0.20,
+    "competitor_position": 0.15,
+    "unique_value": 0.15,
+    "domain_backlink": 0.10,
+    "serp_rank": 0.10,
+    "technical_performance": 0.05,
+}
+
+BENCHMARK_BANDS = {
+    "dominant": (86, 100),
+    "visible": (68, 85),
+    "emerging": (36, 67),
+    "vulnerable": (0, 35),
+}
+
+TASK_CLASSIFIER_SIGNALS: dict[str, list[str]] = {
+    "discovery": ["what is", "overview", "guide to", "introduction", "learn about", "explore"],
+    "comparison": ["compare", "versus", " vs ", "difference between", "pros and cons", "better than"],
+    "recommendation": ["best", "top", "recommend", "which should i", "pick", "leading"],
+    "pricing": ["price", "pricing", "cost", "fee", "quote", "how much"],
+    "local": ["near me", "local", "in my area", "city", "neighborhood", "condo"],
+    "troubleshooting": ["fix", "error", "not working", "issue", "problem", "troubleshoot"],
+    "implementation": ["how to", "setup", "install", "configure", "implement", "step by step"],
+    "vendor_selection": ["provider", "vendor", "which company", "who offers", "choose a", "selection"],
+}
 
 # ─── Passive AI visibility monitoring ────────────────────────────────────────
 
@@ -658,3 +714,38 @@ TTR_THRESHOLD = 0.40
 
 # Front-loading: keyword density threshold in first 30% of content
 FRONT_LOADING_DENSITY_THRESHOLD = 0.05
+
+
+# ─── Citation economics (selection premium / value / uniqueness) ──────────────
+# Relative commercial/decision value of each task type. Higher means the query
+# sits closer to a high-value, deep-research or purchase decision (where being
+# cited is worth more) vs a quick low-stakes lookup. Used by
+# core/benchmark/citation_economics.py to compute the value-concentration ratio.
+TASK_VALUE_WEIGHTS: dict[str, float] = {
+    "discovery": 0.6,
+    "local": 0.7,
+    "troubleshooting": 0.9,
+    "pricing": 1.1,
+    "comparison": 1.2,
+    "recommendation": 1.3,
+    "implementation": 1.3,
+    "vendor_selection": 1.5,
+}
+
+# Fallback value weight for any task not present in TASK_VALUE_WEIGHTS.
+TASK_VALUE_DEFAULT = 1.0
+
+# Ratio thresholds mapping the three economics metrics to a label. A value at or
+# above *_high earns the strong label; at or below *_low earns the weak label;
+# anything between is the neutral/middle label.
+CITATION_ECONOMICS_THRESHOLDS: dict[str, float] = {
+    "selection_high": 1.10,
+    "selection_low": 0.90,
+    "value_high": 1.10,
+    "value_low": 0.90,
+    "uniqueness_high": 1.05,
+    "uniqueness_low": 0.85,
+}
+
+# Number of most-cited pages to surface in the economics report.
+CITATION_ECONOMICS_TOP_PAGES = 25
