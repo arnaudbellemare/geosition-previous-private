@@ -1,0 +1,3 @@
+[submodule "apps/geo-aeo-tracker"]
+	path = apps/geo-aeo-tracker
+	url = https://github.com/danishashko/geo-aeo-tracker
