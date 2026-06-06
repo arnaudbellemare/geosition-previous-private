@@ -2,7 +2,7 @@
 Rich formatter for premium CLI output — design v2.
 
 Requires ``rich`` as an optional dependency:
-    pip install geo-optimizer-skill[rich]
+    pip install geosition[rich]
 
 Design: immersive dashboard with gradient, large gauge, stacked bar
 for category breakdown, detailed cards with micro-bar, and motivational footer.
@@ -1194,10 +1194,10 @@ def format_audit_rich(result: AuditResult) -> str:
     # ── 8. Footer ────────────────────────────────────────────────
     console.print()
     footer = Text()
-    footer.append("  GEO Optimizer", style=f"bold {_COLORS['brand_1']}")
+    footer.append("  GEOSITION", style=f"bold {_COLORS['brand_1']}")
     footer.append(f"  v{__version__}", style=_COLORS["dim"])
     footer.append("  •  ", style=_COLORS["dim"])
-    footer.append("github.com/Auriti-Labs/geo-optimizer-skill", style=f"{_COLORS['dim']} underline")
+    footer.append("github.com/Auriti-Labs/geosition", style=f"{_COLORS['dim']} underline")
     console.print(Align.center(footer))
 
     # Motivational message based on band

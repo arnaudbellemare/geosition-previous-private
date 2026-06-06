@@ -108,6 +108,9 @@ def pipeline_cmd(mode: str, url: str | None, repo_path: str | None, keyword: str
         "keyword": serp.keyword,
         "competitors": [asdict(c) for c in serp.competitors[:10]],
         "word_count_gap": serp.word_count_gap,
+        "crowdedness_score": serp.crowdedness_score,
+        "crowdedness_label": serp.crowdedness_label,
+        "serp_features": serp.serp_features,
         "keyword_gaps": serp.keyword_gaps[:20],
         "page1_requirements": serp.page1_requirements[:20],
     }
@@ -122,10 +125,10 @@ def pipeline_cmd(mode: str, url: str | None, repo_path: str | None, keyword: str
                     f"URL: {url}",
                     f"Keyword: {payload['keyword']}",
                     f"Competitors analyzed: {len(payload['competitors'])}",
+                    f"SERP crowdedness: {payload['crowdedness_score']}/100 ({payload['crowdedness_label']})",
                     f"Word-count gap: {payload['word_count_gap']}",
                     "Top requirements:",
                     *[f"  - {item}" for item in payload["page1_requirements"][:6]],
                 ]
             )
         )
-

@@ -1,13 +1,13 @@
 ---
 title: "Skill System"
-description: "GEO Optimizer's internal skill framework for maintainers. Covers skill registration, plugin entry points, and the AuditCheck protocol."
+description: "GEOSITION's internal skill framework for maintainers. Covers skill registration, plugin entry points, and the AuditCheck protocol."
 date: 2026-04-28
 tags: [skill-system, plugins, entry-points, maintainer]
 ---
 
 # Skill System
 
-GEO Optimizer now includes a minimal internal skill framework for maintainers.
+GEOSITION now includes a minimal internal skill framework for maintainers.
 
 This layer does **not** replace the existing audit engine, MCP server, or plugin system. It standardizes how AI-facing workflows should consume them.
 

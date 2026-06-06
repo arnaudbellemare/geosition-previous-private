@@ -11,7 +11,7 @@ from geo_optimizer.models.results import TurnResult
 
 class TestCountMentions:
     def test_counts_case_insensitive(self):
-        assert _count_mentions("GEO Optimizer is great. geo optimizer rocks.", "GEO Optimizer") == 2
+        assert _count_mentions("GEOSITION is great. geosition rocks.", "GEOSITION") == 2
 
     def test_zero_mentions(self):
         assert _count_mentions("This tool is useful.", "BrandX") == 0

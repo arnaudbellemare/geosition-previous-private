@@ -1,6 +1,6 @@
 {
   "framework": "unknown",
-  "language": "javascript",
+  "language": "typescript",
   "styling": {
     "tailwind": false,
     "cssModules": false,
@@ -17,5 +17,5 @@
   "paths": {
     "components": "src/components"
   },
-  "detectedAt": "2026-04-24T03:49:38.513Z"
+  "detectedAt": "2026-05-05T03:20:11.873Z"
 }

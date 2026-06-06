@@ -24,6 +24,8 @@ from urllib.parse import urlparse
 
 import click
 
+from geo_optimizer.utils.seo_program_note import MARKDOWN_SEO_SECTION, REPO_SEO_PROGRAM_FOOTER
+
 # ─── Score helpers ────────────────────────────────────────────────────────────
 
 _COLORS = {
@@ -708,7 +710,9 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         }.get(geo_band_key, "")
         if motiv:
             con.print(Align.center(Text(motiv, style=f"italic {_COLORS['dim']}")))
-        con.print(Align.center(Text("GEO Optimizer  •  github.com/Auriti-Labs/geo-optimizer-skill",
+        con.print()
+        con.print(Align.center(Text(REPO_SEO_PROGRAM_FOOTER, style=_COLORS["dim"])))
+        con.print(Align.center(Text("GEOSITION  •  github.com/Auriti-Labs/geosition",
                                     style=f"{_COLORS['dim']} underline")))
         con.print()
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
@@ -1480,6 +1484,8 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
                 click.echo(f"      {a.why[:80]}")
 
     click.echo()
+    click.echo(f"  {REPO_SEO_PROGRAM_FOOTER}")
+    click.echo()
 
 
 # ─── Markdown export ──────────────────────────────────────────────────────────
@@ -1810,5 +1816,8 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
         for a in result.next_actions[:6]:
             lines.append(f"- **{a.title}** [{a.priority}] +{a.expected_score_gain} pts — {a.why}")
         lines.append("")
+
+    lines.append(MARKDOWN_SEO_SECTION.rstrip())
+    lines.append("")
 
     return "\n".join(lines)

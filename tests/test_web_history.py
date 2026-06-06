@@ -9,7 +9,7 @@ import pytest
 
 from geo_optimizer.models.results import AuditResult
 
-pytest.importorskip("fastapi", reason="fastapi non installato (pip install geo-optimizer-skill[web])")
+pytest.importorskip("fastapi", reason="fastapi non installato (pip install geosition[web])")
 
 from geo_optimizer.web.app import _load_history_summary, _save_and_load_history_summary
 

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Have an idea to improve GEO Optimizer? We'd love to hear it.
+        Have an idea to improve GEOSITION? We'd love to hear it.
 
   - type: textarea
     id: problem

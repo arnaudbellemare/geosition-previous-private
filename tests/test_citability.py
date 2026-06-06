@@ -7,6 +7,8 @@ detection e scoring. Zero calls HTTP.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 from bs4 import BeautifulSoup
 
 from geo_optimizer.core.citability import (
@@ -62,6 +64,11 @@ from geo_optimizer.core.citability import (
 def _soup(html: str) -> BeautifulSoup:
     """Helper: creates a BeautifulSoup from an HTML string."""
     return BeautifulSoup(html, "html.parser")
+
+
+def _iso_days_ago(days: int) -> str:
+    """Return an ISO date relative to the test run date."""
+    return (datetime.now(tz=timezone.utc) - timedelta(days=days)).date().isoformat()
 
 
 # ============================================================================
@@ -473,12 +480,15 @@ class TestImageAltQuality:
 
 class TestContentFreshness:
     def test_json_ld_recente(self):
-        html = """
+        date_modified = _iso_days_ago(30)
+        date_published = _iso_days_ago(120)
+        current_year = datetime.now(tz=timezone.utc).year
+        html = f"""
         <html><body>
             <script type="application/ld+json">
-            {"@type": "Article", "dateModified": "2026-03-01", "datePublished": "2025-12-01"}
+            {{"@type": "Article", "dateModified": "{date_modified}", "datePublished": "{date_published}"}}
             </script>
-            <p>In 2026, AI search engines dominate.</p>
+            <p>In {current_year}, AI search engines dominate.</p>
         </body></html>
         """
         result = detect_content_freshness(_soup(html))
@@ -486,12 +496,14 @@ class TestContentFreshness:
         assert result.details["is_fresh"] is True
 
     def test_contenuto_vecchio(self):
-        html = """
+        date_modified = _iso_days_ago(800)
+        old_year = datetime.now(tz=timezone.utc).year - 2
+        html = f"""
         <html><body>
             <script type="application/ld+json">
-            {"@type": "Article", "dateModified": "2024-01-15"}
+            {{"@type": "Article", "dateModified": "{date_modified}"}}
             </script>
-            <p>Back in 2024 things were different.</p>
+            <p>Back in {old_year} things were different.</p>
         </body></html>
         """
         result = detect_content_freshness(_soup(html))
@@ -506,10 +518,11 @@ class TestContentFreshness:
 
     def test_freshness_level_very_fresh_1_mese(self):
         """Date 1 month ago → freshness_level = very_fresh, 4 citability points."""
-        html = """
+        date_modified = _iso_days_ago(30)
+        html = f"""
         <html><body>
             <script type="application/ld+json">
-            {"@type": "Article", "dateModified": "2026-03-01"}
+            {{"@type": "Article", "dateModified": "{date_modified}"}}
             </script>
         </body></html>
         """
@@ -519,10 +532,11 @@ class TestContentFreshness:
 
     def test_freshness_level_fresh_4_mesi(self):
         """Date 4 months ago → freshness_level = fresh, 3 citability points."""
-        html = """
+        date_modified = _iso_days_ago(120)
+        html = f"""
         <html><body>
             <script type="application/ld+json">
-            {"@type": "Article", "dateModified": "2025-12-01"}
+            {{"@type": "Article", "dateModified": "{date_modified}"}}
             </script>
         </body></html>
         """
@@ -532,10 +546,11 @@ class TestContentFreshness:
 
     def test_freshness_level_aging_8_mesi(self):
         """Date 8 months ago → freshness_level = aging, 2 citability points."""
-        html = """
+        date_modified = _iso_days_ago(240)
+        html = f"""
         <html><body>
             <script type="application/ld+json">
-            {"@type": "Article", "dateModified": "2025-08-01"}
+            {{"@type": "Article", "dateModified": "{date_modified}"}}
             </script>
         </body></html>
         """
@@ -545,10 +560,11 @@ class TestContentFreshness:
 
     def test_freshness_level_stale_14_mesi(self):
         """Date 14 months ago → freshness_level = stale, 0 citability points."""
-        html = """
+        date_modified = _iso_days_ago(420)
+        html = f"""
         <html><body>
             <script type="application/ld+json">
-            {"@type": "Article", "dateModified": "2025-02-01"}
+            {{"@type": "Article", "dateModified": "{date_modified}"}}
             </script>
         </body></html>
         """
@@ -1086,7 +1102,7 @@ class TestShoppingReadiness:
             <script type="application/ld+json">
             {
                 "@type": "Product",
-                "name": "GEO Optimizer Pro",
+                "name": "GEOSITION Pro",
                 "offers": {
                     "price": "99.00",
                     "availability": "https://schema.org/InStock"
@@ -1126,7 +1142,7 @@ class TestChatgptShopping:
             <script type="application/ld+json">
             {
                 "@type": "Product",
-                "name": "GEO Optimizer Pro",
+                "name": "GEOSITION Pro",
                 "image": "https://example.com/img.jpg",
                 "brand": {"@type": "Brand", "name": "Auriti Labs"},
                 "offers": {
@@ -1148,7 +1164,7 @@ class TestChatgptShopping:
             <script type="application/ld+json">
             {
                 "@type": "Product",
-                "name": "GEO Optimizer",
+                "name": "GEOSITION",
                 "offers": {"price": "49.00"}
             }
             </script>
@@ -1822,7 +1838,7 @@ class TestAnswerCapsule:
         """Paragraphs with facts in 30-120 words are answer capsules."""
         # ~50 words, starts direct, ends with period, has numeric fact
         para = (
-            "GEO Optimizer is an open-source Python toolkit that analyzes website "
+            "GEOSITION is an open-source Python toolkit that analyzes website "
             "visibility for AI search engines. In 2025, over 73% of websites were "
             "not optimized for generative engine retrieval. The tool scores pages "
             "on a 0-100 scale across 8 categories including robots.txt, schema, "
@@ -1873,7 +1889,7 @@ class TestTokenEfficiency:
         <html><body>
             <nav>Home | About | Contact</nav>
             <article>
-                <p>GEO Optimizer is a Python toolkit for AI search optimization.
+                <p>GEOSITION is a Python toolkit for AI search optimization.
                 It provides 8 audit categories covering robots.txt, schema, meta tags,
                 and content analysis. The tool scores pages on a 0-100 scale.</p>
                 <p>Research shows that 73% of websites lack proper AI optimization.
@@ -1971,13 +1987,13 @@ class TestKgDensity:
         """Content with many explicit relationship statements scores high."""
         html = """
         <html><body>
-            <p>GEO Optimizer is a Python toolkit developed by Auriti Labs.
+            <p>GEOSITION is a Python toolkit developed by Auriti Labs.
             It is part of the open-source AI tools ecosystem. The project
             was founded in 2025 and is based in Italy. The tool belongs to
             the category of SEO optimization software. It was created by
             Juan Camilo and is maintained by the community.</p>
             <script type="application/ld+json">
-            {"@type": "SoftwareApplication", "name": "GEO Optimizer",
+            {"@type": "SoftwareApplication", "name": "GEOSITION",
              "author": {"@type": "Organization", "name": "Auriti Labs"},
              "publisher": {"@type": "Organization", "name": "Auriti Labs"}}
             </script>

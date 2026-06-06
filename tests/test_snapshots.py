@@ -28,7 +28,7 @@ def test_snapshot_store_save_and_list_filters(tmp_path):
     first = store.save_snapshot(
         query="best GEO tool",
         prompt="What is the best GEO tool?",
-        answer_text="GEO Optimizer is cited at https://example.com and https://docs.example.com.",
+        answer_text="GEOSITION is cited at https://example.com and https://docs.example.com.",
         model="gpt-5.4",
         provider="openai",
         recorded_at="2026-03-10",

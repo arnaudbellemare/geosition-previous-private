@@ -21,7 +21,12 @@ from geo_optimizer.core.log_analyzer import analyze_log_file
     help="Output format",
 )
 def logs(log_file: str, output_format: str) -> None:
-    """Analyze server logs for AI crawler activity."""
+    """Count AI/LLM crawler hits from access logs (a proxy for "seen by the bot").
+
+    Uses your server or CDN logs (Apache/Nginx combined or JSON lines): this is not a
+    global model-side impression count, but how many requests matched known bots from
+    ``AI_BOTS`` in ``geo_optimizer.models.config``.
+    """
     result = analyze_log_file(log_file)
 
     if output_format == "json":

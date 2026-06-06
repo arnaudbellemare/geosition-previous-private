@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 # Optional dependency: skip tests if FastAPI or httpx are not installed
-pytest.importorskip("fastapi", reason="FastAPI non installato (pip install geo-optimizer-skill[web])")
+pytest.importorskip("fastapi", reason="FastAPI non installato (pip install geosition[web])")
 pytest.importorskip("httpx", reason="httpx non installato (pip install httpx)")
 
 from starlette.testclient import TestClient
@@ -133,7 +133,7 @@ def test_homepage_contiene_form_audit(client):
     """L'homepage deve contenere il form per l'URL di audit."""
     response = client.get("/")
     assert b"url-input" in response.content
-    assert b"GEO Optimizer" in response.content
+    assert b"GEOSITION" in response.content
 
 
 # ─── Test: GET /health ────────────────────────────────────────────────────────

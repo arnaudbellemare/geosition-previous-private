@@ -7,7 +7,7 @@ tags: [ai-context, claude, chatgpt, cursor, windsurf, mcp]
 
 # AI Context Files — Platform Guide
 
-GEO Optimizer provides platform-specific context files in the `ai-context/` folder. Each file is optimized for its platform's format and character limits.
+GEOSITION provides platform-specific context files in the `ai-context/` folder. Each file is optimized for its platform's format and character limits.
 
 > **TL;DR:** See `SKILL.md` for the quick-reference table. This doc has step-by-step setup for each platform.
 
@@ -22,7 +22,7 @@ GEO Optimizer provides platform-specific context files in the `ai-context/` fold
 ### Setup
 
 1. Go to [claude.ai](https://claude.ai) → click **Projects** in the sidebar
-2. Click **+ New Project** (e.g. "GEO Optimizer")
+2. Click **+ New Project** (e.g. "GEOSITION")
 3. Click **Add content** → **Upload file** → select `ai-context/claude-project.md`
 4. Start a new conversation inside the Project
 
@@ -49,7 +49,7 @@ Claude will have persistent GEO context across every conversation in that Projec
 1. Go to [chat.openai.com](https://chat.openai.com) → click your avatar → **My GPTs**
 2. Click **Create a GPT** → go to the **Configure** tab
 3. In the **Instructions** field, paste the full contents of `ai-context/chatgpt-custom-gpt.md`
-4. Give the GPT a name (e.g. "GEO Optimizer") and save
+4. Give the GPT a name (e.g. "GEOSITION") and save
 
 ### What to expect
 
@@ -97,12 +97,12 @@ Claude will have persistent GEO context across every conversation in that Projec
 
 ```bash
 mkdir -p .cursor/rules
-cp ~/geo-optimizer-skill/ai-context/cursor.mdc .cursor/rules/geo-optimizer.mdc
+cp ~/geosition/ai-context/cursor.mdc .cursor/rules/geosition.mdc
 ```
 
 Or copy manually:
 1. In your project root, create `.cursor/rules/` directory
-2. Copy `ai-context/cursor.mdc` → `.cursor/rules/geo-optimizer.mdc`
+2. Copy `ai-context/cursor.mdc` → `.cursor/rules/geosition.mdc`
 3. Cursor loads the rule automatically when you open matching files
 
 The `globs` pattern activates the rule for: `*.html`, `*.astro`, `*.tsx`, `*.jsx`, `*.php`, `robots.txt`, `llms.txt`, `*.json`
@@ -117,7 +117,7 @@ The `globs` pattern activates the rule for: `*.html`, `*.astro`, `*.tsx`, `*.jsx
 ### Frontmatter reference
 
 ```yaml
-description: "GEO Optimizer — make websites cited by AI search engines..."
+description: "GEOSITION — make websites cited by AI search engines..."
 globs: "**/*.html,**/*.astro,**/*.tsx,..."
 alwaysApply: false  # Only applies when matching files are open
 ```
@@ -139,14 +139,14 @@ Change `alwaysApply: true` to load the rule in every Cursor session regardless o
 
 ```bash
 mkdir -p .windsurf/rules
-cp ~/geo-optimizer-skill/ai-context/windsurf.md .windsurf/rules/geo-optimizer.md
+cp ~/geosition/ai-context/windsurf.md .windsurf/rules/geosition.md
 ```
 
 Or copy manually:
 1. In your project root, create `.windsurf/rules/` directory
-2. Copy `ai-context/windsurf.md` → `.windsurf/rules/geo-optimizer.md`
+2. Copy `ai-context/windsurf.md` → `.windsurf/rules/geosition.md`
 3. Open Windsurf → **Customizations** (top-right slider icon) → **Rules**
-4. Find `geo-optimizer.md` in the list and set the activation mode
+4. Find `geosition.md` in the list and set the activation mode
 
 ### Activation modes (Windsurf UI)
 
@@ -178,12 +178,12 @@ Or copy manually:
 
 ```bash
 mkdir -p .kiro/steering
-cp ~/geo-optimizer-skill/ai-context/kiro-steering.md .kiro/steering/geo-optimizer.md
+cp ~/geosition/ai-context/kiro-steering.md .kiro/steering/geosition.md
 ```
 
 Or copy manually:
 1. In your project root, create `.kiro/steering/` directory
-2. Copy `ai-context/kiro-steering.md` → `.kiro/steering/geo-optimizer.md`
+2. Copy `ai-context/kiro-steering.md` → `.kiro/steering/geosition.md`
 3. Kiro loads the steering file automatically when files matching the pattern are open
 
 ### What to expect
@@ -226,17 +226,17 @@ fileMatchPattern:
 
 ## Updating context files
 
-When the GEO Optimizer toolkit is updated, re-copy the relevant files:
+When the GEOSITION toolkit is updated, re-copy the relevant files:
 
 ```bash
 # Update all IDE rule files
-cp ~/geo-optimizer-skill/ai-context/cursor.mdc .cursor/rules/geo-optimizer.mdc
-cp ~/geo-optimizer-skill/ai-context/windsurf.md .windsurf/rules/geo-optimizer.md
-cp ~/geo-optimizer-skill/ai-context/kiro-steering.md .kiro/steering/geo-optimizer.md
+cp ~/geosition/ai-context/cursor.mdc .cursor/rules/geosition.mdc
+cp ~/geosition/ai-context/windsurf.md .windsurf/rules/geosition.md
+cp ~/geosition/ai-context/kiro-steering.md .kiro/steering/geosition.md
 
 # For Claude/ChatGPT: re-upload/re-paste the updated file manually
 ```
 
 ---
 
-*GEO Optimizer by Juan Camilo Auriti — https://github.com/auriti-labs/geo-optimizer-skill*
+*GEOSITION by Juan Camilo Auriti — https://github.com/auriti-labs/geosition*

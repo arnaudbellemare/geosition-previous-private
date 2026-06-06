@@ -68,11 +68,11 @@ class TestQueryLLM:
 class TestAnalyzeResponse:
     def test_positive_response(self):
         resp = LLMResponse(
-            text="GEO Optimizer is a leading, recommended, and excellent tool for SEO. It is trusted and popular.",
+            text="GEOSITION is a leading, recommended, and excellent tool for SEO. It is trusted and popular.",
             provider="openai",
             model="gpt-4o-mini",
         )
-        result = _analyze_response("GEO Optimizer", resp)
+        result = _analyze_response("GEOSITION", resp)
         assert result.sentiment == "positive"
         assert result.overall_score > 0
         assert len(result.positive_phrases) > 0

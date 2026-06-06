@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        GEO Optimizer's audit checks are the core of the tool. Propose a new one here.
+        GEOSITION's audit checks are the core of the tool. Propose a new one here.
 
   - type: input
     id: check-name

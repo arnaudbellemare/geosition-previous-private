@@ -489,6 +489,29 @@ def audit_serp(
     serp.competitors_with_video  = sum(1 for c in competitors if c.has_video)
     serp.competitors_with_location_pages = sum(1 for c in competitors if c.has_location_pages)
 
+    serp_features: list[str] = []
+    if serp.competitors_with_faq:
+        serp_features.append("faq")
+    if serp.competitors_with_video:
+        serp_features.append("video")
+    if any(c.has_images for c in competitors):
+        serp_features.append("images")
+    if serp.competitors_with_schema:
+        serp_features.append("structured_data")
+    if serp.competitors_with_location_pages:
+        serp_features.append("local_pack_pressure")
+    from geo_optimizer.core.seo_intelligence import score_serp_crowdedness
+
+    crowdedness = score_serp_crowdedness(
+        keyword=serp.keyword,
+        organic_results=len(competitors),
+        competitor_domains=[urllib.parse.urlparse(c.url).hostname or c.url for c in competitors],
+        serp_features=serp_features,
+    )
+    serp.crowdedness_score = crowdedness.score
+    serp.crowdedness_label = crowdedness.label
+    serp.serp_features = crowdedness.serp_features
+
     # 4b. Keyword gap analysis — topics in competitor H2s not on our page
     your_text = ""
     if soup:

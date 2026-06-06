@@ -24,7 +24,7 @@ def _require_yaml():
         import yaml
     except ImportError as exc:  # pragma: no cover - coperto indirettamente dai test ambiente
         raise RuntimeError(
-            "Skill loading requires PyYAML. Install geo-optimizer-skill[config] or geo-optimizer-skill[dev]."
+            "Skill loading requires PyYAML. Install geosition[config] or geosition[dev]."
         ) from exc
 
     return yaml

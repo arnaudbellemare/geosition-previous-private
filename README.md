@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/logo.svg" alt="WebsiteUP" width="480"/>
+<img src="assets/logo.svg" alt="GEOSITION" width="480"/>
 
-# WebsiteUP
+# GEOSITION
 
 ### Make your website visible to AI search engines
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-3776ab?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![CI](https://github.com/arnaudbellemare/WebsiteUp/actions/workflows/ci.yml/badge.svg)](https://github.com/arnaudbellemare/WebsiteUp/actions)
+[![CI](https://github.com/Auriti-Labs/geosition/actions/workflows/ci.yml/badge.svg)](https://github.com/Auriti-Labs/geosition/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8b5cf6?style=flat-square)](https://modelcontextprotocol.io)
 **Audit · Score · Fix · Monitor — for AI citation readiness.**
@@ -29,14 +29,14 @@ Perplexity: "According to [Competitor.com], their services include..."
              ↑ They appear. You don't.
 ```
 
-WebsiteUP audits your site against **47 research-backed methods** ([Princeton KDD 2024](https://arxiv.org/abs/2311.09735), [AutoGEO ICLR 2026](https://arxiv.org/abs/2510.11438)) and generates the fixes so AI engines can find, parse, and cite you.
+GEOSITION audits your site against **47 research-backed methods** ([Princeton KDD 2024](https://arxiv.org/abs/2311.09735), [AutoGEO ICLR 2026](https://arxiv.org/abs/2510.11438)) and generates the fixes so AI engines can find, parse, and cite you.
 
 ---
 
 ## Quick Start
 
 ```bash
-pip install websiteup
+pip install geosition
 ```
 
 Then run your first audit:
@@ -161,7 +161,7 @@ aiv fixer --url https://yoursite.com --apply
 
 ## What it checks
 
-| Area | Points | What WebsiteUP looks for |
+| Area | Points | What GEOSITION looks for |
 |------|--------|------------------------------|
 | **Robots.txt** | /18 | 27 AI bots across 3 tiers (training, search, user). Citation bots explicitly allowed? |
 | **llms.txt** | /18 | Present, has H1 + blockquote, sections, links, depth. Companion llms-full.txt? |
@@ -236,7 +236,7 @@ geo audit --url https://example.com --format github    # GitHub Actions annotati
 
 ```yaml
 # .github/workflows/geo.yml
-- uses: arnaudbellemare/WebsiteUp@v1
+- uses: Auriti-Labs/geosition@v1
   with:
     url: https://yoursite.com
     min-score: 70        # Fail the build if score drops below 70
@@ -255,11 +255,11 @@ geo audit --url https://yoursite.com --save-history --regression
 
 ## MCP Server
 
-Use WebsiteUP directly from Claude, Cursor, Windsurf, or any MCP client:
+Use GEOSITION directly from Claude, Cursor, Windsurf, or any MCP client:
 
 ```bash
-pip install websiteup[mcp]
-claude mcp add websiteup -- geo-mcp
+pip install geosition[mcp]
+claude mcp add geosition -- geo-mcp
 ```
 
 Then just ask: *"audit my site and fix what's missing"*
@@ -283,7 +283,7 @@ Then just ask: *"audit my site and fix what's missing"*
 
 ## Use as AI Context
 
-Load the right file into your AI assistant to get WebsiteUP expertise:
+Load the right file into your AI assistant to get GEOSITION expertise:
 
 | Platform | File |
 |----------|------|
@@ -319,10 +319,10 @@ result = await audit_async("https://example.com")
 
 ## Dynamic Badge
 
-Show your WebsiteUP score in your README:
+Show your GEOSITION score in your README:
 
 ```markdown
-![WebsiteUP Score](https://geo-optimizer-web.onrender.com/badge?url=https://yoursite.com)
+![GEOSITION Score](https://geosition-web.onrender.com/badge?url=https://yoursite.com)
 ```
 
 Colors: 86–100 green · 68–85 cyan · 36–67 yellow · 0–35 red. Cached 1h.
@@ -350,7 +350,7 @@ See [`examples/example_plugin.py`](examples/example_plugin.py) for a working exa
 | [AutoGEO](https://arxiv.org/abs/2510.11438) | **ICLR 2026** | Automatic rule extraction. +50.99% over Princeton baseline |
 | [C-SEO Bench](https://arxiv.org/abs/2506.11097) | **2025** | Most content manipulation is ineffective. Infrastructure matters most |
 
-The research is clear: if crawlers can't find and parse your content, prose optimization doesn't help. WebsiteUP focuses on **technical infrastructure** (robots.txt, llms.txt, schema, meta) first.
+The research is clear: if crawlers can't find and parse your content, prose optimization doesn't help. GEOSITION focuses on **technical infrastructure** (robots.txt, llms.txt, schema, meta) first.
 
 ---
 
@@ -378,12 +378,12 @@ All URL inputs are validated against private IP ranges (RFC 1918, loopback, link
 ## Contributing
 
 ```bash
-git clone https://github.com/arnaudbellemare/WebsiteUp.git
-cd WebsiteUp && pip install -e ".[dev]"   # or: pip install websiteup
+git clone https://github.com/Auriti-Labs/geosition.git
+cd geosition && pip install -e ".[dev]"   # or: pip install geosition
 pytest tests/ -v   # 1393 tests
 ```
 
-[Bug reports](https://github.com/arnaudbellemare/WebsiteUp/issues/new) · [Feature requests](https://github.com/arnaudbellemare/WebsiteUp/issues/new) · [CONTRIBUTING.md](CONTRIBUTING.md)
+[Bug reports](https://github.com/Auriti-Labs/geosition/issues/new) · [Feature requests](https://github.com/Auriti-Labs/geosition/issues/new) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
 
@@ -393,7 +393,6 @@ pytest tests/ -v   # 1393 tests
 
 If this saved you time, a star helps others find it.
 
-[![Star on GitHub](https://img.shields.io/github/stars/arnaudbellemare/WebsiteUp?style=for-the-badge&color=facc15&logo=github&label=Star)](https://github.com/arnaudbellemare/WebsiteUp/stargazers)
+[![Star on GitHub](https://img.shields.io/github/stars/Auriti-Labs/geosition?style=for-the-badge&color=facc15&logo=github&label=Star)](https://github.com/Auriti-Labs/geosition/stargazers)
 
 </div>
-

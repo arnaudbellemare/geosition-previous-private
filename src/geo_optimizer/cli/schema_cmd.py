@@ -29,7 +29,11 @@ from geo_optimizer.utils.validators import validate_safe_path
     "--type", "schema_type", type=click.Choice(list(SCHEMA_TEMPLATES.keys())), help="Type of schema to generate"
 )
 @click.option("--name", default=None, help="Site/application name")
-@click.option("--url", default=None, help="Site URL")
+@click.option(
+    "--url",
+    default=None,
+    help="Site URL (for --type faq: canonical page URL = same URL you list in sitemap for that FAQ HTML)",
+)
 @click.option("--description", default=None, help="Description")
 @click.option("--author", default=None, help="Author")
 @click.option("--logo-url", default=None, help="Logo URL")
@@ -103,11 +107,11 @@ def schema(
                     click.echo("❌ No FAQ items found in HTML", err=True)
                     sys.exit(1)
                 click.echo(f"✅ Extracted {len(faq_items)} FAQ items")
-                schema_dict = generate_faq_schema(faq_items)
+                schema_dict = generate_faq_schema(faq_items, page_url=url)
             elif faq_file:
                 with open(faq_file) as f:
                     faq_items = json.load(f)
-                schema_dict = generate_faq_schema(faq_items)
+                schema_dict = generate_faq_schema(faq_items, page_url=url)
             else:
                 click.echo("❌ --auto-extract or --faq-file required for FAQ schema", err=True)
                 sys.exit(1)
@@ -120,6 +124,12 @@ def schema(
                 "logo_url": logo_url or "",
             }
             schema_dict = fill_template(SCHEMA_TEMPLATES[schema_type], values)
+
+        if schema_type == "faq" and not url:
+            click.echo(
+                "ℹ️  FAQPage: pass --url with the canonical page URL (same page you list in sitemap for this FAQ).",
+                err=True,
+            )
 
         if inject:
             if not file_path:

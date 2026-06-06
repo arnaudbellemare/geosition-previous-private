@@ -1,4 +1,4 @@
-# Example / dogfooding workflow for the GEO Optimizer GitHub Action.
+# Example / dogfooding workflow for the GEOSITION GitHub Action.
 # Runs a GEO audit on the AgencyPilot site every Monday and on push to main.
 
 name: GEO Audit (dogfooding)

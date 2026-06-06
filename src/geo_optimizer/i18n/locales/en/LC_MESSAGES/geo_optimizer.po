@@ -1,8 +1,8 @@
-# English translations for GEO Optimizer
+# English translations for GEOSITION
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: geo-optimizer-skill 2.2.0\n"
+"Project-Id-Version: geosition 2.2.0\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"

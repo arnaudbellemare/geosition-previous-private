@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/geo-optimizer-skill
+      url: https://pypi.org/p/geosition
     permissions:
       id-token: write
 

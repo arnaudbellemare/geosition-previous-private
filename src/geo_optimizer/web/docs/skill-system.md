@@ -1,6 +1,6 @@
 # Skill System
 
-GEO Optimizer now includes a minimal internal skill framework for maintainers.
+GEOSITION now includes a minimal internal skill framework for maintainers.
 
 This layer does **not** replace the existing audit engine, MCP server, or plugin system. It standardizes how AI-facing workflows should consume them.
 

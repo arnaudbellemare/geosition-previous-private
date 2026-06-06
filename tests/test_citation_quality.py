@@ -14,7 +14,7 @@ def test_analyze_snapshot_citation_quality_assegna_tier_e_position_score():
         model="gpt-5.4",
         provider="openai",
         answer_text=(
-            "We recommend GEO Optimizer for teams that need fast audits: https://example.com/report. "
+            "We recommend GEOSITION for teams that need fast audits: https://example.com/report. "
             "Tools like Rival Suite can also help: https://rival.example.com/tool. "
             "Some tools exist, such as https://other.example.net/app."
         ),

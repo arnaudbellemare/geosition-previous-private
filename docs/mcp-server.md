@@ -1,13 +1,13 @@
 ---
 title: "MCP Server"
-description: "GEO Optimizer as an MCP server: 12 tools and 5 resources for Claude Code, Cursor, Windsurf, and any MCP-compatible AI coding assistant."
+description: "GEOSITION as an MCP server: 12 tools and 5 resources for Claude Code, Cursor, Windsurf, and any MCP-compatible AI coding assistant."
 date: 2026-04-28
 tags: [mcp, claude-code, cursor, windsurf, integration, tools]
 ---
 
 # MCP Server
 
-GEO Optimizer exposes its core functionality as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server, making all tools available inside AI coding assistants like Claude Code, Cursor, and Windsurf.
+GEOSITION exposes its core functionality as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server, making all tools available inside AI coding assistants like Claude Code, Cursor, and Windsurf.
 
 ---
 
@@ -16,7 +16,7 @@ GEO Optimizer exposes its core functionality as an [MCP (Model Context Protocol)
 Install with the `mcp` extra:
 
 ```bash
-pip install geo-optimizer-skill[mcp]
+pip install geosition[mcp]
 ```
 
 This installs the `geo-mcp` entry point alongside the `mcp` Python SDK.
@@ -28,7 +28,7 @@ This installs the `geo-mcp` entry point alongside the `mcp` Python SDK.
 ### Claude Code
 
 ```bash
-claude mcp add geo-optimizer -- geo-mcp
+claude mcp add geosition -- geo-mcp
 ```
 
 That's it. The tools are immediately available in your Claude Code session.
@@ -40,7 +40,7 @@ Add to your `.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "geo-optimizer": {
+    "geosition": {
       "command": "geo-mcp",
       "args": []
     }
@@ -158,7 +158,7 @@ Generate complete llms.txt content for a website. Discovers the sitemap, categor
 
 ### 4. `geo_citability`
 
-Analyze content citability using the 47 GEO methods implemented in GEO Optimizer. Evaluates the page content and returns a citability score 0–100 with per-method breakdown.
+Analyze content citability using the 47 GEO methods implemented in GEOSITION. Evaluates the page content and returns a citability score 0–100 with per-method breakdown.
 
 | Argument | Type | Required | Description |
 |----------|------|----------|-------------|

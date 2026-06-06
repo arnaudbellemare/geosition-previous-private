@@ -12,10 +12,10 @@ Solutions to common installation and runtime problems.
 
 ```bash
 # Install from PyPI
-pip install geo-optimizer-skill
+pip install geosition
 
 # Or install with all optional dependencies
-pip install "geo-optimizer-skill[all]"
+pip install "geosition[all]"
 
 # Verify the command is available
 geo --version
@@ -47,13 +47,13 @@ source ~/.bashrc
 If the error persists, reinstall the package:
 
 ```bash
-pip install --upgrade geo-optimizer-skill
+pip install --upgrade geosition
 ```
 
 Or install with all extras to ensure all optional dependencies are present:
 
 ```bash
-pip install "geo-optimizer-skill[all]"
+pip install "geosition[all]"
 ```
 
 ---
@@ -65,7 +65,7 @@ pip install "geo-optimizer-skill[all]"
 **Fix:** Upgrade to the latest version:
 
 ```bash
-pip install --upgrade geo-optimizer-skill
+pip install --upgrade geosition
 ```
 
 After upgrading, `--help` will always work:
@@ -259,12 +259,12 @@ Copy the output and paste it manually into your file.
 
 ## 10. Install on Windows
 
-**Issue:** `geo-optimizer-skill` is a standard Python package and installs via pip on any platform, including Windows.
+**Issue:** `geosition` is a standard Python package and installs via pip on any platform, including Windows.
 
 **Solution: Install with pip**
 
 ```powershell
-pip install geo-optimizer-skill
+pip install geosition
 geo audit --url https://yoursite.com
 ```
 
@@ -273,7 +273,7 @@ If you need to use a virtual environment (recommended):
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install geo-optimizer-skill
+pip install geosition
 geo audit --url https://yoursite.com
 ```
 
@@ -290,7 +290,7 @@ After WSL2 installs and you restart:
 
 ```bash
 # Inside the WSL terminal (Ubuntu by default)
-pip install geo-optimizer-skill
+pip install geosition
 geo audit --url https://yoursite.com
 ```
 

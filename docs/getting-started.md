@@ -1,6 +1,6 @@
 ---
 title: "Getting Started"
-description: "Install GEO Optimizer and run your first audit in under 5 minutes. Covers pip install, CLI quickstart, and MCP server setup."
+description: "Install GEOSITION and run your first audit in under 5 minutes. Covers pip install, CLI quickstart, and MCP server setup."
 date: 2026-04-28
 tags: [getting-started, installation, quickstart, cli]
 ---
@@ -32,12 +32,12 @@ python3 --version
 **One-liner (recommended):**
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/auriti-labs/geo-optimizer-skill/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/auriti-labs/geosition/main/install.sh | bash
 ```
 
 This script:
-1. Clones the repo to `~/geo-optimizer-skill`
-2. Creates a Python virtual environment at `~/geo-optimizer-skill/.venv`
+1. Clones the repo to `~/geosition`
+2. Creates a Python virtual environment at `~/geosition/.venv`
 3. Installs dependencies (`requests`, `beautifulsoup4`, `lxml`) into the venv
 4. Creates a `./geo` wrapper script that activates the venv automatically before running any script
 
@@ -45,22 +45,22 @@ You never need to activate the venv manually — `./geo` handles it.
 
 > **Custom install path?** The `--dir` flag cannot be used with `curl | bash` (the flag is intercepted by `bash`, not the script). Download first, then pass the flag:
 > ```bash
-> curl -sSL https://raw.githubusercontent.com/auriti-labs/geo-optimizer-skill/main/install.sh -o install.sh
+> curl -sSL https://raw.githubusercontent.com/auriti-labs/geosition/main/install.sh -o install.sh
 > bash install.sh --dir /custom/path
 > ```
 
 **Manual alternative** (if you prefer to inspect first):
 
 ```bash
-git clone https://github.com/auriti-labs/geo-optimizer-skill.git ~/geo-optimizer-skill
-cd ~/geo-optimizer-skill
+git clone https://github.com/auriti-labs/geosition.git ~/geosition
+cd ~/geosition
 bash install.sh
 ```
 
 **Update anytime:**
 
 ```bash
-bash ~/geo-optimizer-skill/update.sh
+bash ~/geosition/update.sh
 ```
 
 ---
@@ -68,7 +68,7 @@ bash ~/geo-optimizer-skill/update.sh
 ## 3. Your First Audit
 
 ```bash
-cd ~/geo-optimizer-skill
+cd ~/geosition
 geo audit --url https://yoursite.com
 ```
 
@@ -141,7 +141,7 @@ Follow this priority order — each step has the highest ROI before moving to th
 ## 6. Update
 
 ```bash
-bash ~/geo-optimizer-skill/update.sh
+bash ~/geosition/update.sh
 ```
 
 Pulls the latest commits, updates dependencies, and keeps your `./geo` wrapper intact.

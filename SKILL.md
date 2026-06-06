@@ -114,7 +114,7 @@ geo monitor  --domain DOMAIN
 geo track    --url URL [--report] [--output FILE]
 
 # ── Utility ──
-geo logs       --path LOGFILE
+geo logs       --file LOGFILE
 geo snapshots  --url URL [--save | --compare SNAPSHOT_ID]
 ```
 

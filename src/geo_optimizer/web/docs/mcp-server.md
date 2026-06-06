@@ -1,6 +1,6 @@
 # MCP Server
 
-GEO Optimizer exposes its core functionality as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server, making all tools available inside AI coding assistants like Claude Code, Cursor, and Windsurf.
+GEOSITION exposes its core functionality as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server, making all tools available inside AI coding assistants like Claude Code, Cursor, and Windsurf.
 
 ---
 
@@ -9,7 +9,7 @@ GEO Optimizer exposes its core functionality as an [MCP (Model Context Protocol)
 Install with the `mcp` extra:
 
 ```bash
-pip install geo-optimizer-skill[mcp]
+pip install geosition[mcp]
 ```
 
 This installs the `geo-mcp` entry point alongside the `mcp` Python SDK.
@@ -151,7 +151,7 @@ Generate complete llms.txt content for a website. Discovers the sitemap, categor
 
 ### 4. `geo_citability`
 
-Analyze content citability using the 47 GEO methods implemented in GEO Optimizer. Evaluates the page content and returns a citability score 0–100 with per-method breakdown.
+Analyze content citability using the 47 GEO methods implemented in GEOSITION. Evaluates the page content and returns a citability score 0–100 with per-method breakdown.
 
 | Argument | Type | Required | Description |
 |----------|------|----------|-------------|
