@@ -1,5 +1,5 @@
 """
-FastAPI app for GEO Optimizer Web Demo.
+FastAPI app for GEOSITION Web Demo.
 
 Main endpoints:
     GET  /              — Homepage with audit form
@@ -31,6 +31,7 @@ from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from geo_optimizer import __version__
+from geo_optimizer.web.platform_routes import router as platform_router
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +40,7 @@ logger = logging.getLogger(__name__)
 _HEX_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 app = FastAPI(
-    title="GEO Optimizer",
+    title="GEOSITION",
     description="Audit your website's visibility to AI search engines",
     version=__version__,
     docs_url="/docs",
@@ -65,19 +66,23 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
                         status_code=400,
                         content={"detail": "Invalid Content-Length header."},
                     )
-                if length_bytes > _MAX_BODY_BYTES:
+                path = request.url.path
+                max_bytes = 2 * 1024 * 1024 if path.startswith("/api/v1/") else _MAX_BODY_BYTES
+                if length_bytes > max_bytes:
                     return JSONResponse(
                         status_code=413,
-                        content={"detail": f"Body too large. Limit: {_MAX_BODY_BYTES} bytes."},
+                        content={"detail": f"Body too large. Limit: {max_bytes} bytes."},
                     )
             else:
                 # Fix #411: enforce size limit on chunked/streaming bodies without Content-Length
                 try:
                     body = await request.body()
-                    if len(body) > _MAX_BODY_BYTES:
+                    path = request.url.path
+                    max_bytes = 2 * 1024 * 1024 if path.startswith("/api/v1/") else _MAX_BODY_BYTES
+                    if len(body) > max_bytes:
                         return JSONResponse(
                             status_code=413,
-                            content={"detail": f"Body too large. Limit: {_MAX_BODY_BYTES} bytes."},
+                            content={"detail": f"Body too large. Limit: {max_bytes} bytes."},
                         )
                 except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
                     return JSONResponse(status_code=400, content={"detail": "Failed to read request body."})
@@ -122,6 +127,19 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
         return response
 
+
+app.include_router(platform_router)
+
+# Platform marketing assets (hero background, etc.)
+_platform_assets_dir = Path(__file__).resolve().parent / "templates" / "platform" / "assets"
+if _platform_assets_dir.is_dir():
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount(
+        "/platform/static",
+        StaticFiles(directory=str(_platform_assets_dir)),
+        name="platform-static",
+    )
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
@@ -352,7 +370,7 @@ async def research_page(request: Request):
 
 @app.get("/manifesto", response_class=HTMLResponse)
 async def manifesto_page(request: Request):
-    """The GEO Optimizer Manifesto — philosophy and principles."""
+    """The GEOSITION Manifesto — philosophy and principles."""
     nonce = getattr(request.state, "csp_nonce", "")
     nonce_attr = f' nonce="{nonce}"' if nonce else ""
     template_path = Path(__file__).parent / "templates" / "manifesto.html"
@@ -422,7 +440,7 @@ async def docs_page(request: Request, slug: str):
 
     # Title and description from the map
     title = _DOCS_PAGES.get(slug, slug.replace("-", " ").title())
-    description = f"GEO Optimizer documentation: {title}"
+    description = f"GEOSITION documentation: {title}"
 
     # Load template and replace placeholders
     # Fix #313: propaga nonce CSP per coerenza (template privo di script al momento)
@@ -594,7 +612,7 @@ async def stats():
         def _fetch_json(url: str, headers: dict | None = None) -> dict | None:
             """Fetch JSON from URL with 5s timeout. Returns None on failure."""
             try:
-                req = urllib.request.Request(url, headers=headers or {"User-Agent": "GEO-Optimizer"})
+                req = urllib.request.Request(url, headers=headers or {"User-Agent": "GEOSITION"})
                 with urllib.request.urlopen(req, timeout=5) as resp:
                     if resp.status == 200:
                         return _json.loads(resp.read())
@@ -612,12 +630,12 @@ async def stats():
         github_data, pypi_data, geo_stats = await asyncio.gather(
             asyncio.to_thread(
                 _fetch_json,
-                "https://api.github.com/repos/Auriti-Labs/geo-optimizer-skill",
-                {"User-Agent": "GEO-Optimizer", "Accept": "application/vnd.github.v3+json"},
+                "https://api.github.com/repos/Auriti-Labs/geosition",
+                {"User-Agent": "GEOSITION", "Accept": "application/vnd.github.v3+json"},
             ),
             asyncio.to_thread(
                 _fetch_json,
-                "https://pypistats.org/api/packages/geo-optimizer-skill/system?mirrors=false",
+                "https://pypistats.org/api/packages/geosition/system?mirrors=false",
             ),
             _maybe_fetch_stats(),
         )
@@ -694,6 +712,77 @@ async def audit_post(request: Request, body: AuditRequest):
     return await _run_audit(body.url)
 
 
+
+
+class BenchmarkAnswerItem(BaseModel):
+    """Single AI answer for domain benchmark."""
+
+    prompt: str
+    answer_text: str
+    provider: str = "unknown"
+    model: str = ""
+    task: str = ""
+    keyword_topic: str = ""
+    persona: str = ""
+    citation_urls: list[str] = []
+
+
+class BenchmarkRunRequest(BaseModel):
+    """POST /api/benchmark/run body."""
+
+    domain: str
+    competitors: list[str] = []
+    answers: list[BenchmarkAnswerItem]
+    schedule: str = "manual"
+    skip_audit: bool = False
+
+
+@app.post("/api/benchmark/run")
+async def benchmark_run_api(request: Request, body: BenchmarkRunRequest):
+    """Run domain GEO benchmark from collected AI answers (dashboard/API)."""
+    if not _verify_bearer_token(request):
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not await _check_rate_limit(_get_client_ip(request)):
+        raise HTTPException(status_code=429, detail="Too many requests. Try again soon.")
+
+    from geo_optimizer.core.benchmark.runner import run_domain_benchmark
+    from geo_optimizer.core.monitor import normalize_monitor_domain
+
+    answers = [item.model_dump() for item in body.answers]
+    audit_url = None if body.skip_audit else normalize_monitor_domain(body.domain)
+    result = await asyncio.to_thread(
+        run_domain_benchmark,
+        body.domain,
+        competitors=body.competitors,
+        answers=answers,
+        schedule=body.schedule,
+        audit_url=audit_url,
+        use_cache=True,
+    )
+    return dataclasses.asdict(result)
+
+
+@app.get("/api/benchmark/{run_id}")
+async def benchmark_get_api(request: Request, run_id: int):
+    """Fetch a persisted benchmark run for dashboard views."""
+    if not _verify_bearer_token(request):
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    from geo_optimizer.core.benchmark.runner import load_benchmark_run_result
+
+    result = await asyncio.to_thread(load_benchmark_run_result, run_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Benchmark run not found")
+    return dataclasses.asdict(result)
+
+
 @app.get("/report/{report_id}", response_class=HTMLResponse)
 async def report(report_id: str):
     """Temporary report valid for 1 hour, kept in memory. Restarting the server clears all reports."""
@@ -765,7 +854,7 @@ async def audit_pdf(
     except ImportError as exc:
         raise HTTPException(
             status_code=501,
-            detail="PDF generation not available. Install weasyprint: pip install geo-optimizer-skill[pdf]",
+            detail="PDF generation not available. Install weasyprint: pip install geosition[pdf]",
         ) from exc
 
     # Cache o audit
@@ -904,7 +993,7 @@ async def badge_endpoint(
     """Endpoint compatibile con shields.io per badge dinamico.
 
     Usage with shields.io:
-        ![GEO Score](https://img.shields.io/endpoint?url=https://geo-optimizer-web.onrender.com/badge/endpoint?url=https://yoursite.com)
+        ![GEO Score](https://img.shields.io/endpoint?url=https://geosition-web.onrender.com/badge/endpoint?url=https://yoursite.com)
 
     Returns JSON in shields.io schema:
         {"schemaVersion": 1, "label": "GEO Score", "message": "77/100", "color": "green"}
@@ -1471,7 +1560,7 @@ async def robots_txt():
     from fastapi.responses import PlainTextResponse
 
     robots = (
-        "# GEO Optimizer — robots.txt\n"
+        "# GEOSITION — robots.txt\n"
         "User-agent: *\nAllow: /\n\n"
         "User-agent: GPTBot\nAllow: /\n"
         "User-agent: OAI-SearchBot\nAllow: /\n"
@@ -1510,13 +1599,13 @@ async def llms_txt():
     from fastapi.responses import PlainTextResponse
 
     llms = (
-        "# GEO Optimizer\n\n"
+        "# GEOSITION\n\n"
         "> Open-source toolkit to audit, fix, and optimize any website for AI search engine visibility.\n"
         "> Scores 0-100 across 8 categories and 47 research-backed methods.\n"
         "> Based on Princeton KDD 2024 and AutoGEO ICLR 2026 peer-reviewed research.\n"
         "> MIT License. Free for commercial and personal use.\n\n"
-        "## What GEO Optimizer Does\n\n"
-        "GEO Optimizer audits any publicly accessible URL — regardless of CMS, framework, or hosting — "
+        "## What GEOSITION Does\n\n"
+        "GEOSITION audits any publicly accessible URL — regardless of CMS, framework, or hosting — "
         "and measures how visible that site is to AI search engines like ChatGPT, Perplexity, Claude, and Gemini.\n\n"
         "The audit covers 8 categories:\n"
         "1. robots.txt (18pt) — AI bot access configuration for OAI-SearchBot, ClaudeBot, PerplexityBot\n"
@@ -1529,15 +1618,15 @@ async def llms_txt():
         "8. Brand & Entity Signals (10pt) — Knowledge graph, sameAs, About/Contact, geographic identity\n\n"
         "Score bands: 86-100 Excellent | 68-85 Good | 36-67 Foundation | 0-35 Critical\n\n"
         "## Tools\n\n"
-        "- [GEO Audit Web](https://geo-optimizer-web.onrender.com/): Audit any URL — score 0-100 with breakdown\n"
-        "- [Compare](https://geo-optimizer-web.onrender.com/compare): Side-by-side GEO score comparison of two URLs\n"
-        "- [Badge](https://geo-optimizer-web.onrender.com/badge?url=https://example.com): Dynamic SVG GEO score badge\n"
-        "- [Manifesto](https://geo-optimizer-web.onrender.com/manifesto): Why AI search visibility should be open\n"
-        "- [Research](https://geo-optimizer-web.onrender.com/research): Scientific papers behind the scoring\n"
-        "- [Roadmap](https://geo-optimizer-web.onrender.com/roadmap): Upcoming features and milestones\n\n"
+        "- [GEO Audit Web](https://geosition-web.onrender.com/): Audit any URL — score 0-100 with breakdown\n"
+        "- [Compare](https://geosition-web.onrender.com/compare): Side-by-side GEO score comparison of two URLs\n"
+        "- [Badge](https://geosition-web.onrender.com/badge?url=https://example.com): Dynamic SVG GEO score badge\n"
+        "- [Manifesto](https://geosition-web.onrender.com/manifesto): Why AI search visibility should be open\n"
+        "- [Research](https://geosition-web.onrender.com/research): Scientific papers behind the scoring\n"
+        "- [Roadmap](https://geosition-web.onrender.com/roadmap): Upcoming features and milestones\n\n"
         "## CLI Install\n\n"
         "```\n"
-        "pip install geo-optimizer-skill\n"
+        "pip install geosition\n"
         "geo audit --url https://example.com\n"
         "geo audit --url https://example.com --format rich\n"
         "geo audit --url https://example.com --format json\n"
@@ -1550,25 +1639,25 @@ async def llms_txt():
         "- Python API: `from geo_optimizer import run_full_audit` — programmatic access\n"
         "- Plugin system: Custom checks via `CheckRegistry` — extend without forking\n\n"
         "## Documentation\n\n"
-        "- [Getting Started](https://auriti-labs.github.io/geo-optimizer-skill/getting-started/): Install and first audit\n"
-        "- [GEO Audit](https://auriti-labs.github.io/geo-optimizer-skill/geo-audit/): Full CLI reference\n"
-        "- [Scoring Rubric](https://auriti-labs.github.io/geo-optimizer-skill/scoring-rubric/): All 8 categories explained\n"
-        "- [MCP Server](https://auriti-labs.github.io/geo-optimizer-skill/mcp-server/): AI agent integration\n"
-        "- [CI/CD](https://auriti-labs.github.io/geo-optimizer-skill/ci-cd/): GitHub Actions integration\n"
-        "- [GEO Methods](https://auriti-labs.github.io/geo-optimizer-skill/geo-methods/): 47 research-backed methods\n\n"
+        "- [Getting Started](https://auriti-labs.github.io/geosition/getting-started/): Install and first audit\n"
+        "- [GEO Audit](https://auriti-labs.github.io/geosition/geo-audit/): Full CLI reference\n"
+        "- [Scoring Rubric](https://auriti-labs.github.io/geosition/scoring-rubric/): All 8 categories explained\n"
+        "- [MCP Server](https://auriti-labs.github.io/geosition/mcp-server/): AI agent integration\n"
+        "- [CI/CD](https://auriti-labs.github.io/geosition/ci-cd/): GitHub Actions integration\n"
+        "- [GEO Methods](https://auriti-labs.github.io/geosition/geo-methods/): 47 research-backed methods\n\n"
         "## Reference\n\n"
-        "- [AI Bots Reference](https://auriti-labs.github.io/geo-optimizer-skill/ai-bots-reference/): 27 AI crawlers documented\n"
-        "- [Troubleshooting](https://auriti-labs.github.io/geo-optimizer-skill/troubleshooting/): Common issues\n"
-        "- [Changelog](https://github.com/Auriti-Labs/geo-optimizer-skill/blob/main/CHANGELOG.md): Full release history\n"
-        "- [PyPI](https://pypi.org/project/geo-optimizer-skill/): Package and version history\n\n"
+        "- [AI Bots Reference](https://auriti-labs.github.io/geosition/ai-bots-reference/): 27 AI crawlers documented\n"
+        "- [Troubleshooting](https://auriti-labs.github.io/geosition/troubleshooting/): Common issues\n"
+        "- [Changelog](https://github.com/Auriti-Labs/geosition/blob/main/CHANGELOG.md): Full release history\n"
+        "- [PyPI](https://pypi.org/project/geosition/): Package and version history\n\n"
         "## Research Foundation\n\n"
         "- GEO: Generative Engine Optimization — Princeton NLP, KDD 2024 — https://arxiv.org/abs/2311.09735\n"
         "- AutoGEO: Automatic GEO — Carnegie Mellon, ICLR 2026 — https://arxiv.org/abs/2510.11438\n"
         "- llms.txt specification — Answer.AI — https://llmstxt.org/\n"
         "- geo-checklist.dev standard — https://geo-checklist.dev/\n\n"
         "## Optional\n\n"
-        "- [GitHub Issues](https://github.com/Auriti-Labs/geo-optimizer-skill/issues): Bug reports and feature requests\n"
-        "- [Releases RSS](https://github.com/Auriti-Labs/geo-optimizer-skill/releases.atom): Subscribe to new releases\n"
+        "- [GitHub Issues](https://github.com/Auriti-Labs/geosition/issues): Bug reports and feature requests\n"
+        "- [Releases RSS](https://github.com/Auriti-Labs/geosition/releases.atom): Subscribe to new releases\n"
     )
     return PlainTextResponse(content=llms, media_type="text/plain")
 
@@ -1588,9 +1677,9 @@ async def well_known_ai():
 async def ai_summary():
     """Site summary for AI systems."""
     return {
-        "name": "GEO Optimizer",
+        "name": "GEOSITION",
         "description": "Open-source toolkit to audit and optimize websites for AI search engine visibility. Scores 0-100 based on 47 research-backed methods.",
-        "url": "https://geo-optimizer-web.onrender.com",
+        "url": "https://geosition-web.onrender.com",
         "lastModified": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
 
@@ -1601,14 +1690,14 @@ async def ai_faq():
     return {
         "faqs": [
             {
-                "question": "What is GEO Optimizer?",
+                "question": "What is GEOSITION?",
                 "answer": "An open-source toolkit that audits websites for AI search visibility, scoring 0-100 based on 47 research-backed methods.",
             },
             {
                 "question": "How is the score calculated?",
                 "answer": "Across 8 categories: robots.txt (18pt), llms.txt (18pt), schema (16pt), meta (14pt), content (12pt), signals (6pt), AI discovery (6pt), brand & entity (10pt).",
             },
-            {"question": "Is it free?", "answer": "Yes, MIT License. Install: pip install geo-optimizer-skill"},
+            {"question": "Is it free?", "answer": "Yes, MIT License. Install: pip install geosition"},
         ]
     }
 
@@ -1617,7 +1706,7 @@ async def ai_faq():
 async def ai_service():
     """Service capabilities for AI systems."""
     return {
-        "name": "GEO Optimizer",
+        "name": "GEOSITION",
         "capabilities": ["Audit GEO score", "Generate fixes", "Citability analysis", "MCP server", "CI/CD integration"],
     }
 

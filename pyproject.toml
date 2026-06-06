@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "websiteup"
+name = "geosition"
 version = "4.9.0"
 description = "Generative Engine Optimization toolkit — make websites visible to AI search engines"
 readme = "README.md"
@@ -58,6 +58,9 @@ mcp = [
 embedding = [
     "sentence-transformers>=2.2.0,<6.0",
 ]
+storage = [
+    "boto3>=1.28.0,<2.0",
+]
 llm = [
     "openai>=1.0.0,<3.0",
     "anthropic>=0.30.0,<2.0",
@@ -71,14 +74,14 @@ dev = [
 ]
 # Gruppo convenienza: installa tutte le dipendenze opzionali utente (#136)
 all = [
-    "geo-optimizer-skill[async,web,mcp,pdf,config]",
+    "geosition[async,web,mcp,pdf,config]",
 ]
 
 [project.urls]
-Homepage = "https://github.com/auriti-labs/geo-optimizer-skill"
-Documentation = "https://github.com/Auriti-Labs/geo-optimizer-skill#readme"
-Repository = "https://github.com/auriti-labs/geo-optimizer-skill"
-Issues = "https://github.com/auriti-labs/geo-optimizer-skill/issues"
+Homepage = "https://github.com/auriti-labs/geosition"
+Documentation = "https://github.com/Auriti-Labs/geosition#readme"
+Repository = "https://github.com/auriti-labs/geosition"
+Issues = "https://github.com/auriti-labs/geosition/issues"
 
 [project.scripts]
 geo = "geo_optimizer.cli.main:cli"
@@ -89,6 +92,7 @@ ai-search-readiness = "geo_optimizer.cli.main:cli"
 local-ai-presence-monitor = "geo_optimizer.cli.main:cli"
 geo-mcp = "geo_optimizer.mcp.server:main"
 geo-web = "geo_optimizer.web.cli:main"
+geosition = "geo_optimizer.cli.geosition_cmd:geosition"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -99,6 +103,9 @@ where = ["src"]
     "py.typed",
     "i18n/locales/*/LC_MESSAGES/*.mo",
     "web/templates/*.html",
+    "web/templates/platform/*.html",
+    "web/templates/platform/site.css",
+    "web/templates/platform/assets/*",
     "web/docs/*.md",
     "skills/catalog/README.md",
     "skills/catalog/*/skill.yaml",

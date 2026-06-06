@@ -1,0 +1,73 @@
+# GEOSITION Platform (SaaS MVP)
+
+Multi-tenant workspace: work-email signup, domain verification, GEO audit, and AI benchmark runs.
+
+## Storage tiers
+
+See **[STORAGE.md](STORAGE.md)** — MVP (`data/` + SQLite), production (Supabase), blobs (Fil One / S3).
+
+## Gestion Velora example
+
+See **`examples/gestionvelora/README.md`** — workspace `info@gestionvelora.com`, site `www.gestionvelora.com`.
+
+```bash
+python scripts/seed-gestionvelora-platform.py --skip-verify --import-prompts
+```
+
+## Run locally
+
+```bash
+pip install -e ".[web]"
+geo-web
+# or: uvicorn geo_optimizer.web.app:app --reload --port 8000
+```
+
+Open:
+
+- **https://localhost:8000/platform** — register / dashboard
+- **https://localhost:8000/docs** — OpenAPI (includes `/api/v1/*`)
+
+## Flow
+
+1. **Register** with `you@yourcompany.com` (consumer domains like Gmail are blocked).
+2. Workspace is created for email domain `yourcompany.com`.
+3. **Add website** `yourcompany.com` (must match email domain).
+4. **Verify** via DNS TXT on `_geo-verify.yourcompany.com` or HTTPS `/.well-known/geo-verify.txt`.
+5. Add **competitors** and **prompts**.
+6. Paste **answers.json** (from `geo benchmark collect` or geo-aeo-tracker export) and **Run benchmark**.
+7. Optional: **Run audit** for on-site GEO score.
+
+## API (Bearer session token)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/v1/auth/register` | Create account |
+| POST | `/api/v1/auth/login` | Login |
+| GET | `/api/v1/me` | Current user + org |
+| GET | `/api/v1/dashboard` | Full workspace |
+| POST | `/api/v1/domains` | Add website + verify instructions |
+| POST | `/api/v1/domains/{id}/verify` | Check DNS/HTTPS verification |
+| POST | `/api/v1/competitors` | Add competitor domain |
+| POST | `/api/v1/prompts` | Add tracking prompt |
+| POST | `/api/v1/audit` | GEO audit (verified domain) |
+| POST | `/api/v1/benchmark/run` | Benchmark from answers JSON |
+
+Session token: response `session.token` or cookie `geo_session`.
+
+## Data storage
+
+- Platform DB: `~/.geo-optimizer/platform.db`
+- Benchmark DB: `~/.geo-optimizer/benchmark.db`
+
+Override:
+
+```bash
+export GEO_PLATFORM_DB=/path/to/platform.db
+export GEO_BENCHMARK_DB=/path/to/benchmark.db
+```
+
+## Next steps (not in MVP)
+
+- Stripe billing, email magic link, scheduled collection workers
+- Hosted `geo benchmark collect pipeline` per org
+- Supabase Auth + RLS instead of SQLite sessions
