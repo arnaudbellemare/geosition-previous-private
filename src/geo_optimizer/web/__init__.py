@@ -1,10 +1,10 @@
 """
-GEO Optimizer Web Demo — FastAPI micro-service.
+GEOSITION Web Demo — FastAPI micro-service.
 
 Zero-friction entry point for GEO audits without installation.
 
 Start:
-    pip install geo-optimizer-skill[web]
+    pip install geosition[web]
     geo-web
     # or: uvicorn geo_optimizer.web.app:app --reload
 """

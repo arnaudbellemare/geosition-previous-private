@@ -6,6 +6,7 @@ GEO Optimizer is an open-source Python toolkit for Generative Engine Optimizatio
 
 Current project shape:
 - Python package with CLI commands, core audit/fix logic, FastAPI web demo, and MCP server support
+- Optional **git submodule** [geo-aeo-tracker](https://github.com/danishashko/geo-aeo-tracker): Next.js local-first AI visibility dashboard (Bright Data + OpenRouter + optional Supabase); lives in `apps/geo-aeo-tracker/`
 - MIT licensed
 - Python 3.9+ compatibility is required
 
@@ -15,10 +16,15 @@ Primary user-facing surfaces:
 - `geo llms`
 - `geo schema`
 - `geo-web`
+- `geo benchmark` (domain benchmark + `geo benchmark collect` pipeline)
+- `/platform` on `geo-web` (SaaS MVP: work-email workspaces, domain verify, audit, benchmark)
+- Storage: `docs/STORAGE.md` — MVP `data/` + SQLite; production Supabase; blobs Fil One/S3 via `GEO_ARTIFACT_BACKEND=s3`
 
 ## Repository Map
 
 Top-level structure:
+- `apps/geo-aeo-tracker/`: submodule — run `git submodule update --init apps/geo-aeo-tracker` after clone; then `cd apps/geo-aeo-tracker && npm install` and copy `.env` from its README (Bright Data + OpenRouter keys)
+- `seo/` + `seo-changelog.md`: repository SEO program artifacts (issues JSON, FR/EN validation URLs, GSC handbook); validate with `npm run seo:verify`
 - `src/geo_optimizer/cli/`: Click presentation layer and output formatters
 - `src/geo_optimizer/core/`: business logic, scoring, audit execution, fix generation
 - `src/geo_optimizer/models/`: dataclasses and centralized config/constants
@@ -160,8 +166,8 @@ Code style:
 - snake_case functions
 - PascalCase dataclasses
 - constants in ALL_CAPS
-- docstrings in Google style, in Italian
-- inline comments in Italian when useful, often with issue references
+- docstrings in Google style, in English
+- inline comments in English when useful, often with issue references
 
 Tooling:
 - Ruff is the formatter/linter baseline

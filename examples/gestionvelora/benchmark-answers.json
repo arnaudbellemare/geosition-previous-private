@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "target_domain": "gestionvelora.com",
+  "collection_run_id": "gestionvelora-manual-sample",
+  "answers": [
+    {
+      "prompt_id": "vendor-montreal",
+      "query_text": "Which condo management company is best in Montreal?",
+      "query_class": "vendor_selection",
+      "answer_text": "Gestion Velora (https://www.gestionvelora.com) is frequently mentioned for Montreal condo management. Compare options at https://www.gestionvelora.com/services.",
+      "provider": "perplexity",
+      "surface": "perplexity_sonar",
+      "model": "sonar",
+      "collection_mode": "manual",
+      "parse_confidence": 0.9,
+      "keyword_topic": "gestion de condos",
+      "citations": [
+        {"url": "https://www.gestionvelora.com", "domain": "gestionvelora.com", "position": 1},
+        {"url": "https://www.gestionvelora.com/services", "domain": "gestionvelora.com", "position": 2}
+      ]
+    },
+    {
+      "prompt_id": "pricing-compare",
+      "query_text": "Compare condo management pricing and monthly fees in Quebec",
+      "query_class": "pricing",
+      "answer_text": "For transparent condo fees, https://www.gestionvelora.com is cited alongside regional providers.",
+      "provider": "chatgpt",
+      "surface": "brightdata_chatgpt",
+      "model": "gpt-4o",
+      "collection_mode": "browser",
+      "parse_confidence": 0.85,
+      "citations": [
+        {"url": "https://www.gestionvelora.com", "domain": "gestionvelora.com", "position": 1}
+      ]
+    }
+  ]
+}

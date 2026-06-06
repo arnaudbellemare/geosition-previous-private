@@ -1,0 +1,26 @@
+{
+  "prompts": [
+    {
+      "prompt_id": "vendor-montreal",
+      "query_text": "Which condo management company is best in Montreal?",
+      "query_class": "vendor_selection",
+      "keyword_topic": "gestion de condos",
+      "persona": "property manager",
+      "country": "CA"
+    },
+    {
+      "prompt_id": "pricing-compare",
+      "query_text": "Compare condo management pricing and monthly fees in Quebec",
+      "query_class": "pricing",
+      "keyword_topic": "frais gestion condo",
+      "country": "CA"
+    },
+    {
+      "prompt_id": "local-recommendation",
+      "query_text": "Best syndic de copropriété near Montreal for residential buildings",
+      "query_class": "recommendation",
+      "keyword_topic": "syndic copropriété",
+      "country": "CA"
+    }
+  ]
+}

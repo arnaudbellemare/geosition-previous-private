@@ -1,4 +1,4 @@
-"""Dataclasses for GEO Optimizer results."""
+"""Dataclasses for GEOSITION results."""
 
 from __future__ import annotations
 

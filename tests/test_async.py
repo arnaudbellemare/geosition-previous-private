@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-pytest.importorskip("httpx", reason="httpx not installed (pip install geo-optimizer-skill[async])")
+pytest.importorskip("httpx", reason="httpx not installed (pip install geosition[async])")
 
 from geo_optimizer.core.audit import (
     _audit_llms_from_response,

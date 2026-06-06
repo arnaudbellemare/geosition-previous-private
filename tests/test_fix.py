@@ -269,6 +269,20 @@ class TestGenerateSchemaFix:
         assert isinstance(same_as, list), "sameAs deve essere una lista"
         assert len(same_as) >= 2, f"sameAs deve avere almeno 2 URL, trovati: {len(same_as)}"
 
+
+
+    def test_faqpage_fix_has_single_canonical_url_fields(self):
+        """FAQPage snippet includes url/@id and sitemap de-duplication guidance."""
+        result = _make_result()
+        fixes = generate_schema_fix(result, "https://example.com/")
+        faq = next(f for f in fixes if f.file_name == "schema-faqpage.jsonld")
+        import json
+
+        data = json.loads(faq.content)
+        assert data["url"] == "https://example.com"
+        assert data["@id"] == "https://example.com#faq"
+        assert "sitemap" in faq.description.lower()
+
     def test_organization_sameas_usa_domini_autorevoli(self):
         """I placeholder sameAs devono usare domini presenti in SAMEAS_AUTHORITATIVE_DOMAINS (#398)."""
         result = _make_result()

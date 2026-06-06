@@ -31,7 +31,7 @@ body:
       label: Steps to reproduce
       description: Minimal steps to trigger the bug.
       value: |
-        1. Install: `pip install geo-optimizer-skill`
+        1. Install: `pip install geosition`
         2. Run: `geo audit --url https://...`
         3. See error: ...
     validations:
@@ -47,7 +47,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: geo-optimizer version
+      label: geosition version
       description: "Run `geo --version` to get this."
       placeholder: "3.5.0"
     validations:

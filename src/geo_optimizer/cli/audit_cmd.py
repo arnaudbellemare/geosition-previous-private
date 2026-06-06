@@ -308,7 +308,7 @@ def audit(
         if is_rich_available():
             output = format_audit_rich(result)
         else:
-            click.echo("⚠️  rich not installed. Use: pip install geo-optimizer-skill[rich]", err=True)
+            click.echo("⚠️  rich not installed. Use: pip install geosition[rich]", err=True)
             output = format_audit_text(result)
     elif output_format == "html":
         from geo_optimizer.cli.html_formatter import format_audit_html

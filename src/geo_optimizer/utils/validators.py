@@ -1,5 +1,5 @@
 """
-Input validators for GEO Optimizer.
+Input validators for GEOSITION.
 
 Checks URLs (anti-SSRF) and file paths (anti-path-traversal)
 before performing network or filesystem operations.

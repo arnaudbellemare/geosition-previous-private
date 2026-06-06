@@ -131,7 +131,7 @@ class TestAuditAiDiscovery:
     def test_faq_formato_dict_con_faqs(self, mock_fetch):
         """faq.json con formato {faqs: [...]} conta correttamente."""
         faq_data = json.dumps({"faqs": [
-            {"question": "What is GEO Optimizer?", "answer": "A valid answer with enough text for the check"},
+            {"question": "What is GEOSITION?", "answer": "A valid answer with enough text for the check"},
             {"question": "How does scoring work?", "answer": "Another answer meeting minimum length requirement"},
             {"question": "What bots are supported?", "answer": "Third answer also meeting the validation threshold"},
         ]})
@@ -618,7 +618,7 @@ class TestFaqJsonValidation:
     def test_faq_formato_dict_con_faqs_validi(self, mock_fetch):
         """faq.json {faqs: [...]} con item validi → faq_count corretto."""
         payload = json.dumps({"faqs": [
-            {"question": "What is GEO Optimizer?", "answer": "GEO Optimizer is a toolkit for Generative Engine Optimization"},
+            {"question": "What is GEOSITION?", "answer": "GEOSITION is a toolkit for Generative Engine Optimization"},
         ]})
         mock_fetch.side_effect = self._make_responses(payload)
 

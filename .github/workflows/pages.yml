@@ -40,7 +40,7 @@ jobs:
                 echo "---"
                 echo "layout: default"
                 echo "title: \"$title\""
-                echo "description: \"GEO Optimizer documentation: $title\""
+                echo "description: \"GEOSITION documentation: $title\""
                 echo "permalink: /$filename/"
                 echo "---"
                 echo ""

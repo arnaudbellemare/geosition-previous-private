@@ -8,6 +8,7 @@ from dataclasses import asdict
 import click
 
 from geo_optimizer.core.orchestrator import run_orchestration
+from geo_optimizer.utils.seo_program_note import REPO_SEO_PROGRAM_FOOTER
 from geo_optimizer.utils.validators import validate_public_url
 
 
@@ -45,7 +46,9 @@ def orchestrate_cmd(
     )
 
     if output_format == "json":
-        click.echo(json.dumps(asdict(result), indent=2, ensure_ascii=False))
+        payload = asdict(result)
+        payload["seo_program_note"] = REPO_SEO_PROGRAM_FOOTER
+        click.echo(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
         lines = [
             "🧩 ORCHESTRATION REPORT",
@@ -65,5 +68,6 @@ def orchestrate_cmd(
         if result.errors:
             lines.extend(["", "Errors:"])
             lines.extend([f"  - {e}" for e in result.errors])
+        lines.extend(["", REPO_SEO_PROGRAM_FOOTER])
         click.echo("\n".join(lines))
 

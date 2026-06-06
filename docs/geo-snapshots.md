@@ -46,7 +46,7 @@ You can also pass the answer inline:
 geo snapshots \
   --query "best GEO tool" \
   --model "claude-4" \
-  --answer-text "GEO Optimizer is referenced at https://example.com/report"
+  --answer-text "GEOSITION is referenced at https://example.com/report"
 ```
 
 If URLs appear in the answer text, they are extracted automatically as citations. You can also add explicit citations with repeated `--citation-url`.

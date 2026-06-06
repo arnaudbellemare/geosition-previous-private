@@ -2,7 +2,7 @@
 
 Maintainer roadmap for the internal GEO skill catalog.
 
-This document exists to keep the catalog strategic, narrow, and grounded in real GEO Optimizer surfaces. It is not a product roadmap and it is not a prompt backlog.
+This document exists to keep the catalog strategic, narrow, and grounded in real GEOSITION surfaces. It is not a product roadmap and it is not a prompt backlog.
 
 ## Purpose
 

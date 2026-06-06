@@ -39,15 +39,15 @@ class TestClassifyFaithfulness:
 
 class TestAnalyzeAttribution:
     def test_faithful_content(self):
-        source = "GEO Optimizer scores websites from 0 to 100. It analyzes robots.txt and schema markup."
-        llm = "GEO Optimizer scores websites from 0 to 100. It checks robots.txt and schema markup."
+        source = "GEOSITION scores websites from 0 to 100. It analyzes robots.txt and schema markup."
+        llm = "GEOSITION scores websites from 0 to 100. It checks robots.txt and schema markup."
         result = _analyze_attribution(source, llm, "test query", "mock", "mock-1")
         assert result.checked is True
         assert result.faithfulness_score > 0.5
         assert any(s.faithfulness in ("faithful", "paraphrased") for s in result.segments)
 
     def test_hallucinated_content(self):
-        source = "GEO Optimizer is a Python tool for SEO analysis."
+        source = "GEOSITION is a Python tool for SEO analysis."
         llm = "The weather in Tokyo is sunny today. Quantum computing advances rapidly."
         result = _analyze_attribution(source, llm, "test query", "mock", "mock-1")
         assert result.faithfulness_score < 0.5
@@ -77,14 +77,14 @@ class TestAuditCitationAttribution:
 
     def test_with_mocked_llm(self):
         mock_resp = LLMResponse(
-            text="GEO Optimizer is a tool that scores websites for AI visibility.",
+            text="GEOSITION is a tool that scores websites for AI visibility.",
             provider="mock",
             model="mock-1",
         )
         with patch("geo_optimizer.core.audit_attribution.query_llm", return_value=mock_resp):
             result = audit_citation_attribution(
-                "GEO Optimizer scores websites from 0 to 100 for AI search visibility.",
-                "GEO Optimizer",
+                "GEOSITION scores websites from 0 to 100 for AI search visibility.",
+                "GEOSITION",
             )
             assert result.checked is True
             assert result.skipped_reason is None

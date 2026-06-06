@@ -1,14 +1,14 @@
-title: GEO Optimizer
+title: GEOSITION
 description: "Make websites visible to AI search engines. Audit, fix, and optimize for ChatGPT, Perplexity, Claude, and Gemini."
 url: "https://auriti-labs.github.io"
-baseurl: "/geo-optimizer-skill"
+baseurl: "/geosition"
 lang: en
 
 author:
   name: "Auriti Labs"
   url: "https://github.com/Auriti-Labs"
 
-repository: Auriti-Labs/geo-optimizer-skill
+repository: Auriti-Labs/geosition
 
 # SEO
 twitter:
@@ -17,7 +17,7 @@ social:
   name: Auriti Labs
   links:
     - https://github.com/Auriti-Labs
-    - https://pypi.org/project/geo-optimizer-skill/
+    - https://pypi.org/project/geosition/
 
 # Build
 markdown: kramdown

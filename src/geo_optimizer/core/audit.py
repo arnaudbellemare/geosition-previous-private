@@ -929,7 +929,7 @@ async def run_full_audit_async(
         url: URL of the site to analyze.
         project_config: Optional ProjectConfig — if it has extra_bots, merges them with AI_BOTS.
 
-    Requires: pip install geo-optimizer-skill[async]
+    Requires: pip install geosition[async]
     """
     _t0 = time.perf_counter()
     from bs4 import BeautifulSoup

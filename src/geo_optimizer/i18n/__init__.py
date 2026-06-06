@@ -1,5 +1,5 @@
 """
-Internationalization (i18n) for GEO Optimizer.
+Internationalization (i18n) for GEOSITION.
 
 Uses Python standard library gettext. Output language auto-detected from the
 audited site's HTML lang attribute and URL path.  Can be overridden with

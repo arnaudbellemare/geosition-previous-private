@@ -1,4 +1,4 @@
-"""Dataclasses for GEO Optimizer results."""
+"""Dataclasses for GEOSITION results."""
 
 from __future__ import annotations
 
@@ -277,6 +277,9 @@ class SerpResult:
     keyword_gaps: list[str] = field(default_factory=list)      # topics in competitor H2s not on your page
     page1_requirements: list[str] = field(default_factory=list) # actionable "to rank page 1 you need X" list
     competitors_with_location_pages: int = 0
+    crowdedness_score: int = 0
+    crowdedness_label: str = "unknown"
+    serp_features: list[str] = field(default_factory=list)
     # Issues and action items
     issues: list[str] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)

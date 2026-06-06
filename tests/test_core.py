@@ -623,7 +623,7 @@ class TestConfig:
 
     def test_headers_has_user_agent(self):
         assert "User-Agent" in HEADERS
-        assert "GEO-Optimizer" in HEADERS["User-Agent"]
+        assert "GEOSITION" in HEADERS["User-Agent"]
 
     def test_skip_patterns_is_list(self):
         assert isinstance(SKIP_PATTERNS, list)
@@ -2062,6 +2062,22 @@ class TestGenerateFaqSchema:
     def test_empty_faq_items(self):
         schema = generate_faq_schema([])
         assert schema["mainEntity"] == []
+
+    def test_basic_faq_schema_omits_url_without_page_url(self):
+        """Without page_url, url/@id are omitted (backward compatible)."""
+        schema = generate_faq_schema([{"question": "Q?", "answer": "A" * 25}])
+        assert "url" not in schema
+        assert "@id" not in schema
+
+    def test_page_url_sets_canonical_and_fragment(self):
+        """With page_url, sets canonical url and @id #faq (#faq-sitemap-single-url)."""
+        schema = generate_faq_schema(
+            [{"question": "Q?", "answer": "A" * 25}],
+            page_url="https://example.com/",
+        )
+        assert schema["url"] == "https://example.com"
+        assert schema["@id"] == "https://example.com#faq"
+
 
 
 class TestAnalyzeHtmlFile:

@@ -1,3 +1,3 @@
 """
-Unit tests for GEO Optimizer scripts.
+Unit tests for GEOSITION scripts.
 """

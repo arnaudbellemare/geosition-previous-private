@@ -1,10 +1,10 @@
 ---
 layout: default
 title: Documentation
-description: "Complete documentation for GEO Optimizer — the open-source toolkit to audit, fix, and optimize websites for AI search engines."
+description: "Complete documentation for GEOSITION — the open-source toolkit to audit, fix, and optimize websites for AI search engines."
 ---
 
-# GEO Optimizer Documentation
+# GEOSITION Documentation
 
 <p class="page-desc">Everything you need to make your website visible to ChatGPT, Perplexity, Claude, and Gemini. From first audit to production CI/CD pipeline.</p>
 
@@ -13,7 +13,7 @@ description: "Complete documentation for GEO Optimizer — the open-source toolk
 ## Get started in 30 seconds
 
 ```bash
-pip install geo-optimizer-skill
+pip install geosition
 geo audit --url https://yoursite.com
 ```
 
@@ -77,7 +77,7 @@ Async: `result = await audit_async("https://example.com")`
 
 ## Links
 
-- [Live Demo](https://geo-optimizer-web.onrender.com) — audit any site online
-- [GitHub](https://github.com/Auriti-Labs/geo-optimizer-skill) — source, issues, discussions
-- [PyPI](https://pypi.org/project/geo-optimizer-skill/) — latest release
-- [Changelog](https://github.com/Auriti-Labs/geo-optimizer-skill/blob/main/CHANGELOG.md)
+- [Live Demo](https://geosition-web.onrender.com) — audit any site online
+- [GitHub](https://github.com/Auriti-Labs/geosition) — source, issues, discussions
+- [PyPI](https://pypi.org/project/geosition/) — latest release
+- [Changelog](https://github.com/Auriti-Labs/geosition/blob/main/CHANGELOG.md)

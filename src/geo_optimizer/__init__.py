@@ -1,5 +1,5 @@
 """
-GEO Optimizer — Generative Engine Optimization Toolkit
+GEOSITION — Generative Engine Optimization Toolkit
 
 Make websites visible and citable by AI search engines
 (ChatGPT, Perplexity, Claude, Gemini).

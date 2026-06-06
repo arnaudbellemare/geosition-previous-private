@@ -37,6 +37,8 @@ from __future__ import annotations
 import re
 from urllib.parse import urljoin, urlparse
 
+from geo_optimizer.core.audit_marketing.planning import _compute_copy_score, _compute_strategy_score
+from geo_optimizer.core.citability.platform import _GENERIC_ALT_RE
 from geo_optimizer.models.results import (
     AIPresenceResult,
     ContentStrategyResult,
@@ -184,21 +186,28 @@ _AI_BOTS: dict[str, str] = {
     "cohere-ai": "Cohere",
 }
 
-# Definition block: sentence where a term is defined ("X is …", "X refers to …")
+# Definition block: sentence where a term is defined ("X is …", "X est …")
 # Must be in first ~300 words to count as an extractable definition.
+# Supports EN + FR opening letters for Québec / bilingual sites.
 _DEFINITION_BLOCK_RE = re.compile(
-    r"[A-Z][^.!?]{4,60}\s+(?:is|are|refers?\s+to|means?|denotes?)\s+[^.!?]{10,150}[.!?]",
+    r"[A-ZÀÂÄÇÉÈÊËÎÏÔŒÙÛÜŸ][^.!?]{4,60}\s+"
+    r"(?:is|are|refers?\s+to|means?|denotes?|"
+    r"est|sont|réfère\s+à|réfèrent\s+à|désigne|désignent|signifie|signifient|"
+    r"constitue|constituent|représente|représentent)\s+"
+    r"[^.!?]{10,150}[.!?]",
     re.MULTILINE,
 )
 
 # Attributed statistics: a percentage near a named source
-# Matches: "According to X", "X found that", "(Source, 2024)", "X 2024 report"
+# Matches: "According to X", "Selon X", "(Source, 2024)", "X 2024 report"
 _ATTRIBUTED_STAT_RE = re.compile(
     r"(?:"
     r"according\s+to\s+\w[\w\s,\.]{2,40}"       # "According to McKinsey"
+    r"|selon\s+[\wÀ-ÿ\s,'\.]{2,45}"             # "Selon la SCHL"
+    r"|d['\u2019]après\s+[\wÀ-ÿ\s,'\.]{2,45}"   # "D'après Statistique Canada"
     r"|\w[\w\s]{2,30}\s+(?:found|reports?|shows?|states?)\s+that"   # "Gartner found that"
-    r"|\(\s*[\w\s]{2,30},?\s*\d{4}\s*\)"          # "(Princeton, 2024)"
-    r"|[\w\s]{2,30},?\s*\d{4}\s+(?:survey|study|report|research)"   # "Deloitte 2024 study"
+    r"|\(\s*[\wÀ-ÿ\s]{2,35},?\s*\d{4}\s*\)"     # "(Princeton, 2024)", "(CMHC, 2023)"
+    r"|[\wÀ-ÿ\s]{2,30},?\s*\d{4}\s+(?:survey|study|report|research|sondage|étude|rapport)"
     r")",
     re.IGNORECASE,
 )

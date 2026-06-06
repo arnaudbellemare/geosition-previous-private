@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 env:
-  IMAGE_NAME: auritilabs/geo-optimizer
+  IMAGE_NAME: auritilabs/geosition
 
 jobs:
   docker:

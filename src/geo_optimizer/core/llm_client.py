@@ -1,5 +1,5 @@
 """
-Provider-agnostic LLM query client for GEO Optimizer.
+Provider-agnostic LLM query client for GEOSITION.
 
 Supports OpenAI, Anthropic, and Groq via optional dependencies.
 Configuration via environment variables:
@@ -7,7 +7,7 @@ Configuration via environment variables:
   GEO_LLM_API_KEY   — API key (falls back to provider-specific env vars)
   GEO_LLM_MODEL     — model name (provider default if not set)
 
-Requires: pip install geo-optimizer-skill[llm]
+Requires: pip install geosition[llm]
 """
 
 from __future__ import annotations
@@ -111,7 +111,7 @@ def _query_openai(prompt: str, *, system: str, api_key: str, model: str, max_tok
     try:
         from openai import OpenAI
     except ImportError:
-        return LLMResponse(error="openai not installed (pip install geo-optimizer-skill[llm])")
+        return LLMResponse(error="openai not installed (pip install geosition[llm])")
 
     try:
         client = OpenAI(api_key=api_key, timeout=_LLM_TIMEOUT)
@@ -138,7 +138,7 @@ def _query_anthropic(prompt: str, *, system: str, api_key: str, model: str, max_
     try:
         from anthropic import Anthropic
     except ImportError:
-        return LLMResponse(error="anthropic not installed (pip install geo-optimizer-skill[llm])")
+        return LLMResponse(error="anthropic not installed (pip install geosition[llm])")
 
     try:
         client = Anthropic(api_key=api_key, timeout=_LLM_TIMEOUT)

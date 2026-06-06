@@ -1,6 +1,6 @@
 # GEO Internal Skill Catalog
 
-This catalog is the canonical v1 skill layer for GEO Optimizer maintainers.
+This catalog is the canonical v1 skill layer for GEOSITION maintainers.
 
 Each skill folder contains:
 

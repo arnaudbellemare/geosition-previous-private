@@ -386,7 +386,7 @@ class TestHtmlFormatter:
         html = format_audit_html(result)
 
         assert "github.com" in html
-        assert "geo-optimizer-skill" in html
+        assert "geosition" in html
 
 
 # ============================================================================
@@ -1093,7 +1093,7 @@ class TestHttpAsync:
 
 
 class TestWebCli:
-    """Test per la CLI della web demo GEO Optimizer."""
+    """Test per la CLI della web demo GEOSITION."""
 
     def test_main_senza_uvicorn_mostra_errore(self):
         """main() mostra un errore se uvicorn non è installato."""

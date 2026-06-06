@@ -2,7 +2,7 @@
 Test per geo_optimizer.mcp.server.
 
 Verifies the 4 tool MCP e le 2 resource. Tutto mockato — zero calls HTTP.
-Richiede: pip install geo-optimizer-skill[mcp]
+Richiede: pip install geosition[mcp]
 """
 
 import json
@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import pytest
 
 # Skip se mcp non installato
-pytest.importorskip("mcp", reason="mcp non installato (pip install geo-optimizer-skill[mcp])")
+pytest.importorskip("mcp", reason="mcp non installato (pip install geosition[mcp])")
 
 from geo_optimizer.mcp.server import (
     geo_audit,
