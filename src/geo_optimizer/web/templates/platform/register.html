@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GEOSITION · Register</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260605auth-brand" />
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <a class="auth-brand" href="/platform">GEOSITION</a>
+      <div class="auth-tabs" aria-label="Authentication options">
+        <a href="/platform/login">Sign in</a>
+        <a class="active" href="/platform/register" aria-current="page">Get started</a>
+      </div>
+      <div class="auth-card-head">
+        <h1>Create workspace</h1>
+        <p class="meta">Use your company email, then verify your domain to unlock the terminal.</p>
+      </div>
+      <form id="reg-form">
+        <label for="email">Work email</label>
+        <input type="email" name="email" id="email" required autocomplete="email" />
+        <label for="reg-password">Password</label>
+        <input id="reg-password" type="password" name="password" required minlength="8" autocomplete="new-password" />
+        <label for="org-name">Company name</label>
+        <input type="text" name="org_name" id="org-name" autocomplete="organization" />
+        <label for="domain">Domain to track</label>
+        <input type="text" name="domain" id="domain" placeholder="www.yourcompany.com" autocomplete="url" />
+        <button type="submit">Create account</button>
+        <div id="err" class="err"></div>
+      </form>
+      <p class="links"><a href="/platform">← Back to platform</a></p>
+    </div>
+  </div>
+  <script__NONCE_ATTR__>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var domain = params.get('domain');
+      if (domain) {
+        var el = document.getElementById('domain');
+        if (el) el.value = domain;
+        var org = document.getElementById('org-name');
+        if (org && !org.value) {
+          var base = domain.replace(/^www\./, '').split('.')[0];
+          if (base) org.value = base.charAt(0).toUpperCase() + base.slice(1);
+        }
+      }
+    })();
+
+    document.getElementById('reg-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const res = await fetch('/api/v1/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: fd.get('email'),
+          password: fd.get('password'),
+          org_name: fd.get('org_name') || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('err').textContent = data.detail || 'Registration failed'; return; }
+      document.cookie = 'geo_session=' + data.session.token + '; path=/; SameSite=Lax';
+      localStorage.setItem('geo_session', data.session.token);
+      var domain = (fd.get('domain') || '').trim();
+      location.href = domain ? '/platform/dashboard?domain=' + encodeURIComponent(domain) : '/platform/dashboard';
+    });
+  </script>
+</body>
+</html>

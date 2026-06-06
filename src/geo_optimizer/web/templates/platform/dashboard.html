@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GEOSITION · {{ORG_NAME}}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/platform/assets/site.css" />
+</head>
+<body>
+  <div class="dash-shell">
+    <header class="dash-top">
+      <a class="brand" href="/platform"><span class="brand-name">GEOSITION</span></a>
+      <div class="dash-top-meta"><strong>{{ORG_NAME}}</strong> · {{EMAIL}}</div>
+      <button class="btn btn-ghost secondary" id="logout" type="button">Sign out</button>
+    </header>
+    <div class="dash-body">
+      <aside class="dash-sidebar">
+        <div class="ws-brand" style="padding:0 0.85rem 0.85rem;border-bottom:1px solid var(--border);margin-bottom:0.5rem">{{ORG_NAME}}</div>
+        <span class="ws-nav-item active">Workspace</span>
+        <span class="ws-nav-item">Domains</span>
+        <span class="ws-nav-item ws-nav-locked" data-requires-verify>Standings</span>
+        <span class="ws-nav-item ws-nav-locked" data-requires-verify>Citations</span>
+        <span class="ws-nav-item ws-nav-locked" data-requires-verify>Reports</span>
+      </aside>
+      <main class="dash-main">
+        <div class="container">
+          <section class="dash-panel dash-welcome">
+            <h2>Your workspace is live</h2>
+            <p class="msg">
+              Verify a domain that matches your work email (<strong>{{EMAIL_DOMAIN}}</strong>) to unlock competitors,
+              prompts, GEO audits, and benchmarks. No separate invite—early access is open while we roll out hosted
+              collection and billing.
+            </p>
+          </section>
+          <section class="dash-panel">
+            <h2>Your website (email domain: {{EMAIL_DOMAIN}})</h2>
+            <ul id="domains-list">{{DOMAINS}}</ul>
+            <div class="row">
+              <input id="domain-input" placeholder="www.gestionvelora.com" value="{{EMAIL_DOMAIN}}" />
+              <button id="add-domain" type="button">Add &amp; get verify instructions</button>
+            </div>
+            <div id="verify-panel"></div>
+          </section>
+
+          <div id="verify-banner" class="verify-banner" hidden>
+            <strong>Verify your domain to unlock the workspace.</strong>
+            <span>Add a site on your work email domain below, complete DNS or HTTPS verification, then use standings, citations, audits, and benchmarks.</span>
+          </div>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>Competitors</h2>
+            <div class="row">
+              <input id="competitor-input" placeholder="rival.com" />
+              <button id="add-competitor" type="button">Add competitor</button>
+            </div>
+            <ul id="competitors-list"></ul>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>Tracking prompts</h2>
+            <div class="row">
+              <input id="prompt-input" placeholder="Best provider for …?" />
+              <button id="add-prompt" type="button">Add prompt</button>
+            </div>
+            <ul id="prompts-list"></ul>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>GEO site audit</h2>
+            <p class="msg">Runs full GEO audit on your verified domain.</p>
+            <button id="run-audit" type="button">Run audit</button>
+            <pre id="audit-out" class="msg"></pre>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>AI benchmark</h2>
+            <p class="msg">Paste canonical <code>answers.json</code> (from collect pipeline or tracker export), then run benchmark.</p>
+            <textarea id="answers-json" rows="8" placeholder='{"answers":[{"query_text":"...","answer_text":"...","provider":"perplexity"}]}'></textarea>
+            <div class="row" style="margin-top:0.75rem">
+              <button id="run-benchmark" type="button">Run benchmark</button>
+            </div>
+            <pre id="benchmark-out" class="msg"></pre>
+            <h3>Recent runs</h3>
+            <ul>{{BENCHMARKS}}</ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script__NONCE_ATTR__>
+    function token() {
+      return localStorage.getItem('geo_session') || (document.cookie.match(/geo_session=([^;]+)/) || [])[1] || '';
+    }
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() };
+    }
+    function fillList(listEl, items, labelFn) {
+      while (listEl.firstChild) {
+        listEl.removeChild(listEl.firstChild);
+      }
+      if (!items || !items.length) {
+        var empty = document.createElement('li');
+        empty.textContent = 'None';
+        listEl.appendChild(empty);
+        return;
+      }
+      items.forEach(function (item) {
+        var li = document.createElement('li');
+        li.textContent = labelFn(item);
+        listEl.appendChild(li);
+      });
+    }
+    function renderVerifyPanel(panel, data) {
+      panel.textContent = '';
+      var title = document.createElement('strong');
+      title.textContent = 'Verify ' + data.domain.domain;
+      panel.appendChild(title);
+      panel.appendChild(document.createElement('br'));
+      panel.appendChild(document.createTextNode('DNS: TXT on '));
+      var dnsHost = document.createElement('code');
+      dnsHost.textContent = data.dns_host;
+      panel.appendChild(dnsHost);
+      panel.appendChild(document.createTextNode(' = '));
+      var dnsValue = document.createElement('code');
+      dnsValue.textContent = data.dns_value;
+      panel.appendChild(dnsValue);
+      panel.appendChild(document.createElement('br'));
+      panel.appendChild(document.createTextNode('Or HTTPS file '));
+      var httpsUrl = document.createElement('code');
+      httpsUrl.textContent = data.https_url;
+      panel.appendChild(httpsUrl);
+      panel.appendChild(document.createTextNode(' containing '));
+      var httpsBody = document.createElement('code');
+      httpsBody.textContent = data.https_body;
+      panel.appendChild(httpsBody);
+      panel.appendChild(document.createElement('br'));
+      var btn = document.createElement('button');
+      btn.className = 'verify-btn';
+      btn.type = 'button';
+      btn.setAttribute('data-id', String(data.domain.domain_id));
+      btn.textContent = 'Check DNS verification';
+      panel.appendChild(btn);
+      btn.onclick = async function (ev) {
+        var id = ev.currentTarget.getAttribute('data-id');
+        var vr = await fetch('/api/v1/domains/' + encodeURIComponent(id) + '/verify', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ method: 'dns' }),
+        });
+        var vd = await vr.json();
+        alert(vd.message);
+        if (vd.verified) location.reload();
+      };
+    }
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var domain = params.get('domain');
+      if (domain) {
+        var el = document.getElementById('domain-input');
+        if (el) el.value = domain;
+      }
+    })();
+    document.getElementById('logout').onclick = async () => {
+      await fetch('/api/v1/auth/logout', { method: 'POST', headers: authHeaders() });
+      localStorage.removeItem('geo_session');
+      document.cookie = 'geo_session=; Max-Age=0; path=/';
+      location.href = '/platform/login';
+    };
+    function setWorkspaceLocked(locked) {
+      var banner = document.getElementById('verify-banner');
+      if (banner) banner.hidden = !locked;
+      document.querySelectorAll('[data-requires-verify]').forEach(function (el) {
+        el.classList.toggle('is-locked', locked);
+        el.querySelectorAll('button, input, textarea, select').forEach(function (ctrl) {
+          ctrl.disabled = locked;
+        });
+      });
+      document.querySelectorAll('.ws-nav-locked').forEach(function (el) {
+        el.classList.toggle('is-disabled', locked);
+      });
+    }
+
+    async function refreshLists() {
+      const res = await fetch('/api/v1/dashboard', { headers: authHeaders() });
+      if (!res.ok) { location.href = '/platform/login'; return; }
+      const d = await res.json();
+      var hasVerified = (d.domains || []).some(function (dom) { return dom.status === 'verified'; });
+      setWorkspaceLocked(!hasVerified);
+      fillList(
+        document.getElementById('competitors-list'),
+        d.competitors,
+        function (c) { return c.domain; }
+      );
+      fillList(
+        document.getElementById('prompts-list'),
+        d.prompts,
+        function (p) { return p.query_text; }
+      );
+    }
+    document.getElementById('add-domain').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      const res = await fetch('/api/v1/domains', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
+      const data = await res.json();
+      if (!res.ok) { alert(data.detail || 'Failed'); return; }
+      const panel = document.getElementById('verify-panel');
+      panel.style.display = 'block';
+      renderVerifyPanel(panel, data);
+    };
+    document.querySelectorAll('.verify-btn').forEach(btn => {
+      btn.onclick = async (ev) => {
+        const id = ev.target.getAttribute('data-domain-id');
+        const vr = await fetch('/api/v1/domains/' + id + '/verify', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ method: 'dns' }) });
+        const vd = await vr.json();
+        alert(vd.message);
+        if (vd.verified) location.reload();
+      };
+    });
+    document.getElementById('add-competitor').onclick = async () => {
+      const domain = document.getElementById('competitor-input').value.trim();
+      await fetch('/api/v1/competitors', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
+      refreshLists();
+    };
+    document.getElementById('add-prompt').onclick = async () => {
+      const query_text = document.getElementById('prompt-input').value.trim();
+      await fetch('/api/v1/prompts', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ query_text }) });
+      refreshLists();
+    };
+    document.getElementById('run-audit').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      const res = await fetch('/api/v1/audit', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
+      const data = await res.json();
+      document.getElementById('audit-out').textContent = res.ok
+        ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
+        : (data.detail || JSON.stringify(data));
+    };
+    document.getElementById('run-benchmark').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      let answers;
+      try { answers = JSON.parse(document.getElementById('answers-json').value); } catch (e) { alert('Invalid JSON'); return; }
+      const res = await fetch('/api/v1/benchmark/run', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ domain, answers }),
+      });
+      const data = await res.json();
+      document.getElementById('benchmark-out').textContent = res.ok
+        ? JSON.stringify(data.benchmark, null, 2)
+        : (data.detail || JSON.stringify(data));
+      if (res.ok) location.reload();
+    };
+    refreshLists();
+  </script>
+</body>
+</html>
