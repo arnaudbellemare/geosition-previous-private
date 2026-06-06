@@ -1,5 +1,5 @@
 """
-GEO Optimizer CLI — Unified entry point.
+GEOSITION CLI — Unified entry point.
 
 Usage:
     geo audit --url https://example.com
@@ -39,7 +39,7 @@ from geo_optimizer import __version__
 
 
 @click.group()
-@click.version_option(version=__version__, prog_name="geo-optimizer")
+@click.version_option(version=__version__, prog_name="geosition")
 @click.option(
     "--lang",
     default=None,
@@ -48,7 +48,7 @@ from geo_optimizer import __version__
     help="Output language: en (default), fr, it",
 )
 def cli(lang):
-    """AI Visibility Audit (GEO Optimizer) — scanner, scorer, fixer, and monitor."""
+    """AI Visibility Audit (GEOSITION) — scanner, scorer, fixer, and monitor."""
     _configure_runtime_noise_suppression()
     if lang:
         from geo_optimizer.i18n import set_lang
@@ -60,6 +60,7 @@ def cli(lang):
 from geo_optimizer.cli.agent_cmd import agent_cmd  # noqa: E402
 from geo_optimizer.cli.audit_cmd import audit  # noqa: E402
 from geo_optimizer.cli.autopilot_cmd import autopilot  # noqa: E402
+from geo_optimizer.cli.benchmark_cmd import benchmark_group  # noqa: E402
 from geo_optimizer.cli.apply_cmd import apply_cmd  # noqa: E402
 from geo_optimizer.cli.coherence_cmd import coherence  # noqa: E402
 from geo_optimizer.cli.content_cmd import content_cmd  # noqa: E402
@@ -78,12 +79,14 @@ from geo_optimizer.cli.fullaudit_cmd import full  # noqa: E402
 from geo_optimizer.cli.marketing_cmd import marketing  # noqa: E402
 from geo_optimizer.cli.rivalry_cmd import rivalry  # noqa: E402
 from geo_optimizer.cli.schema_cmd import schema  # noqa: E402
+from geo_optimizer.cli.seo_cmd import seo_cmd  # noqa: E402
 from geo_optimizer.cli.snapshots_cmd import snapshots  # noqa: E402
 from geo_optimizer.cli.track_cmd import track  # noqa: E402
 
 cli.add_command(agent_cmd)
 cli.add_command(audit)
 cli.add_command(autopilot)
+cli.add_command(benchmark_group)
 cli.add_command(apply_cmd)
 cli.add_command(audit, name="visibility-audit")
 cli.add_command(audit, name="scanner")
@@ -108,6 +111,7 @@ cli.add_command(marketing)
 cli.add_command(rivalry)
 cli.add_command(monitor, name="presence-monitor")
 cli.add_command(schema)
+cli.add_command(seo_cmd)
 cli.add_command(snapshots)
 cli.add_command(track)
 cli.add_command(track, name="readiness-monitor")
