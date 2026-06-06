@@ -274,6 +274,24 @@ class BenchmarkTrendPoint:
 
 
 @dataclass
+class CitationShareSummary:
+    """Latest AI-answer monitoring summary for one benchmark run."""
+
+    domain: str = ""
+    run_id: int = 0
+    run_at: str = ""
+    benchmark_score: int = 0
+    band: str = ""
+    sample_size: int = 0
+    target_cited_count: int = 0
+    target_citation_rate: float = 0.0
+    provider_coverage: dict[str, int] = field(default_factory=dict)
+    competitor_citation_rates: dict[str, float] = field(default_factory=dict)
+    competitor_mention_rates: dict[str, float] = field(default_factory=dict)
+    top_cited_sources: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
 class NegotiationReportData:
     """Structured payload for HTML/CSV/PDF export."""
 
@@ -303,5 +321,6 @@ __all__ = [
     "TaskGap",
     "BenchmarkRunResult",
     "BenchmarkTrendPoint",
+    "CitationShareSummary",
     "NegotiationReportData",
 ]

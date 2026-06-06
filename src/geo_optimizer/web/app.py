@@ -26,7 +26,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -335,7 +335,12 @@ async def _set_cached(url: str, data: dict) -> str:
         return key
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/")
+async def root_platform():
+    return RedirectResponse("/platform", status_code=307)
+
+
+@app.get("/demo", response_class=HTMLResponse)
 async def homepage(request: Request):
     """Homepage with form for GEO audit."""
     # Fix #75: retrieve the CSP nonce set by SecurityHeadersMiddleware

@@ -50,6 +50,38 @@
           </div>
 
           <section class="dash-panel" data-requires-verify>
+            <h2>AI citation share</h2>
+            <div class="visibility-metrics">
+              <div class="visibility-metric">
+                <span>Citation share</span>
+                <strong id="visibility-citation-rate">--</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Benchmark score</span>
+                <strong id="visibility-score">--</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Answers tracked</span>
+                <strong id="visibility-sample">--</strong>
+              </div>
+            </div>
+            <p id="visibility-empty" class="msg">Run an AI benchmark to start monitoring citation share.</p>
+            <div id="visibility-detail" class="visibility-detail" hidden>
+              <p class="msg" id="visibility-provider-coverage"></p>
+              <div class="visibility-columns">
+                <div>
+                  <h3>Competitor visibility</h3>
+                  <ul id="visibility-competitors"></ul>
+                </div>
+                <div>
+                  <h3>Top cited sources</h3>
+                  <ul id="visibility-sources"></ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
             <h2>Competitors</h2>
             <div class="row">
               <input id="competitor-input" placeholder="rival.com" />
@@ -109,6 +141,32 @@
       items.forEach(function (item) {
         var li = document.createElement('li');
         li.textContent = labelFn(item);
+        listEl.appendChild(li);
+      });
+    }
+    function pct(value) {
+      if (typeof value !== 'number' || !isFinite(value)) return '0%';
+      return Math.round(value * 100) + '%';
+    }
+    function fillKeyValueList(listEl, values, valueFn) {
+      while (listEl.firstChild) {
+        listEl.removeChild(listEl.firstChild);
+      }
+      var entries = Object.entries(values || {});
+      if (!entries.length) {
+        var empty = document.createElement('li');
+        empty.textContent = 'None';
+        listEl.appendChild(empty);
+        return;
+      }
+      entries.forEach(function (entry) {
+        var li = document.createElement('li');
+        var label = document.createElement('span');
+        label.textContent = entry[0];
+        var value = document.createElement('strong');
+        value.textContent = valueFn(entry[1]);
+        li.appendChild(label);
+        li.appendChild(value);
         listEl.appendChild(li);
       });
     }
@@ -182,12 +240,57 @@
       });
     }
 
+    async function refreshVisibilitySummary(domain) {
+      var empty = document.getElementById('visibility-empty');
+      var detail = document.getElementById('visibility-detail');
+      document.getElementById('visibility-citation-rate').textContent = '--';
+      document.getElementById('visibility-score').textContent = '--';
+      document.getElementById('visibility-sample').textContent = '--';
+      if (!domain) {
+        empty.textContent = 'Verify a domain to start monitoring citation share.';
+        empty.hidden = false;
+        detail.hidden = true;
+        return;
+      }
+      var res = await fetch('/api/v1/visibility/summary?domain=' + encodeURIComponent(domain), { headers: authHeaders() });
+      var data = await res.json();
+      if (!res.ok || !data.has_data) {
+        empty.textContent = data.message || data.detail || 'Run an AI benchmark to start monitoring citation share.';
+        empty.hidden = false;
+        detail.hidden = true;
+        return;
+      }
+      var summary = data.summary || {};
+      document.getElementById('visibility-citation-rate').textContent = pct(summary.target_citation_rate);
+      document.getElementById('visibility-score').textContent = String(summary.benchmark_score || 0) + '/100';
+      document.getElementById('visibility-sample').textContent = String(summary.sample_size || 0);
+      fillKeyValueList(
+        document.getElementById('visibility-competitors'),
+        summary.competitor_citation_rates,
+        pct
+      );
+      fillKeyValueList(
+        document.getElementById('visibility-sources'),
+        summary.top_cited_sources,
+        function (count) { return String(count); }
+      );
+      var providerText = Object.entries(summary.provider_coverage || {})
+        .map(function (entry) { return entry[0] + ': ' + entry[1]; })
+        .join(' · ');
+      document.getElementById('visibility-provider-coverage').textContent = providerText
+        ? 'Provider coverage: ' + providerText
+        : 'Provider coverage will appear after benchmark collection.';
+      empty.hidden = true;
+      detail.hidden = false;
+    }
+
     async function refreshLists() {
       const res = await fetch('/api/v1/dashboard', { headers: authHeaders() });
       if (!res.ok) { location.href = '/platform/login'; return; }
       const d = await res.json();
       var hasVerified = (d.domains || []).some(function (dom) { return dom.status === 'verified'; });
       setWorkspaceLocked(!hasVerified);
+      refreshVisibilitySummary(hasVerified ? d.primary_verified_domain : '');
       fillList(
         document.getElementById('competitors-list'),
         d.competitors,
@@ -248,7 +351,10 @@
       document.getElementById('benchmark-out').textContent = res.ok
         ? JSON.stringify(data.benchmark, null, 2)
         : (data.detail || JSON.stringify(data));
-      if (res.ok) location.reload();
+      if (res.ok) {
+        refreshVisibilitySummary(domain);
+        refreshLists();
+      }
     };
     refreshLists();
   </script>

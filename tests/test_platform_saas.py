@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 
 from geo_optimizer.saas.auth import hash_password, verify_password
-from geo_optimizer.saas.domain_verify import generate_verify_token
 from geo_optimizer.saas.service import PlatformService
 from geo_optimizer.saas.store import PlatformStore
 
@@ -112,8 +110,41 @@ def test_benchmark_after_manual_verify(tmp_path, monkeypatch):
         result = service.run_benchmark(token, domain="velora.example", answers_payload=answers)
 
     assert result["benchmark"]["score"] >= 0
-    assert store.list_benchmark_runs(out["organization"]["org_id"])  # noqa: key from dataclass asdict
+    assert store.list_benchmark_runs(out["organization"]["org_id"])  # key from dataclass asdict
 
+
+def test_citation_share_summary_after_manual_benchmark(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    domain_id = domain_info["domain"]["domain_id"]
+    store.mark_domain_verified(domain_id, method="manual-test")
+    monkeypatch.setenv("GEO_BENCHMARK_DB", str(tmp_path / "benchmark.db"))
+    answers = {
+        "answers": [
+            {
+                "query_text": "Best GEO tool?",
+                "answer_text": "https://velora.example cited. https://rival.example too.",
+                "provider": "perplexity",
+                "citation_urls": ["https://velora.example", "https://rival.example"],
+            }
+        ]
+    }
+    with patch("geo_optimizer.saas.service.run_full_audit") as mock_audit:
+        from geo_optimizer.models.results import AuditResult
+
+        mock_audit.return_value = AuditResult(url="https://velora.example", error="skip")
+        service.run_benchmark(token, domain="velora.example", answers_payload=answers)
+
+    result = service.citation_share_summary(token, domain="velora.example")
+
+    assert result["has_data"] is True
+    assert result["summary"]["domain"] == "velora.example"
+    assert result["summary"]["sample_size"] == 1
+    assert result["summary"]["target_citation_rate"] == 1.0
+    assert result["summary"]["top_cited_sources"]["rival.example"] == 1
 
 def test_platform_api_register_login(tmp_path, monkeypatch):
     """FastAPI routes for register and dashboard."""
