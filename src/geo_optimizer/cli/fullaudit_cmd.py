@@ -712,7 +712,7 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
             con.print(Align.center(Text(motiv, style=f"italic {_COLORS['dim']}")))
         con.print()
         con.print(Align.center(Text(REPO_SEO_PROGRAM_FOOTER, style=_COLORS["dim"])))
-        con.print(Align.center(Text("GEOSITION  •  github.com/Auriti-Labs/geosition",
+        con.print(Align.center(Text("GEOSITION  •  github.com/arnaudbellemare/geosition",
                                     style=f"{_COLORS['dim']} underline")))
         con.print()
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:

@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 env:
-  IMAGE_NAME: auritilabs/geosition
+  IMAGE_NAME: arnaudbellemare/geosition
 
 jobs:
   docker:

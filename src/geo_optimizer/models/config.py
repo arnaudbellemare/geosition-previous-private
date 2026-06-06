@@ -11,7 +11,7 @@ from pathlib import Path
 
 # ─── HTTP ────────────────────────────────────────────────────────────────────
 
-USER_AGENT = "GEOSITION/2.0 (https://github.com/auriti-labs/geosition)"
+USER_AGENT = "GEOSITION/2.0 (https://github.com/arnaudbellemare/geosition)"
 
 HEADERS = {"User-Agent": USER_AGENT}
 

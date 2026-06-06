@@ -171,7 +171,7 @@ li{{margin-bottom:.4rem;line-height:1.5}}
 
 <div class="footer">
     Generated on {timestamp} by
-    <a href="https://github.com/auriti-labs/geosition">GEOSITION</a>
+    <a href="https://github.com/arnaudbellemare/geosition">GEOSITION</a>
 </div>
 </body>
 </html>"""

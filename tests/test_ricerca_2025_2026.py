@@ -73,7 +73,7 @@ class TestSchemaRichness:
             "@type": "Article",
             "headline": "Guida completa al GEO",
             "description": "Come ottimizzare per AI search engines",
-            "author": {"@type": "Person", "name": "Juan Auriti"},
+            "author": {"@type": "Person", "name": "Arnaud Bellemare"},
             "datePublished": "2026-01-15",
             "dateModified": "2026-03-20",
             "image": "https://example.com/image.jpg",

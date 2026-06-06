@@ -1,7 +1,7 @@
 
 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 
   GEO DIFF — A/B COMPARISON
-  github.com/auriti-labs/geo-optimizer-skill
+  github.com/arnaudbellemare/geosition
 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 🔍 
 
    Before: https://solutioncondo.com

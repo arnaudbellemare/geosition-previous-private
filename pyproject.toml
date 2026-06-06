@@ -78,10 +78,10 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/auriti-labs/geosition"
-Documentation = "https://github.com/Auriti-Labs/geosition#readme"
-Repository = "https://github.com/auriti-labs/geosition"
-Issues = "https://github.com/auriti-labs/geosition/issues"
+Homepage = "https://github.com/arnaudbellemare/geosition"
+Documentation = "https://github.com/arnaudbellemare/geosition#readme"
+Repository = "https://github.com/arnaudbellemare/geosition"
+Issues = "https://github.com/arnaudbellemare/geosition/issues"
 
 [project.scripts]
 geo = "geo_optimizer.cli.main:cli"

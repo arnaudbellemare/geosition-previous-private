@@ -161,9 +161,9 @@ class TestFillTemplateInjection:
     def test_placeholder_in_struttura_annidata(self):
         """Placeholder in oggetti annidati worksno correttamente."""
         template = {"author": {"@type": "Person", "name": "{{author}}"}}
-        values = {"author": "Juan 'Camilo' Auriti"}
+        values = {"author": "Arnaud Bellemare"}
         result = fill_template(template, values)
-        assert result["author"]["name"] == "Juan 'Camilo' Auriti"
+        assert result["author"]["name"] == "Arnaud Bellemare"
 
 
 # ============================================================================

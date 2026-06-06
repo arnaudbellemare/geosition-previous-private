@@ -299,8 +299,8 @@ class TestNormalizeBrandName:
             # German suffix
             ("Apple GmbH", "apple"),
             # Italian suffixes
-            ("Auriti S.r.l.", "auriti"),
-            ("Auriti S.p.A.", "auriti"),
+            ("Acme S.r.l.", "acme"),
+            ("Acme S.p.A.", "acme"),
             # No suffix — must remain unchanged
             ("Apple", "apple"),
             ("Microsoft", "microsoft"),
@@ -362,8 +362,8 @@ class TestBrandCoherenceWithLegalSuffixes:
         assert result.brand_name_consistent is True
 
     def test_srl_suffix_matches(self):
-        """Title 'Auriti' vs schema 'Auriti S.r.l.' → brand_name_consistent = True."""
-        soup, schema, meta, content = self._build_inputs("Auriti", "Auriti", "Auriti S.r.l.")
+        """Title 'Acme' vs schema 'Acme S.r.l.' → brand_name_consistent = True."""
+        soup, schema, meta, content = self._build_inputs("Acme", "Acme", "Acme S.r.l.")
         result = audit_brand_entity(soup, schema, meta, content)
         assert result.brand_name_consistent is True
 
