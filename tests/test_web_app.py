@@ -6,6 +6,8 @@ Tutti i test mockano run_full_audit per evitare calls di rete.
 """
 
 import asyncio
+import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -133,6 +135,22 @@ def test_root_fastapi_entrypoint_exports_web_app():
     import main as entrypoint
 
     assert entrypoint.app is app
+
+
+def test_vercel_fastapi_entrypoint_exports_web_app():
+    """api/index.py deve esporre la stessa app FastAPI per Vercel."""
+    from api import index as entrypoint
+
+    assert entrypoint.app is app
+
+
+def test_vercel_config_routes_all_paths_to_fastapi():
+    """vercel.json deve instradare la piattaforma alla funzione Python."""
+    config = json.loads(Path("vercel.json").read_text())
+
+    assert config["builds"][0]["src"] == "api/index.py"
+    assert config["builds"][0]["use"] == "@vercel/python"
+    assert config["routes"][0] == {"src": "/(.*)", "dest": "api/index.py"}
 
 
 def test_demo_contiene_form_audit(client):
