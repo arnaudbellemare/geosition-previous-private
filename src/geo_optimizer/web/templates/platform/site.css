@@ -4703,6 +4703,78 @@ h1, h2, h3, h4 {
   }
 }
 
+/* Mobile ledger rows: source first, then balanced date/status/value metrics. */
+@media (max-width: 640px) {
+  .suite-card-table .suite-table tr {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.58rem 0.7rem;
+    padding: 0.9rem;
+  }
+
+  .suite-card-table .suite-table td[data-label="Source"] {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-bottom: 0.2rem;
+  }
+
+  .suite-card-table .suite-table td[data-label="Date"],
+  .suite-card-table .suite-table td[data-label="Status"],
+  .suite-card-table .suite-table td[data-label="Value"] {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 0.36rem;
+  }
+
+  .suite-card-table .suite-table td[data-label="Status"] {
+    justify-self: center;
+  }
+
+  .suite-card-table .suite-table td[data-label="Value"] {
+    justify-self: end;
+  }
+
+  .suite-card-table .suite-table td[data-label="Date"]::before,
+  .suite-card-table .suite-table td[data-label="Status"]::before,
+  .suite-card-table .suite-table td[data-label="Value"]::before {
+    color: #77777d;
+    font-size: 0.62rem;
+  }
+
+  .suite-card-table .suite-source {
+    width: 100%;
+    font-size: 1.02rem;
+    line-height: 1.15;
+  }
+
+  .suite-card-table .suite-source > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .suite-card-table .suite-badge {
+    min-width: 4.25rem;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 430px) {
+  .suite-card-table .suite-table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.52rem 0.6rem;
+  }
+
+  .suite-card-table .suite-table td[data-label="Status"] {
+    justify-self: end;
+  }
+
+  .suite-card-table .suite-table td[data-label="Value"] {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
 /* Mobile final CTA: remove desktop absolute positioning that creates a tall empty canyon. */
 @media (max-width: 760px) {
   .mega-cta {
