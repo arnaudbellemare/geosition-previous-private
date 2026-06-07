@@ -171,6 +171,16 @@ def test_platform_nested_avatar_asset_served_safely(client):
     assert traversal.status_code == 404
 
 
+def test_platform_cobe_globe_asset_is_packaged(client):
+    """Il renderer del globo deve essere servito dal pacchetto, non da node_modules."""
+    response = client.get("/platform/assets/cobe.esm.js")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/javascript")
+    assert b"export{" in response.content
+    assert b"as default" in response.content
+
+
 def test_demo_contiene_form_audit(client):
     """La demo legacy deve contenere il form per l'URL di audit."""
     response = client.get("/demo")

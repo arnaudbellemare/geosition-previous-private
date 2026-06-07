@@ -82,7 +82,7 @@ async def platform_site_css() -> Response:
 @router.get("/platform/assets/cobe.esm.js")
 async def platform_cobe_js() -> Response:
     """Self-hosted COBE globe renderer for the platform landing page."""
-    path = Path(__file__).resolve().parents[3] / "node_modules" / "cobe" / "dist" / "index.esm.js"
+    path = _PLATFORM_ASSETS / "cobe.esm.js"
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
     return Response(content=path.read_text(encoding="utf-8"), media_type="text/javascript")
