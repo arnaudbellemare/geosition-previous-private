@@ -4835,10 +4835,10 @@ h1, h2, h3, h4 {
   .mega-cta-visual {
     position: absolute;
     left: 50%;
-    top: 5.25rem;
+    top: 4.25rem;
     bottom: auto;
-    width: 260vw;
-    height: 32rem;
+    width: 142vw;
+    height: 24rem;
     margin: 0;
     pointer-events: none;
     transform: translateX(-50%);
@@ -4868,9 +4868,9 @@ h1, h2, h3, h4 {
   }
 
   .mega-cta-visual {
-    top: 5.4rem;
-    width: 285vw;
-    height: 31rem;
+    top: 4.5rem;
+    width: 152vw;
+    height: 23rem;
   }
 }
 
