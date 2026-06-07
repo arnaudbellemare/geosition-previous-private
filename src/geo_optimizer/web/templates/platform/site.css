@@ -70,6 +70,13 @@ a:hover {
   color: var(--accent-ink);
 }
 
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 code {
   font-family: var(--mono);
   font-size: 0.85em;
@@ -1194,7 +1201,7 @@ h1, h2, h3, h4 {
   background: rgba(17, 17, 26, 0.05);
 }
 
-.start-assistant-controls button {
+.start-assistant-controls span {
   display: grid;
   place-items: center;
   width: 1.85rem;
@@ -1206,7 +1213,7 @@ h1, h2, h3, h4 {
   font: inherit;
 }
 
-.start-assistant-controls button:last-child {
+.start-assistant-controls span:last-child {
   margin-left: auto;
   background: var(--ink);
   color: #fff;
@@ -1701,7 +1708,7 @@ h1, h2, h3, h4 {
   background: rgba(17, 17, 26, 0.04);
 }
 
-.suite-agent-controls button {
+.suite-agent-controls span {
   display: grid;
   place-items: center;
   width: 1.8rem;
@@ -1713,7 +1720,7 @@ h1, h2, h3, h4 {
   font: inherit;
 }
 
-.suite-agent-controls button:last-child {
+.suite-agent-controls span:last-child {
   margin-left: auto;
   background: var(--ink);
   color: #fff;

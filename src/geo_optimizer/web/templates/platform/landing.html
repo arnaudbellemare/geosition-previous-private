@@ -15,9 +15,14 @@
   <meta property="og:title" content="GEOSITION · The benchmark terminal for AI citation intelligence" />
   <meta property="og:description" content="AI citation intelligence plus GEO, SEO and CRO audits. Google Lighthouse verification, copywriting fixes, domain checks, and ongoing monitoring. Open beta." />
   <meta property="og:url" content="https://geosition.dev/platform" />
+  <meta property="og:image" content="https://geosition.dev/platform/assets/hero-bg.png" />
+  <meta property="og:image:width" content="2142" />
+  <meta property="og:image:height" content="1650" />
+  <meta property="og:image:alt" content="GEOSITION AI citation intelligence workspace visual" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="GEOSITION · AI citation intelligence" />
   <meta name="twitter:description" content="Citation share monitoring with GEO, SEO and CRO audits, Google Lighthouse checks, and copywriting fixes on top." />
+  <meta name="twitter:image" content="https://geosition.dev/platform/assets/hero-bg.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -110,7 +115,7 @@
       <div class="nav-actions">
         <a class="btn btn-ghost" href="/platform/login">Sign in</a>
         <a class="btn btn-primary" href="/platform/register">Get started</a>
-        <button class="nav-hamburger" id="nav-toggle" type="button" aria-label="Open menu">☰</button>
+        <button class="nav-hamburger" id="nav-toggle" type="button" aria-label="Open menu" aria-controls="nav-links" aria-expanded="false">☰</button>
       </div>
     </div>
   </nav>
@@ -224,9 +229,9 @@
               <li><span>24/7</span> agent monitoring</li>
             </ul>
             <div class="start-assistant-controls" aria-hidden="true">
-              <button type="button">+</button>
-              <button type="button">◎</button>
-              <button type="button">↑</button>
+              <span>+</span>
+              <span>◎</span>
+              <span>↑</span>
             </div>
           </div>
         </article>
@@ -297,9 +302,9 @@
               <span>✦</span>
               <p>Which competitor replaced us in Gemini this week?</p>
               <div class="suite-agent-controls">
-                <button type="button">+</button>
-                <button type="button">◎</button>
-                <button type="button">↑</button>
+                <span>+</span>
+                <span>◎</span>
+                <span>↑</span>
               </div>
             </div>
           </article>
@@ -564,8 +569,8 @@
         <p>Start free, benchmark your domain, and upgrade when your team needs scheduled collection and managed exports.</p>
       </div>
       <div class="pricing-toggle" role="group" aria-label="Billing frequency">
-        <button class="active" type="button" data-pricing-frequency="monthly">Monthly</button>
-        <button type="button" data-pricing-frequency="yearly">Yearly</button>
+        <button class="active" type="button" data-pricing-frequency="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" data-pricing-frequency="yearly" aria-pressed="false">Yearly</button>
       </div>
       <div class="pricing-grid">
         <article class="price-card" data-monthly="$0" data-yearly="$0">
@@ -710,7 +715,11 @@
       var toggle = document.getElementById('nav-toggle');
       var links = document.getElementById('nav-links');
       if (toggle && links) {
-        toggle.addEventListener('click', function () { links.classList.toggle('open'); });
+        toggle.addEventListener('click', function () {
+          var open = links.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        });
       }
 
       var domainInput = document.getElementById('domain-input');
@@ -727,7 +736,7 @@
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       var globeCanvas = document.getElementById('citation-globe');
-      if (globeCanvas) {
+      if (globeCanvas && !reduce) {
         import('/platform/assets/cobe.esm.js').then(function (module) {
           var createGlobe = module.default;
           var phi = 0;
@@ -737,6 +746,7 @@
           var pointerInteractionMovement = 0;
           var globe = null;
           var globeFrame = null;
+          var globeVisible = true;
 
           function globeResize() {
             width = globeCanvas.offsetWidth || 600;
@@ -796,6 +806,17 @@
             globeFrame = window.requestAnimationFrame(globeTick);
           }
 
+          function startGlobe() {
+            if (globeFrame || !globeVisible) return;
+            globeFrame = window.requestAnimationFrame(globeTick);
+          }
+
+          function stopGlobe() {
+            if (!globeFrame) return;
+            window.cancelAnimationFrame(globeFrame);
+            globeFrame = null;
+          }
+
           globeCanvas.addEventListener('pointerdown', function (event) {
             updatePointerInteraction(event.clientX - pointerInteractionMovement);
             globeCanvas.setPointerCapture(event.pointerId);
@@ -809,14 +830,36 @@
           globeCanvas.addEventListener('pointercancel', function () { updatePointerInteraction(null); });
 
           window.addEventListener('resize', globeResize, { passive: true });
+          if ('IntersectionObserver' in window) {
+            var globeObserver = new IntersectionObserver(function (entries) {
+              entries.forEach(function (entry) {
+                globeVisible = entry.isIntersecting;
+                if (globeVisible) {
+                  startGlobe();
+                } else {
+                  stopGlobe();
+                }
+              });
+            }, { threshold: 0.05 });
+            globeObserver.observe(globeCanvas);
+          }
+          document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+              stopGlobe();
+            } else {
+              startGlobe();
+            }
+          });
           window.setTimeout(function () {
             globeCanvas.style.opacity = '1';
             globeCanvas.classList.add('ready');
           }, 0);
-          globeFrame = window.requestAnimationFrame(globeTick);
+          startGlobe();
         }).catch(function () {
           globeCanvas.classList.add('ready');
         });
+      } else if (globeCanvas) {
+        globeCanvas.classList.add('ready');
       }
 
       var pricing = document.getElementById('pricing');
@@ -825,7 +868,9 @@
         if (!pricing) return;
         pricing.classList.toggle('pricing-yearly', frequency === 'yearly');
         Array.prototype.forEach.call(pricingButtons, function (button) {
-          button.classList.toggle('active', button.getAttribute('data-pricing-frequency') === frequency);
+          var active = button.getAttribute('data-pricing-frequency') === frequency;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         Array.prototype.forEach.call(pricing.querySelectorAll('[data-monthly-value]'), function (value) {
           value.textContent = value.getAttribute(frequency === 'yearly' ? 'data-yearly-value' : 'data-monthly-value') || value.textContent;
