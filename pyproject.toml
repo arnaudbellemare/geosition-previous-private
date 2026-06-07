@@ -110,6 +110,7 @@ where = ["src"]
     "web/templates/platform/*.html",
     "web/templates/platform/site.css",
     "web/templates/platform/assets/*",
+    "web/templates/platform/assets/avatars/*",
     "web/docs/*.md",
     "skills/catalog/README.md",
     "skills/catalog/*/skill.yaml",

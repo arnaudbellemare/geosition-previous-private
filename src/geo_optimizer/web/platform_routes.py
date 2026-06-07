@@ -106,15 +106,17 @@ _ASSET_MEDIA_TYPES = {
 }
 
 
-@router.get("/platform/assets/{asset_name}")
+@router.get("/platform/assets/{asset_name:path}")
 async def platform_asset(asset_name: str) -> Response:
     """Static images and other platform marketing assets."""
-    if asset_name != Path(asset_name).name:
-        raise HTTPException(status_code=404, detail="Not found")
     suffix = Path(asset_name).suffix.lower()
     if suffix not in _ASSET_MEDIA_TYPES:
         raise HTTPException(status_code=404, detail="Not found")
-    path = _PLATFORM_ASSETS / asset_name
+    path = (_PLATFORM_ASSETS / asset_name).resolve()
+    try:
+        path.relative_to(_PLATFORM_ASSETS.resolve())
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Not found") from exc
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
     return Response(content=path.read_bytes(), media_type=_ASSET_MEDIA_TYPES[suffix])

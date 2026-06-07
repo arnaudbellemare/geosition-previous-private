@@ -153,6 +153,16 @@ def test_vercel_config_routes_all_paths_to_fastapi():
     assert config["routes"][0] == {"src": "/(.*)", "dest": "api/index.py"}
 
 
+def test_platform_nested_avatar_asset_served_safely(client):
+    """Nested platform assets devono servire avatar senza traversal."""
+    avatar = client.get("/platform/assets/avatars/independent-analyst.png")
+    traversal = client.get("/platform/assets/../app.py")
+
+    assert avatar.status_code == 200
+    assert avatar.headers["content-type"] == "image/png"
+    assert traversal.status_code == 404
+
+
 def test_demo_contiene_form_audit(client):
     """La demo legacy deve contenere il form per l'URL di audit."""
     response = client.get("/demo")
