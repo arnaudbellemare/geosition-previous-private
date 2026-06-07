@@ -4782,6 +4782,14 @@ h1, h2, h3, h4 {
   }
 }
 
+/* Mobile cleanup: remove dense demo tables from the phone narrative. */
+@media (max-width: 760px) {
+  .suite-card-table,
+  .showcase .stage-card {
+    display: none;
+  }
+}
+
 /* Mobile final CTA: remove desktop absolute positioning that creates a tall empty canyon. */
 @media (max-width: 760px) {
   .mega-cta {
