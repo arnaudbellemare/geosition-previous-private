@@ -2613,7 +2613,11 @@ h1, h2, h3, h4 {
   background-position: center;
 }
 
-.story-img.s1 { background: linear-gradient(135deg, #c7d2fe, #6366f1); }
+.story-img.s1 {
+  background-image:
+    linear-gradient(180deg, rgba(5, 12, 28, 0.04) 0%, rgba(5, 12, 28, 0.05) 46%, rgba(5, 12, 28, 0.56) 100%),
+    url("/platform/assets/earn-per-citation.webp");
+}
 .story-img.s2 { background: linear-gradient(135deg, #bbf7d0, #16a34a); }
 .story-img.s3 { background: linear-gradient(135deg, #fde68a, #d97706); }
 
