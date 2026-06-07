@@ -4580,13 +4580,13 @@ h1, h2, h3, h4 {
 @media (max-width: 760px) {
   .mega-cta {
     min-height: auto;
-    padding-top: 3.25rem;
+    padding: 3.25rem 0 3.75rem;
   }
 
   .mega-cta-inner {
-    display: flex;
-    flex-direction: column;
-    min-height: auto;
+    display: grid;
+    min-height: 40rem;
+    place-items: center;
   }
 
   .mega-cta-copy {
@@ -4627,24 +4627,30 @@ h1, h2, h3, h4 {
   }
 
   .mega-cta-visual {
-    position: relative;
+    position: absolute;
     left: 50%;
+    top: 5.25rem;
     bottom: auto;
-    width: 100vw;
-    height: 13rem;
-    margin-top: 2.35rem;
+    width: 260vw;
+    height: 32rem;
+    margin: 0;
+    pointer-events: none;
     transform: translateX(-50%);
   }
 
   .mega-cta-visual img {
     object-fit: contain;
-    object-position: center bottom;
+    object-position: center top;
   }
 }
 
 @media (max-width: 430px) {
   .mega-cta {
-    padding-top: 2.75rem;
+    padding: 2.75rem 0 3.25rem;
+  }
+
+  .mega-cta-inner {
+    min-height: 38rem;
   }
 
   .mega-cta h2 {
@@ -4656,8 +4662,9 @@ h1, h2, h3, h4 {
   }
 
   .mega-cta-visual {
-    height: 10.75rem;
-    margin-top: 2rem;
+    top: 5.4rem;
+    width: 285vw;
+    height: 31rem;
   }
 }
 
