@@ -155,12 +155,17 @@ def test_vercel_config_routes_all_paths_to_fastapi():
 
 def test_platform_nested_avatar_asset_served_safely(client):
     """Nested platform assets devono servire avatar senza traversal."""
-    story = client.get("/platform/assets/earn-per-citation.webp")
+    story_assets = [
+        client.get("/platform/assets/earn-per-citation.webp"),
+        client.get("/platform/assets/publishers-data.webp"),
+        client.get("/platform/assets/ai-companies.webp"),
+    ]
     avatar = client.get("/platform/assets/avatars/independent-analyst.png")
     traversal = client.get("/platform/assets/../app.py")
 
-    assert story.status_code == 200
-    assert story.headers["content-type"] == "image/webp"
+    for story in story_assets:
+        assert story.status_code == 200
+        assert story.headers["content-type"] == "image/webp"
     assert avatar.status_code == 200
     assert avatar.headers["content-type"] == "image/png"
     assert traversal.status_code == 404
