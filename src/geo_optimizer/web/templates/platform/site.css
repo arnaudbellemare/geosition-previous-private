@@ -4660,3 +4660,24 @@ h1, h2, h3, h4 {
     margin-top: 2rem;
   }
 }
+
+/* Mobile section rhythm: keep the globe card close to the "Start here" section. */
+@media (max-width: 760px) {
+  .globe-feature-section {
+    padding-bottom: 1.5rem;
+  }
+
+  .globe-feature-section + .section {
+    padding-top: 1.35rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .globe-feature-section {
+    padding-bottom: 1rem;
+  }
+
+  .globe-feature-section + .section {
+    padding-top: 1rem;
+  }
+}
