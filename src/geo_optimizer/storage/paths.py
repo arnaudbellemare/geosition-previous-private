@@ -16,6 +16,11 @@ def resolve_data_dir() -> Path:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
+    if os.environ.get("VERCEL", "").strip().lower() in ("1", "true", "yes"):
+        path = Path(os.environ.get("TMPDIR", "/tmp")) / "geosition"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
     cwd_data = Path.cwd() / "data"
     if cwd_data.is_dir() or os.environ.get("GEO_USE_REPO_DATA", "").lower() in ("1", "true", "yes"):
         cwd_data.mkdir(parents=True, exist_ok=True)

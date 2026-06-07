@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from geo_optimizer.core.benchmark.monitoring import build_citation_share_summary
-from geo_optimizer.models.config import BENCHMARK_DB_PATH, DEFAULT_BENCHMARK_RETENTION_DAYS
+from geo_optimizer.models.config import DEFAULT_BENCHMARK_RETENTION_DAYS
 from geo_optimizer.models.results.benchmark import (
     BenchmarkRunRecord,
     BenchmarkScheduleRecord,
@@ -21,6 +21,7 @@ from geo_optimizer.models.results.benchmark import (
     PageTaskCoverageRecord,
     TrackedPromptRecord,
 )
+from geo_optimizer.storage.paths import resolve_benchmark_db_path
 
 
 def _now_iso() -> str:
@@ -38,7 +39,7 @@ class BenchmarkStore:
     """Local SQLite store for benchmark runs, prompts, and citation snapshots."""
 
     def __init__(self, db_path: Path | None = None):
-        self.db_path = db_path or BENCHMARK_DB_PATH
+        self.db_path = db_path or resolve_benchmark_db_path()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
 

@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
+from geo_optimizer.core.benchmark.store import BenchmarkStore
+from geo_optimizer.saas.store import PlatformStore
 from geo_optimizer.storage.artifacts import LocalArtifactStore, get_artifact_store
-from geo_optimizer.storage.paths import resolve_collection_home, resolve_data_dir, resolve_platform_db_path
+from geo_optimizer.storage.paths import (
+    resolve_benchmark_db_path,
+    resolve_data_dir,
+    resolve_platform_db_path,
+)
 from geo_optimizer.storage.platform import get_platform_store
 
 
@@ -19,6 +24,32 @@ def test_resolve_data_dir_repo(tmp_path, monkeypatch):
     monkeypatch.setenv("GEO_DATA_DIR", str(data))
     assert resolve_data_dir() == data
     assert resolve_platform_db_path() == data / "platform.db"
+
+
+def test_resolve_data_dir_vercel_uses_tmp(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEO_DATA_DIR", raising=False)
+    monkeypatch.delenv("GEO_USE_REPO_DATA", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+
+    assert resolve_data_dir() == tmp_path / "geosition"
+    assert resolve_platform_db_path() == tmp_path / "geosition" / "platform.db"
+    assert resolve_benchmark_db_path() == tmp_path / "geosition" / "benchmark.db"
+
+
+def test_sqlite_stores_default_to_vercel_tmp(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEO_PLATFORM_DB", raising=False)
+    monkeypatch.delenv("GEO_BENCHMARK_DB", raising=False)
+    monkeypatch.delenv("GEO_DATA_DIR", raising=False)
+    monkeypatch.delenv("GEO_USE_REPO_DATA", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+
+    platform_store = PlatformStore()
+    benchmark_store = BenchmarkStore()
+
+    assert platform_store.db_path == tmp_path / "geosition" / "platform.db"
+    assert benchmark_store.db_path == tmp_path / "geosition" / "benchmark.db"
 
 
 def test_local_artifact_store_uri(tmp_path):

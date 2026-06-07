@@ -9,16 +9,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
-from geo_optimizer.models.config import PLATFORM_DB_PATH
 from geo_optimizer.saas.models import (
+    Organization,
     OrgBenchmarkLink,
     OrgCompetitor,
     OrgPrompt,
-    Organization,
     PlatformUser,
     SessionInfo,
     VerifiedDomain,
 )
+from geo_optimizer.storage.paths import resolve_platform_db_path
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
@@ -44,7 +44,7 @@ class PlatformStore:
 
     def __init__(self, db_path: Path | None = None):
         env_path = os.environ.get("GEO_PLATFORM_DB")
-        self.db_path = db_path or (Path(env_path) if env_path else PLATFORM_DB_PATH)
+        self.db_path = db_path or (Path(env_path) if env_path else resolve_platform_db_path())
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
 
