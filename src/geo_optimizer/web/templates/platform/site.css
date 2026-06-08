@@ -3224,9 +3224,8 @@ h1, h2, h3, h4 {
 .mega-cta-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
   margin-bottom: 1.35rem;
-  padding: 0.46rem 0.88rem 0.46rem 0.55rem;
+  padding: 0.46rem 0.88rem;
   border: 1px solid rgba(39, 61, 31, 0.08);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.88);
@@ -3237,14 +3236,6 @@ h1, h2, h3, h4 {
   line-height: 1;
   letter-spacing: -0.01em;
   box-shadow: 0 10px 24px rgba(50, 79, 43, 0.08);
-}
-
-.mega-cta-pill span {
-  width: 0.52rem;
-  height: 0.52rem;
-  border-radius: 50%;
-  background: #1f6d4c;
-  box-shadow: 0 0 0 5px rgba(31, 109, 76, 0.1);
 }
 
 .mega-cta h2 {
@@ -3299,8 +3290,8 @@ h1, h2, h3, h4 {
   z-index: 1;
   left: 50%;
   bottom: -1px;
-  width: 100vw;
-  height: clamp(31rem, 62vh, 42rem);
+  width: 104vw;
+  height: clamp(34rem, 70vh, 46rem);
   margin: 0;
   overflow: visible;
   border: 0;
@@ -4944,10 +4935,6 @@ h1, h2, h3, h4 {
     margin-bottom: 1rem;
     font-size: 0.84rem;
     white-space: normal;
-  }
-
-  .mega-cta-pill span {
-    display: none;
   }
 
   .mega-cta h2 {
