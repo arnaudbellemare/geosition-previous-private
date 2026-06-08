@@ -3313,7 +3313,7 @@ h1, h2, h3, h4 {
   min-height: 0;
   max-width: none;
   object-fit: contain;
-  object-position: center bottom;
+  object-position: 46% bottom;
   transform: none;
   filter: saturate(1.05) contrast(1.02);
 }
@@ -4171,7 +4171,7 @@ h1, h2, h3, h4 {
 
   .mega-cta-visual img {
     object-fit: contain;
-    object-position: center bottom;
+    object-position: 46% bottom;
     transform: none;
   }
 }
@@ -4308,7 +4308,7 @@ h1, h2, h3, h4 {
 
   .mega-cta-visual img {
     object-fit: contain;
-    object-position: 50% bottom;
+    object-position: 46% bottom;
     transform: none;
   }
 
