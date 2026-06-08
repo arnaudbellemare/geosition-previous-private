@@ -181,6 +181,26 @@ def test_platform_cobe_globe_asset_is_packaged(client):
     assert b"as default" in response.content
 
 
+def test_platform_favicon_assets_are_served_and_linked(client):
+    """Browser tab icon assets must be served and linked from the platform page."""
+    landing = client.get("/platform")
+    ico = client.get("/favicon.ico")
+    svg = client.get("/platform/assets/favicon.svg")
+    apple = client.get("/platform/assets/apple-touch-icon.png")
+
+    assert landing.status_code == 200
+    assert b'href="/favicon.ico"' in landing.content
+    assert b'href="/platform/assets/favicon.svg"' in landing.content
+    assert b'href="/platform/assets/apple-touch-icon.png"' in landing.content
+    assert ico.status_code == 200
+    assert ico.headers["content-type"].startswith("image/x-icon")
+    assert svg.status_code == 200
+    assert svg.headers["content-type"].startswith("image/svg+xml")
+    assert b"<svg" in svg.content
+    assert apple.status_code == 200
+    assert apple.headers["content-type"].startswith("image/png")
+
+
 def test_demo_contiene_form_audit(client):
     """La demo legacy deve contenere il form per l'URL di audit."""
     response = client.get("/demo")

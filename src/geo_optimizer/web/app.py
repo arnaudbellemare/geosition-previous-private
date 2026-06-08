@@ -26,7 +26,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -132,6 +132,17 @@ app.include_router(platform_router)
 
 # Platform marketing assets (hero background, etc.)
 _platform_assets_dir = Path(__file__).resolve().parent / "templates" / "platform" / "assets"
+
+
+@app.get("/favicon.ico")
+async def favicon() -> Response:
+    """Serve the GEOSITION browser tab icon from the platform asset set."""
+    path = _platform_assets_dir / "favicon.ico"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=path.read_bytes(), media_type="image/x-icon")
+
+
 if _platform_assets_dir.is_dir():
     from fastapi.staticfiles import StaticFiles
 

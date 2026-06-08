@@ -104,6 +104,7 @@ async def platform_hero_bg() -> Response:
 
 
 _ASSET_MEDIA_TYPES = {
+    ".ico": "image/x-icon",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
