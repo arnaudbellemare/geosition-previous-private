@@ -4794,14 +4794,19 @@ h1, h2, h3, h4 {
 @media (max-width: 760px) {
   .mega-cta {
     min-height: auto;
-    padding: 3.25rem 0 3.75rem;
+    padding: 4rem 0 13rem;
+    background-image: url("/platform/static/mobile-cta-trees.png");
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: cover;
   }
 
   .mega-cta-inner {
     display: flex;
     flex-direction: column;
-    min-height: auto;
+    min-height: 42rem;
     align-items: center;
+    justify-content: flex-start;
   }
 
   .mega-cta-copy {
@@ -4852,11 +4857,11 @@ h1, h2, h3, h4 {
 
 @media (max-width: 430px) {
   .mega-cta {
-    padding: 2.75rem 0 3.25rem;
+    padding: 3.25rem 0 11.5rem;
   }
 
   .mega-cta-inner {
-    min-height: auto;
+    min-height: 39rem;
   }
 
   .mega-cta h2 {
