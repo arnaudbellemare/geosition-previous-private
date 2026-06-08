@@ -185,18 +185,17 @@ def test_platform_favicon_assets_are_served_and_linked(client):
     """Browser tab icon assets must be served and linked from the platform page."""
     landing = client.get("/platform")
     ico = client.get("/favicon.ico")
-    svg = client.get("/platform/assets/favicon.svg")
+    png = client.get("/platform/assets/favicon-32.png")
     apple = client.get("/platform/assets/apple-touch-icon.png")
 
     assert landing.status_code == 200
     assert b'href="/favicon.ico"' in landing.content
-    assert b'href="/platform/assets/favicon.svg"' in landing.content
+    assert b'href="/platform/assets/favicon-32.png"' in landing.content
     assert b'href="/platform/assets/apple-touch-icon.png"' in landing.content
     assert ico.status_code == 200
     assert ico.headers["content-type"].startswith("image/x-icon")
-    assert svg.status_code == 200
-    assert svg.headers["content-type"].startswith("image/svg+xml")
-    assert b"<svg" in svg.content
+    assert png.status_code == 200
+    assert png.headers["content-type"].startswith("image/png")
     assert apple.status_code == 200
     assert apple.headers["content-type"].startswith("image/png")
 

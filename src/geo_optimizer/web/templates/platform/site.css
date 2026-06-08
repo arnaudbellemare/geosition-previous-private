@@ -3801,6 +3801,44 @@ h1, h2, h3, h4 {
   font-size: 0.9rem;
 }
 
+.domain-row {
+  margin-bottom: 0.55rem;
+}
+
+.domain-row-pending {
+  list-style-position: outside;
+}
+
+.domain-verify-inline {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--bg-soft);
+}
+
+.domain-verify-inline > div:not(.verify-actions) {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 0.28rem 0.45rem;
+  align-items: baseline;
+}
+
+.domain-verify-inline span,
+.domain-verify-inline em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+.domain-verify-inline code {
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .dash-panel .msg {
   font-size: 0.88rem;
   color: var(--muted);
@@ -3945,6 +3983,10 @@ h1, h2, h3, h4 {
   }
 
   .verify-instruction {
+    grid-template-columns: 1fr;
+  }
+
+  .domain-verify-inline > div:not(.verify-actions) {
     grid-template-columns: 1fr;
   }
 

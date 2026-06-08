@@ -264,3 +264,33 @@ def test_platform_dashboard_escapes_workspace_values(tmp_path, monkeypatch):
     assert "<script>alert(1)</script>" not in response.text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in response.text
     assert "Check HTTPS file" in response.text
+
+
+def test_platform_dashboard_keeps_pending_domain_verification_instructions(tmp_path, monkeypatch):
+    """Reloaded dashboard pages should still show pending domain DNS and HTTPS instructions."""
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "info@gestionvelora.com", "password": "password123", "org_name": "Gestion Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    added = client.post("/api/v1/domains", json={"domain": "gestionvelora.com"}, headers=headers)
+    verify_value = added.json()["dns_value"]
+
+    response = client.get("/platform/dashboard", headers=headers)
+
+    assert response.status_code == 200
+    assert "domain-row-pending" in response.text
+    assert "_geo-verify.gestionvelora.com" in response.text
+    assert "https://gestionvelora.com/.well-known/geo-verify.txt" in response.text
+    assert verify_value in response.text
+    assert 'data-method="dns"' in response.text
+    assert 'data-method="https"' in response.text

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
+from geo_optimizer.saas.domain_verify import dns_verify_hostname, https_verify_url
 from geo_optimizer.saas.service import PlatformService
 
 router = APIRouter(tags=["platform"])
@@ -76,6 +77,29 @@ def _render_template(request: Request, name: str) -> str:
 def _html(value: object) -> str:
     """Escape user-controlled values before injecting them into server templates."""
     return escape(str(value), quote=True)
+
+
+def _domain_list_item(domain) -> str:
+    """Render a dashboard domain row with verification instructions when pending."""
+    domain_name = _html(domain.domain)
+    status = _html(domain.status)
+    if domain.status == "verified":
+        return f'<li class="domain-row"><strong>{domain_name}</strong> · verified</li>'
+
+    dns_host = _html(dns_verify_hostname(domain.domain))
+    verify_value = _html(f"geo-verify={domain.verify_token}")
+    https_url = _html(https_verify_url(domain.domain))
+    domain_id = int(domain.domain_id)
+    return (
+        f'<li class="domain-row domain-row-pending"><strong>{domain_name}</strong> · {status}'
+        '<div class="domain-verify-inline">'
+        f'<div><span>DNS TXT</span><code>{dns_host}</code><em>=</em><code>{verify_value}</code></div>'
+        f'<div><span>HTTPS file</span><code>{https_url}</code><em>containing</em><code>{verify_value}</code></div>'
+        '<div class="verify-actions">'
+        f'<button data-domain-id="{domain_id}" data-method="dns" class="verify-btn" type="button">Check DNS</button>'
+        f'<button data-domain-id="{domain_id}" data-method="https" class="verify-btn" type="button">Check HTTPS file</button>'
+        "</div></div></li>"
+    )
 
 
 @router.get("/platform/assets/site.css")
@@ -188,12 +212,7 @@ async def platform_dashboard_page(request: Request):
     html = html.replace("{{EMAIL_DOMAIN}}", _html(dash.organization.email_domain))
     domains_html = ""
     for domain in dash.domains:
-        status = _html(domain.status)
-        domain_name = _html(domain.domain)
-        domains_html += (
-            f"<li><strong>{domain_name}</strong> · {status}"
-            f' <button data-domain-id="{domain.domain_id}" data-method="dns" class="verify-btn">Check DNS</button></li>'
-        )
+        domains_html += _domain_list_item(domain)
     if not domains_html:
         domains_html = "<li>No website added yet.</li>"
     html = html.replace("{{DOMAINS}}", domains_html)
