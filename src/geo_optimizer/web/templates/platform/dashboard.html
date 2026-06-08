@@ -174,43 +174,68 @@
       panel.textContent = '';
       var title = document.createElement('strong');
       title.textContent = 'Verify ' + data.domain.domain;
+      title.className = 'verify-title';
       panel.appendChild(title);
-      panel.appendChild(document.createElement('br'));
-      panel.appendChild(document.createTextNode('DNS: TXT on '));
+      var dnsRow = document.createElement('div');
+      dnsRow.className = 'verify-instruction';
+      dnsRow.appendChild(document.createTextNode('DNS TXT on '));
       var dnsHost = document.createElement('code');
       dnsHost.textContent = data.dns_host;
-      panel.appendChild(dnsHost);
-      panel.appendChild(document.createTextNode(' = '));
+      dnsRow.appendChild(dnsHost);
+      dnsRow.appendChild(document.createTextNode(' = '));
       var dnsValue = document.createElement('code');
       dnsValue.textContent = data.dns_value;
-      panel.appendChild(dnsValue);
-      panel.appendChild(document.createElement('br'));
-      panel.appendChild(document.createTextNode('Or HTTPS file '));
+      dnsRow.appendChild(dnsValue);
+      panel.appendChild(dnsRow);
+      var httpsRow = document.createElement('div');
+      httpsRow.className = 'verify-instruction';
+      httpsRow.appendChild(document.createTextNode('HTTPS file '));
       var httpsUrl = document.createElement('code');
       httpsUrl.textContent = data.https_url;
-      panel.appendChild(httpsUrl);
-      panel.appendChild(document.createTextNode(' containing '));
+      httpsRow.appendChild(httpsUrl);
+      httpsRow.appendChild(document.createTextNode(' containing '));
       var httpsBody = document.createElement('code');
       httpsBody.textContent = data.https_body;
-      panel.appendChild(httpsBody);
-      panel.appendChild(document.createElement('br'));
-      var btn = document.createElement('button');
-      btn.className = 'verify-btn';
-      btn.type = 'button';
-      btn.setAttribute('data-id', String(data.domain.domain_id));
-      btn.textContent = 'Check DNS verification';
-      panel.appendChild(btn);
-      btn.onclick = async function (ev) {
-        var id = ev.currentTarget.getAttribute('data-id');
+      httpsRow.appendChild(httpsBody);
+      panel.appendChild(httpsRow);
+      var actions = document.createElement('div');
+      actions.className = 'verify-actions';
+      panel.appendChild(actions);
+      function makeVerifyButton(method, label) {
+        var btn = document.createElement('button');
+        btn.className = 'verify-btn';
+        btn.type = 'button';
+        btn.setAttribute('data-id', String(data.domain.domain_id));
+        btn.setAttribute('data-method', method);
+        btn.textContent = label;
+        btn.onclick = verifyButtonClick;
+        actions.appendChild(btn);
+      }
+      makeVerifyButton('dns', 'Check DNS');
+      makeVerifyButton('https', 'Check HTTPS file');
+    }
+    async function verifyButtonClick(ev) {
+      var button = ev.currentTarget;
+      var id = button.getAttribute('data-id') || button.getAttribute('data-domain-id');
+      var method = button.getAttribute('data-method') || 'dns';
+      var idleText = method === 'https' ? 'Check HTTPS file' : 'Check DNS';
+      button.disabled = true;
+      button.textContent = method === 'https' ? 'Checking HTTPS...' : 'Checking DNS...';
+      try {
         var vr = await fetch('/api/v1/domains/' + encodeURIComponent(id) + '/verify', {
           method: 'POST',
           headers: authHeaders(),
-          body: JSON.stringify({ method: 'dns' }),
+          body: JSON.stringify({ method: method }),
         });
         var vd = await vr.json();
-        alert(vd.message);
+        alert(vd.message || vd.detail || 'Verification failed');
         if (vd.verified) location.reload();
-      };
+      } catch (err) {
+        alert('Verification check failed. Try again in a moment.');
+      } finally {
+        button.disabled = false;
+        button.textContent = idleText;
+      }
     }
     (function () {
       var params = new URLSearchParams(location.search);
@@ -312,13 +337,7 @@
       renderVerifyPanel(panel, data);
     };
     document.querySelectorAll('.verify-btn').forEach(btn => {
-      btn.onclick = async (ev) => {
-        const id = ev.target.getAttribute('data-domain-id');
-        const vr = await fetch('/api/v1/domains/' + id + '/verify', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ method: 'dns' }) });
-        const vd = await vr.json();
-        alert(vd.message);
-        if (vd.verified) location.reload();
-      };
+      btn.onclick = verifyButtonClick;
     });
     document.getElementById('add-competitor').onclick = async () => {
       const domain = document.getElementById('competitor-input').value.trim();

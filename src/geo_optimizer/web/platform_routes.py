@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -70,6 +71,11 @@ def _nonce_attr(request: Request) -> str:
 def _render_template(request: Request, name: str) -> str:
     """Read a template and inject the CSP nonce into `__NONCE_ATTR__` placeholders."""
     return _read_template(name).replace("__NONCE_ATTR__", _nonce_attr(request))
+
+
+def _html(value: object) -> str:
+    """Escape user-controlled values before injecting them into server templates."""
+    return escape(str(value), quote=True)
 
 
 @router.get("/platform/assets/site.css")
@@ -176,22 +182,26 @@ async def platform_dashboard_page(request: Request):
     except PermissionError:
         return RedirectResponse("/platform/login", status_code=302)
     html = _render_template(request, "dashboard.html")
-    html = html.replace("{{ORG_NAME}}", dash.organization.name)
-    html = html.replace("{{EMAIL}}", dash.user.email)
-    html = html.replace("{{EMAIL_DOMAIN}}", dash.organization.email_domain)
+    html = html.replace("{{ORG_NAME}}", _html(dash.organization.name))
+    html = html.replace("{{EMAIL}}", _html(dash.user.email))
+    html = html.replace("{{EMAIL_DOMAIN}}", _html(dash.organization.email_domain))
     domains_html = ""
     for domain in dash.domains:
-        status = domain.status
+        status = _html(domain.status)
+        domain_name = _html(domain.domain)
         domains_html += (
-            f"<li><strong>{domain.domain}</strong> · {status}"
-            f' <button data-domain-id="{domain.domain_id}" class="verify-btn">Verify</button></li>'
+            f"<li><strong>{domain_name}</strong> · {status}"
+            f' <button data-domain-id="{domain.domain_id}" data-method="dns" class="verify-btn">Check DNS</button></li>'
         )
     if not domains_html:
         domains_html = "<li>No website added yet.</li>"
     html = html.replace("{{DOMAINS}}", domains_html)
     benchmarks_html = ""
     for run in dash.recent_benchmarks:
-        benchmarks_html += f"<li>#{run.benchmark_run_id} {run.domain} · {run.benchmark_score}/100 ({run.band})</li>"
+        benchmarks_html += (
+            f"<li>#{run.benchmark_run_id} {_html(run.domain)} · "
+            f"{run.benchmark_score}/100 ({_html(run.band)})</li>"
+        )
     if not benchmarks_html:
         benchmarks_html = "<li>No benchmark runs yet.</li>"
     html = html.replace("{{BENCHMARKS}}", benchmarks_html)

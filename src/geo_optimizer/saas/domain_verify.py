@@ -73,6 +73,8 @@ def verify_https_file(domain: str, token: str) -> tuple[bool, str]:
 
 def verify_domain(domain: str, token: str, *, method: str = "dns") -> tuple[bool, str]:
     """Verify domain using dns or https method."""
+    if method not in {"dns", "https"}:
+        raise ValueError("Verification method must be 'dns' or 'https'")
     if method == "https":
         return verify_https_file(domain, token)
     return verify_dns_txt(domain, token)

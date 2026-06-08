@@ -146,6 +146,7 @@ def test_citation_share_summary_after_manual_benchmark(tmp_path, monkeypatch):
     assert result["summary"]["target_citation_rate"] == 1.0
     assert result["summary"]["top_cited_sources"]["rival.example"] == 1
 
+
 def test_platform_api_register_login(tmp_path, monkeypatch):
     """FastAPI routes for register and dashboard."""
     db = tmp_path / "platform.db"
@@ -167,3 +168,99 @@ def test_platform_api_register_login(tmp_path, monkeypatch):
     me = client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
     assert me.json()["organization"]["email_domain"] == "brandco.test"
+
+
+def test_platform_api_domain_verification_flow_supports_dns_and_https(tmp_path, monkeypatch):
+    """Dashboard API returns both verification methods and unlocks after a successful check."""
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.setenv("GEO_BENCHMARK_DB", str(tmp_path / "benchmark.db"))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "info@gestionvelora.com", "password": "password123", "org_name": "Gestion Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    added = client.post("/api/v1/domains", json={"domain": "gestionvelora.com"}, headers=headers)
+    assert added.status_code == 200
+    payload = added.json()
+    assert payload["domain"]["domain"] == "gestionvelora.com"
+    assert payload["dns_host"] == "_geo-verify.gestionvelora.com"
+    assert payload["dns_value"].startswith("geo-verify=")
+    assert payload["https_url"] == "https://gestionvelora.com/.well-known/geo-verify.txt"
+    assert payload["https_body"] == payload["dns_value"]
+
+    domain_id = payload["domain"]["domain_id"]
+    with patch("geo_optimizer.saas.service.verify_domain", return_value=(True, "HTTPS well-known file verified")):
+        verified = client.post(
+            f"/api/v1/domains/{domain_id}/verify",
+            json={"method": "https"},
+            headers=headers,
+        )
+
+    assert verified.status_code == 200
+    assert verified.json()["verified"] is True
+    assert verified.json()["domain"]["status"] == "verified"
+    assert verified.json()["domain"]["verify_method"] == "https"
+
+    dashboard = client.get("/api/v1/dashboard", headers=headers).json()
+    assert dashboard["primary_verified_domain"] == "gestionvelora.com"
+    assert dashboard["domains"][0]["status"] == "verified"
+
+
+def test_platform_api_rejects_unknown_verification_method(tmp_path, monkeypatch):
+    """Unknown verification methods should fail instead of silently falling back to DNS."""
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.setenv("GEO_BENCHMARK_DB", str(tmp_path / "benchmark.db"))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "info@gestionvelora.com", "password": "password123", "org_name": "Gestion Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    added = client.post("/api/v1/domains", json={"domain": "gestionvelora.com"}, headers=headers)
+    domain_id = added.json()["domain"]["domain_id"]
+
+    response = client.post(f"/api/v1/domains/{domain_id}/verify", json={"method": "ftp"}, headers=headers)
+
+    assert response.status_code == 400
+    assert "dns" in response.json()["detail"]
+    assert "https" in response.json()["detail"]
+
+
+def test_platform_dashboard_escapes_workspace_values(tmp_path, monkeypatch):
+    """Dashboard HTML must not render user-provided org names as markup."""
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@brandco.test", "password": "password123", "org_name": "<script>alert(1)</script>"},
+    )
+    token = reg.json()["session"]["token"]
+
+    response = client.get("/platform/dashboard", headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200
+    assert "<script>alert(1)</script>" not in response.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in response.text
+    assert "Check HTTPS file" in response.text

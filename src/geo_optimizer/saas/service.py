@@ -248,7 +248,7 @@ class PlatformService:
         raw = domain.strip().lower()
         if raw.startswith(("http://", "https://")):
             return (urlparse(raw).hostname or raw).lower()
-        return raw.split("/")[0]
+        return raw.split("/")[0].split(":")[0]
 
     @staticmethod
     def _domain_allowed_for_org(domain: str, email_domain: str) -> bool:
