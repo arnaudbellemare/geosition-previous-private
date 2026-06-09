@@ -14,6 +14,7 @@ from geo_optimizer.saas.models import (
     OrgBenchmarkLink,
     OrgCompetitor,
     OrgPrompt,
+    PlatformRun,
     PlatformUser,
     SessionInfo,
     VerifiedDomain,
@@ -136,8 +137,26 @@ class PlatformStore:
                     FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS platform_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    org_id INTEGER NOT NULL,
+                    kind TEXT NOT NULL,
+                    domain TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'queued',
+                    score INTEGER,
+                    band TEXT NOT NULL DEFAULT '',
+                    external_run_id TEXT NOT NULL DEFAULT '',
+                    error TEXT NOT NULL DEFAULT '',
+                    result_summary TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    started_at TEXT,
+                    completed_at TEXT,
+                    FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
                 CREATE INDEX IF NOT EXISTS idx_domains_org ON verified_domains (org_id);
+                CREATE INDEX IF NOT EXISTS idx_platform_runs_org ON platform_runs (org_id, created_at);
                 """
             )
 
@@ -423,6 +442,105 @@ class PlatformStore:
             for r in rows
         ]
 
+    def create_run(self, org_id: int, *, kind: str, domain: str, status: str = "queued") -> PlatformRun:
+        created_at = _now_iso()
+        with self._connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO platform_runs (org_id, kind, domain, status, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (org_id, kind, _normalize_domain(domain), status, created_at),
+            )
+            run_id = int(cursor.lastrowid or 0)
+        return PlatformRun(
+            run_id=run_id,
+            org_id=org_id,
+            kind=kind,
+            domain=_normalize_domain(domain),
+            status=status,
+            created_at=created_at,
+        )
+
+    def mark_run_running(self, run_id: int, org_id: int) -> PlatformRun | None:
+        started_at = _now_iso()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE platform_runs
+                SET status = 'running', started_at = ?
+                WHERE id = ? AND org_id = ?
+                """,
+                (started_at, run_id, org_id),
+            )
+            row = conn.execute("SELECT * FROM platform_runs WHERE id = ? AND org_id = ?", (run_id, org_id)).fetchone()
+        return self._row_run(row) if row else None
+
+    def complete_run(
+        self,
+        run_id: int,
+        org_id: int,
+        *,
+        score: int | None = None,
+        band: str = "",
+        external_run_id: str = "",
+        result_summary: str = "",
+    ) -> PlatformRun | None:
+        completed_at = _now_iso()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE platform_runs
+                SET status = 'completed',
+                    score = ?,
+                    band = ?,
+                    external_run_id = ?,
+                    error = '',
+                    result_summary = ?,
+                    completed_at = ?
+                WHERE id = ? AND org_id = ?
+                """,
+                (score, band, external_run_id, result_summary, completed_at, run_id, org_id),
+            )
+            row = conn.execute("SELECT * FROM platform_runs WHERE id = ? AND org_id = ?", (run_id, org_id)).fetchone()
+        return self._row_run(row) if row else None
+
+    def fail_run(self, run_id: int, org_id: int, *, error: str) -> PlatformRun | None:
+        completed_at = _now_iso()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE platform_runs
+                SET status = 'failed',
+                    error = ?,
+                    completed_at = ?
+                WHERE id = ? AND org_id = ?
+                """,
+                (error[:1000], completed_at, run_id, org_id),
+            )
+            row = conn.execute("SELECT * FROM platform_runs WHERE id = ? AND org_id = ?", (run_id, org_id)).fetchone()
+        return self._row_run(row) if row else None
+
+    def list_runs(self, org_id: int, *, limit: int = 12, kind: str = "") -> list[PlatformRun]:
+        params: list[object] = [org_id]
+        kind_filter = ""
+        if kind:
+            kind_filter = "AND kind = ?"
+            params.append(kind)
+        params.append(limit)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT * FROM platform_runs
+                WHERE org_id = ?
+                {kind_filter}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                """,
+                tuple(params),
+            ).fetchall()
+        return [self._row_run(row) for row in rows]
+
     def _row_user(self, row: sqlite3.Row) -> PlatformUser:
         return PlatformUser(
             user_id=int(row["id"]),
@@ -462,4 +580,21 @@ class PlatformStore:
             keyword_topic=row["keyword_topic"],
             persona=row["persona"],
             country=row["country"],
+        )
+
+    def _row_run(self, row: sqlite3.Row) -> PlatformRun:
+        return PlatformRun(
+            run_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            kind=row["kind"],
+            domain=row["domain"],
+            status=row["status"],
+            score=int(row["score"]) if row["score"] is not None else None,
+            band=row["band"] or "",
+            external_run_id=row["external_run_id"] or "",
+            error=row["error"] or "",
+            result_summary=row["result_summary"] or "",
+            created_at=row["created_at"],
+            started_at=row["started_at"],
+            completed_at=row["completed_at"],
         )

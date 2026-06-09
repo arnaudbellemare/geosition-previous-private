@@ -69,6 +69,7 @@ class PlatformService:
             competitors=self.store.list_competitors(org.org_id),
             prompts=self.store.list_prompts(org.org_id),
             recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
+            recent_runs=self.store.list_runs(org.org_id),
             primary_verified_domain=primary,
         )
 
@@ -133,13 +134,32 @@ class PlatformService:
         normalized = self._normalize_domain(domain)
         self._require_verified(org.org_id, normalized)
         url = normalize_monitor_domain(normalized)
-        result = run_full_audit(url, use_cache=True)
+        run = self.store.create_run(org.org_id, kind="audit", domain=normalized)
+        self.store.mark_run_running(run.run_id, org.org_id)
+        try:
+            result = run_full_audit(url, use_cache=True)
+        except Exception as exc:
+            self.store.fail_run(run.run_id, org.org_id, error=str(exc))
+            raise
+
+        summary = f"{len(result.recommendations[:15])} priority recommendations"
+        if result.error:
+            completed = self.store.fail_run(run.run_id, org.org_id, error=result.error)
+        else:
+            completed = self.store.complete_run(
+                run.run_id,
+                org.org_id,
+                score=result.score,
+                band=result.band,
+                result_summary=summary,
+            )
         return {
             "url": result.url,
             "score": result.score,
             "band": result.band,
             "error": result.error,
             "recommendations": result.recommendations[:15],
+            "run": asdict(completed) if completed else {},
         }
 
     def run_benchmark(
@@ -167,16 +187,22 @@ class PlatformService:
         competitors = [c.domain for c in self.store.list_competitors(org.org_id)]
         from geo_optimizer.storage.paths import resolve_benchmark_db_path
 
+        run = self.store.create_run(org.org_id, kind="benchmark", domain=normalized)
+        self.store.mark_run_running(run.run_id, org.org_id)
         bench_db = os.environ.get("GEO_BENCHMARK_DB")
         benchmark_store = BenchmarkStore(Path(bench_db) if bench_db else resolve_benchmark_db_path())
-        result = run_domain_benchmark(
-            normalized,
-            competitors=competitors,
-            answers=answer_rows,
-            audit_url=normalize_monitor_domain(normalized),
-            use_cache=True,
-            store=benchmark_store,
-        )
+        try:
+            result = run_domain_benchmark(
+                normalized,
+                competitors=competitors,
+                answers=answer_rows,
+                audit_url=normalize_monitor_domain(normalized),
+                use_cache=True,
+                store=benchmark_store,
+            )
+        except Exception as exc:
+            self.store.fail_run(run.run_id, org.org_id, error=str(exc))
+            raise
         link = self.store.link_benchmark_run(
             org.org_id,
             domain=normalized,
@@ -184,6 +210,14 @@ class PlatformService:
             benchmark_score=result.benchmark_score,
             band=result.band,
             run_at=result.run_at,
+        )
+        completed = self.store.complete_run(
+            run.run_id,
+            org.org_id,
+            score=result.benchmark_score,
+            band=result.band,
+            external_run_id=str(result.run_id),
+            result_summary=(result.executive_summary or "")[:1000],
         )
         return {
             "benchmark": {
@@ -195,7 +229,13 @@ class PlatformService:
                 "matrix_rows": [asdict(r) for r in result.competitor_matrix.rows],
             },
             "link": asdict(link),
+            "run": asdict(completed) if completed else {},
         }
+
+    def list_runs(self, token: str, *, kind: str = "") -> dict:
+        """Return recent durable platform run records for the current workspace."""
+        user, org = self.require_session(token)
+        return {"runs": [asdict(run) for run in self.store.list_runs(org.org_id, kind=kind)]}
 
     def citation_share_summary(self, token: str, *, domain: str = "") -> dict:
         """Return latest AI-answer monitoring summary for a verified domain."""

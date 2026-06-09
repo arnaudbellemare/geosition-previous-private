@@ -102,6 +102,20 @@ def _domain_list_item(domain) -> str:
     )
 
 
+def _run_list_item(run) -> str:
+    """Render a concise platform run row for the dashboard."""
+    score = "--" if run.score is None else f"{run.score}/100"
+    detail = run.result_summary or run.error or run.status
+    return (
+        '<li class="platform-run-row">'
+        f'<span><strong>{_html(run.kind.title())}</strong> · {_html(run.domain)}</span>'
+        f'<span class="run-status run-status-{_html(run.status)}">{_html(run.status)}</span>'
+        f'<span>{_html(score)}</span>'
+        f'<small>{_html(detail)}</small>'
+        "</li>"
+    )
+
+
 @router.get("/platform/assets/site.css")
 async def platform_site_css() -> Response:
     """Shared stylesheet for platform marketing and auth pages."""
@@ -225,6 +239,12 @@ async def platform_dashboard_page(request: Request):
     if not benchmarks_html:
         benchmarks_html = "<li>No benchmark runs yet.</li>"
     html = html.replace("{{BENCHMARKS}}", benchmarks_html)
+    runs_html = ""
+    for run in dash.recent_runs:
+        runs_html += _run_list_item(run)
+    if not runs_html:
+        runs_html = "<li>No platform runs yet.</li>"
+    html = html.replace("{{RUNS}}", runs_html)
     return HTMLResponse(html)
 
 
@@ -283,7 +303,13 @@ async def api_dashboard(token: str = Depends(require_token)):
         "competitors": [asdict(c) for c in dash.competitors],
         "prompts": [asdict(p) for p in dash.prompts],
         "recent_benchmarks": [asdict(b) for b in dash.recent_benchmarks],
+        "recent_runs": [asdict(r) for r in dash.recent_runs],
     }
+
+
+@router.get("/api/v1/runs")
+async def api_platform_runs(kind: str = "", token: str = Depends(require_token)):
+    return _get_service().list_runs(token, kind=kind.strip().lower())
 
 
 @router.post("/api/v1/domains")

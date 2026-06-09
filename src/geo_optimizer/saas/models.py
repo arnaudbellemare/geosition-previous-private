@@ -72,6 +72,25 @@ class OrgBenchmarkLink:
 
 
 @dataclass
+class PlatformRun:
+    """Durable platform job/run record for audits, benchmarks, and future collection work."""
+
+    run_id: int = 0
+    org_id: int = 0
+    kind: str = ""  # audit | benchmark | collection | export
+    domain: str = ""
+    status: str = "queued"  # queued | running | completed | failed
+    score: int | None = None
+    band: str = ""
+    external_run_id: str = ""
+    error: str = ""
+    result_summary: str = ""
+    created_at: str = ""
+    started_at: str | None = None
+    completed_at: str | None = None
+
+
+@dataclass
 class PlatformDashboard:
     """Aggregated workspace view for the client UI."""
 
@@ -81,4 +100,5 @@ class PlatformDashboard:
     competitors: list[OrgCompetitor] = field(default_factory=list)
     prompts: list[OrgPrompt] = field(default_factory=list)
     recent_benchmarks: list[OrgBenchmarkLink] = field(default_factory=list)
+    recent_runs: list[PlatformRun] = field(default_factory=list)
     primary_verified_domain: str = ""

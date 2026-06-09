@@ -110,7 +110,58 @@ def test_benchmark_after_manual_verify(tmp_path, monkeypatch):
         result = service.run_benchmark(token, domain="velora.example", answers_payload=answers)
 
     assert result["benchmark"]["score"] >= 0
+    assert result["run"]["kind"] == "benchmark"
+    assert result["run"]["status"] == "completed"
+    assert result["run"]["score"] == result["benchmark"]["score"]
     assert store.list_benchmark_runs(out["organization"]["org_id"])  # key from dataclass asdict
+    assert store.list_runs(out["organization"]["org_id"])[0].kind == "benchmark"
+
+
+def test_site_audit_records_platform_run(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    with patch("geo_optimizer.saas.service.run_full_audit") as mock_audit:
+        from geo_optimizer.models.results import AuditResult
+
+        mock_audit.return_value = AuditResult(
+            url="https://velora.example",
+            score=88,
+            band="excellent",
+            recommendations=["Add llms.txt", "Improve schema"],
+        )
+        result = service.run_site_audit(token, domain="velora.example")
+
+    assert result["run"]["kind"] == "audit"
+    assert result["run"]["status"] == "completed"
+    assert result["run"]["score"] == 88
+    runs = service.list_runs(token)["runs"]
+    assert runs[0]["kind"] == "audit"
+    assert runs[0]["result_summary"] == "2 priority recommendations"
+
+
+def test_site_audit_records_failed_platform_run(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    with patch(
+        "geo_optimizer.saas.service.run_full_audit",
+        side_effect=RuntimeError("audit worker crashed"),
+    ), pytest.raises(RuntimeError, match="audit worker crashed"):
+        service.run_site_audit(token, domain="velora.example")
+
+    runs = service.list_runs(token)["runs"]
+    assert runs[0]["kind"] == "audit"
+    assert runs[0]["status"] == "failed"
+    assert runs[0]["error"] == "audit worker crashed"
 
 
 def test_citation_share_summary_after_manual_benchmark(tmp_path, monkeypatch):
@@ -213,6 +264,22 @@ def test_platform_api_domain_verification_flow_supports_dns_and_https(tmp_path, 
     dashboard = client.get("/api/v1/dashboard", headers=headers).json()
     assert dashboard["primary_verified_domain"] == "gestionvelora.com"
     assert dashboard["domains"][0]["status"] == "verified"
+
+    with patch("geo_optimizer.saas.service.run_full_audit") as mock_audit:
+        from geo_optimizer.models.results import AuditResult
+
+        mock_audit.return_value = AuditResult(url="https://gestionvelora.com", score=91, band="excellent")
+        audit = client.post("/api/v1/audit", json={"domain": "gestionvelora.com"}, headers=headers)
+
+    assert audit.status_code == 200
+    assert audit.json()["run"]["status"] == "completed"
+
+    runs = client.get("/api/v1/runs", headers=headers)
+    assert runs.status_code == 200
+    assert runs.json()["runs"][0]["kind"] == "audit"
+
+    dashboard = client.get("/api/v1/dashboard", headers=headers).json()
+    assert dashboard["recent_runs"][0]["kind"] == "audit"
 
 
 def test_platform_api_rejects_unknown_verification_method(tmp_path, monkeypatch):
