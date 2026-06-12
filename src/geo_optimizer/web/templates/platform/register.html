@@ -20,19 +20,24 @@
         <a class="active" href="/platform/register" aria-current="page">Get started</a>
       </div>
       <div class="auth-card-head">
+        <p class="auth-step">Step 2 of 4 · Account</p>
         <h1>Create workspace</h1>
-        <p class="meta">Use your company email, then verify your domain to unlock the terminal.</p>
+        <p class="meta">Use your company email so GEOSITION can match the workspace to the domain you want to track.</p>
+      </div>
+      <div class="auth-next-box">
+        <strong>Next:</strong> GEOSITION will add your domain, show DNS/HTTPS verification, then unlock benchmarks,
+        GEO/SEO/CRO audits, competitor charts, and value tracking.
       </div>
       <form id="reg-form">
+        <label for="domain">Domain to track first</label>
+        <input type="text" name="domain" id="domain" placeholder="www.yourcompany.com" autocomplete="url" />
         <label for="email">Work email</label>
         <input type="email" name="email" id="email" required autocomplete="email" />
         <label for="reg-password">Password</label>
         <input id="reg-password" type="password" name="password" required minlength="8" autocomplete="new-password" />
         <label for="org-name">Company name</label>
         <input type="text" name="org_name" id="org-name" autocomplete="organization" />
-        <label for="domain">Domain to track</label>
-        <input type="text" name="domain" id="domain" placeholder="www.yourcompany.com" autocomplete="url" />
-        <button type="submit">Create account</button>
+        <button type="submit">Create account and continue</button>
         <div id="err" class="err"></div>
       </form>
       <p class="links"><a href="/platform">← Back to platform</a></p>
@@ -63,12 +68,11 @@
           email: fd.get('email'),
           password: fd.get('password'),
           org_name: fd.get('org_name') || '',
+          domain: fd.get('domain') || '',
         }),
       });
       const data = await res.json();
       if (!res.ok) { document.getElementById('err').textContent = data.detail || 'Registration failed'; return; }
-      document.cookie = 'geo_session=' + data.session.token + '; path=/; SameSite=Lax';
-      localStorage.setItem('geo_session', data.session.token);
       var domain = (fd.get('domain') || '').trim();
       location.href = domain ? '/platform/dashboard?domain=' + encodeURIComponent(domain) : '/platform/dashboard';
     });

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import secrets
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from geo_optimizer.models.config import PLATFORM_SESSION_DAYS
 from geo_optimizer.saas.models import (
+    AgentUsageEvent,
+    IndexTelemetrySummary,
     Organization,
     OrgBenchmarkLink,
     OrgCompetitor,
@@ -92,6 +97,15 @@ class PlatformStore:
                     FOREIGN KEY (user_id) REFERENCES platform_users(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS password_reset_tokens (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    used_at TEXT,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES platform_users(id) ON DELETE CASCADE
+                );
+
                 CREATE TABLE IF NOT EXISTS verified_domains (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     org_id INTEGER NOT NULL,
@@ -154,11 +168,43 @@ class PlatformStore:
                     FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS agent_usage_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    org_id INTEGER NOT NULL,
+                    domain TEXT NOT NULL,
+                    page_url TEXT NOT NULL DEFAULT '',
+                    source_type TEXT NOT NULL,
+                    agent TEXT NOT NULL DEFAULT '',
+                    query_text TEXT NOT NULL DEFAULT '',
+                    answer_excerpt TEXT NOT NULL DEFAULT '',
+                    cited_url TEXT NOT NULL DEFAULT '',
+                    cited_rank INTEGER,
+                    surfaced INTEGER NOT NULL DEFAULT 0,
+                    cited INTEGER NOT NULL DEFAULT 0,
+                    top_recommendation INTEGER NOT NULL DEFAULT 0,
+                    confidence REAL NOT NULL DEFAULT 1.0,
+                    value_units REAL NOT NULL DEFAULT 0.0,
+                    evidence_artifact_id TEXT NOT NULL DEFAULT '',
+                    evidence_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
+                CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens (user_id);
                 CREATE INDEX IF NOT EXISTS idx_domains_org ON verified_domains (org_id);
                 CREATE INDEX IF NOT EXISTS idx_platform_runs_org ON platform_runs (org_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_agent_usage_org_domain
+                    ON agent_usage_events (org_id, domain, created_at);
                 """
             )
+            self._ensure_column(conn, "agent_usage_events", "evidence_artifact_id", "TEXT NOT NULL DEFAULT ''")
+
+    def _ensure_column(self, conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+        """Add a column for existing MVP SQLite databases when a migration is introduced."""
+        columns = {str(row["name"]) for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if column not in columns:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     def create_user(self, email: str, email_domain: str, password_hash: str) -> PlatformUser:
         created_at = _now_iso()
@@ -187,6 +233,46 @@ class PlatformStore:
         with self._connect() as conn:
             row = conn.execute("SELECT password_hash FROM platform_users WHERE id = ?", (user_id,)).fetchone()
         return str(row["password_hash"]) if row else None
+
+    def update_user_password(self, user_id: int, password_hash: str) -> None:
+        with self._connect() as conn:
+            conn.execute("UPDATE platform_users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+
+    def create_password_reset_token(self, user_id: int, token_hash: str, expires_at: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
+                (_now_iso(), user_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (token_hash, user_id, expires_at, _now_iso()),
+            )
+
+    def get_password_reset_token(self, token_hash: str) -> dict[str, object] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM password_reset_tokens
+                WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+                """,
+                (token_hash, _now_iso()),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def mark_password_reset_token_used(self, token_hash: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE password_reset_tokens SET used_at = ? WHERE token_hash = ?",
+                (_now_iso(), token_hash),
+            )
+
+    def delete_sessions_for_user(self, user_id: int) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
     def create_organization(self, *, name: str, email_domain: str, owner_user_id: int) -> Organization:
         created_at = _now_iso()
@@ -231,6 +317,29 @@ class PlatformStore:
                 "INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
                 (token, user_id, expires_at, _now_iso()),
             )
+
+    def create_worker_session(self, org_id: int) -> SessionInfo:
+        """Create a short-lived internal session for a claimed worker run."""
+        expires = (datetime.now(timezone.utc) + timedelta(days=min(1, PLATFORM_SESSION_DAYS))).isoformat()
+        token = secrets.token_urlsafe(32)
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT user_id FROM memberships
+                WHERE org_id = ?
+                ORDER BY role = 'owner' DESC, user_id ASC
+                LIMIT 1
+                """,
+                (org_id,),
+            ).fetchone()
+            if row is None:
+                raise ValueError("No workspace owner found for queued run")
+            user_id = int(row["user_id"])
+            conn.execute(
+                "INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+                (token, user_id, expires, _now_iso()),
+            )
+        return SessionInfo(token=token, user_id=user_id, expires_at=expires)
 
     def get_session(self, token: str) -> SessionInfo | None:
         with self._connect() as conn:
@@ -469,12 +578,47 @@ class PlatformStore:
                 """
                 UPDATE platform_runs
                 SET status = 'running', started_at = ?
-                WHERE id = ? AND org_id = ?
+                WHERE id = ? AND org_id = ? AND status IN ('queued', 'running')
                 """,
                 (started_at, run_id, org_id),
             )
             row = conn.execute("SELECT * FROM platform_runs WHERE id = ? AND org_id = ?", (run_id, org_id)).fetchone()
         return self._row_run(row) if row else None
+
+    def claim_next_run(self, *, kind: str = "collection", domain: str = "") -> PlatformRun | None:
+        """Atomically claim the oldest queued run for a hosted worker."""
+        started_at = _now_iso()
+        normalized = _normalize_domain(domain) if domain else ""
+        with self._connect() as conn:
+            params: list[object] = [kind]
+            domain_filter = ""
+            if normalized:
+                domain_filter = "AND domain = ?"
+                params.append(normalized)
+            row = conn.execute(
+                f"""
+                SELECT * FROM platform_runs
+                WHERE kind = ? AND status = 'queued' {domain_filter}
+                ORDER BY created_at ASC, id ASC
+                LIMIT 1
+                """,
+                tuple(params),
+            ).fetchone()
+            if row is None:
+                return None
+            run_id = int(row["id"])
+            cursor = conn.execute(
+                """
+                UPDATE platform_runs
+                SET status = 'running', started_at = ?
+                WHERE id = ? AND status = 'queued'
+                """,
+                (started_at, run_id),
+            )
+            if cursor.rowcount != 1:
+                return None
+            claimed = conn.execute("SELECT * FROM platform_runs WHERE id = ?", (run_id,)).fetchone()
+        return self._row_run(claimed) if claimed else None
 
     def complete_run(
         self,
@@ -541,6 +685,145 @@ class PlatformStore:
             ).fetchall()
         return [self._row_run(row) for row in rows]
 
+    def record_agent_usage_event(
+        self,
+        org_id: int,
+        *,
+        domain: str,
+        page_url: str = "",
+        source_type: str,
+        agent: str = "",
+        query: str = "",
+        answer_excerpt: str = "",
+        cited_url: str = "",
+        cited_rank: int | None = None,
+        surfaced: bool = False,
+        cited: bool = False,
+        top_recommendation: bool = False,
+        confidence: float = 1.0,
+        value_units: float = 0.0,
+        evidence_artifact_id: str = "",
+        evidence: dict[str, object] | None = None,
+    ) -> AgentUsageEvent:
+        """Persist one demand-side AI usage observation."""
+        created_at = _now_iso()
+        evidence_json = json.dumps(evidence or {}, ensure_ascii=False, default=str)[:4000]
+        with self._connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO agent_usage_events (
+                    org_id, domain, page_url, source_type, agent, query_text,
+                    answer_excerpt, cited_url, cited_rank, surfaced, cited,
+                    top_recommendation, confidence, value_units, evidence_json,
+                    evidence_artifact_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    org_id,
+                    _normalize_domain(domain),
+                    page_url[:1000],
+                    source_type[:64],
+                    agent[:120],
+                    query[:1000],
+                    answer_excerpt[:4000],
+                    cited_url[:1000],
+                    cited_rank,
+                    1 if surfaced else 0,
+                    1 if cited else 0,
+                    1 if top_recommendation else 0,
+                    confidence,
+                    value_units,
+                    evidence_json,
+                    evidence_artifact_id[:160],
+                    created_at,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM agent_usage_events WHERE id = ?",
+                (int(cursor.lastrowid or 0),),
+            ).fetchone()
+        return self._row_agent_usage_event(row)
+
+    def list_agent_usage_events(
+        self,
+        org_id: int,
+        *,
+        domain: str = "",
+        limit: int = 50,
+    ) -> list[AgentUsageEvent]:
+        params: list[object] = [org_id]
+        domain_filter = ""
+        if domain:
+            domain_filter = "AND domain = ?"
+            params.append(_normalize_domain(domain))
+        params.append(limit)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT * FROM agent_usage_events
+                WHERE org_id = ?
+                {domain_filter}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                """,
+                tuple(params),
+            ).fetchall()
+        return [self._row_agent_usage_event(row) for row in rows]
+
+    def index_summary(self, org_id: int, *, domain: str = "") -> IndexTelemetrySummary:
+        """Aggregate agent usage into the content-owner Index view."""
+        normalized = _normalize_domain(domain) if domain else ""
+        events = self.list_agent_usage_events(org_id, domain=normalized, limit=1000)
+        if not events:
+            return IndexTelemetrySummary(domain=normalized, action_plan=self._index_action_plan([]))
+
+        citation_events = [event for event in events if self._is_answer_visibility_source(event)]
+        denominator = len(citation_events) or len(events)
+        surfaced = sum(1 for event in events if event.surfaced)
+        cited = sum(1 for event in citation_events if event.cited)
+        top = sum(1 for event in citation_events if event.top_recommendation)
+        value = round(sum(event.value_units for event in events), 2)
+        return IndexTelemetrySummary(
+            domain=normalized or events[0].domain,
+            total_events=len(events),
+            surfaced_events=surfaced,
+            cited_events=cited,
+            top_recommendation_events=top,
+            citation_rate=round(cited / denominator, 4),
+            top_recommendation_rate=round(top / denominator, 4),
+            total_value_units=value,
+            agent_coverage=self._count_by(events, "agent"),
+            source_coverage=self._count_by(events, "source_type"),
+            top_queries=self._count_by(events, "query"),
+            top_pages=self._count_by(events, "page_url"),
+            top_cited_pages=self._count_by([event for event in events if event.cited], "cited_url"),
+            missed_queries=self._count_missed_queries(events),
+            trend_points=self._trend_points(events),
+            action_plan=self._index_action_plan(events),
+            recent_events=events[:12],
+        )
+
+    def domain_claim_status(self, domain: str) -> dict[str, object]:
+        """Return a privacy-light public claim status for a domain preview."""
+        normalized = _normalize_domain(domain)
+        variants = {normalized}
+        if normalized.startswith("www."):
+            variants.add(normalized[4:])
+        else:
+            variants.add(f"www.{normalized}")
+        placeholders = ",".join("?" for _ in variants)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"SELECT status FROM verified_domains WHERE domain IN ({placeholders})",
+                tuple(sorted(variants)),
+            ).fetchall()
+        statuses = [str(row["status"]) for row in rows]
+        return {
+            "domain": normalized,
+            "claimed": bool(statuses),
+            "verified": any(status == "verified" for status in statuses),
+        }
+
     def _row_user(self, row: sqlite3.Row) -> PlatformUser:
         return PlatformUser(
             user_id=int(row["id"]),
@@ -598,3 +881,137 @@ class PlatformStore:
             started_at=row["started_at"],
             completed_at=row["completed_at"],
         )
+
+    def _row_agent_usage_event(self, row: sqlite3.Row) -> AgentUsageEvent:
+        evidence: dict[str, object] = {}
+        try:
+            parsed = json.loads(row["evidence_json"] or "{}")
+            if isinstance(parsed, dict):
+                evidence = parsed
+        except json.JSONDecodeError:
+            evidence = {}
+        return AgentUsageEvent(
+            event_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            domain=row["domain"],
+            page_url=row["page_url"] or "",
+            source_type=row["source_type"],
+            agent=row["agent"] or "",
+            query=row["query_text"] or "",
+            answer_excerpt=row["answer_excerpt"] or "",
+            cited_url=row["cited_url"] or "",
+            cited_rank=int(row["cited_rank"]) if row["cited_rank"] is not None else None,
+            surfaced=bool(row["surfaced"]),
+            cited=bool(row["cited"]),
+            top_recommendation=bool(row["top_recommendation"]),
+            confidence=float(row["confidence"]),
+            value_units=float(row["value_units"]),
+            evidence_artifact_id=row["evidence_artifact_id"] or "",
+            evidence=evidence,
+            created_at=row["created_at"],
+        )
+
+    @staticmethod
+    def _count_by(events: list[AgentUsageEvent], attr: str, *, limit: int = 8) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for event in events:
+            value = str(getattr(event, attr, "") or "").strip()
+            if not value:
+                continue
+            counts[value] = counts.get(value, 0) + 1
+        return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit])
+
+    @staticmethod
+    def _count_missed_queries(events: list[AgentUsageEvent], *, limit: int = 8) -> dict[str, int]:
+        missed = [event for event in events if event.query and not event.cited and not event.top_recommendation]
+        return PlatformStore._count_by(missed, "query", limit=limit)
+
+    @staticmethod
+    def _trend_points(events: list[AgentUsageEvent], *, limit: int = 30) -> list[dict[str, object]]:
+        buckets: dict[str, dict[str, object]] = {}
+        for event in events:
+            day = (event.created_at or "")[:10] or "unknown"
+            bucket = buckets.setdefault(day, {"date": day, "events": 0, "cited": 0, "top": 0, "value_units": 0.0})
+            bucket["events"] = int(bucket["events"]) + 1
+            bucket["cited"] = int(bucket["cited"]) + (1 if event.cited else 0)
+            bucket["top"] = int(bucket["top"]) + (1 if event.top_recommendation else 0)
+            bucket["value_units"] = round(float(bucket["value_units"]) + event.value_units, 2)
+        return [buckets[day] for day in sorted(buckets)[-limit:]]
+
+    @staticmethod
+    def _is_answer_visibility_source(event: AgentUsageEvent) -> bool:
+        """Return True for evidence sources that observe AI-answer citation position."""
+        return event.source_type not in {"crawler_log", "retrieval_probe", "serp_check"}
+
+    @staticmethod
+    def _has_source(events: list[AgentUsageEvent], source_type: str) -> bool:
+        return any(event.source_type == source_type for event in events)
+
+    @staticmethod
+    def _index_action_plan(events: list[AgentUsageEvent]) -> dict[str, object]:
+        """Map observed answer/crawl evidence to the 2026 GEO decision loop."""
+        base = {
+            "source": "arXiv:2605.25517",
+            "workflow": "top_recommendation -> cited -> retrieval_path_or_content_brief -> retest",
+        }
+        if not events:
+            return {
+                **base,
+                "status": "no_evidence",
+                "priority": "Collect AI answer evidence",
+                "next_step": "Run a benchmark or paste an AI answer for target queries.",
+                "fix_order": ["serp_check", "benchmark", "retrieval_probe", "content_brief"],
+            }
+
+        answer_events = [event for event in events if PlatformStore._is_answer_visibility_source(event)]
+        if not answer_events:
+            if PlatformStore._has_source(events, "serp_check"):
+                return {
+                    **base,
+                    "status": "organic_visibility_seen",
+                    "priority": "Convert search visibility into answer evidence",
+                    "next_step": (
+                        "Organic SERP position is being checked automatically; run an AI-answer benchmark next "
+                        "to see whether that retrieval position becomes a citation."
+                    ),
+                    "fix_order": ["benchmark", "ai_answer_evidence", "retrieval_probe", "content_brief"],
+                }
+            return {
+                **base,
+                "status": "crawl_seen",
+                "priority": "Measure answer visibility",
+                "next_step": "AI crawlers reached the site; run SERP checks and answer benchmarks to see if the content is retrievable and cited.",
+                "fix_order": ["serp_check", "benchmark", "retrieval_probe"],
+            }
+
+        latest = answer_events[0]
+        if latest.top_recommendation:
+            return {
+                **base,
+                "status": "top_recommendation",
+                "priority": "Maintain and monitor",
+                "next_step": "Top recommendation achieved. Re-test periodically and track value units over time.",
+                "fix_order": ["monitor", "trend_delta"],
+            }
+        if latest.cited:
+            return {
+                **base,
+                "status": "cited_not_top",
+                "priority": "Fix content-brief gatekeepers first",
+                "next_step": "The source is cited but not ranked first; fix gatekeepers before differentiators.",
+                "fix_order": [
+                    "topic_match",
+                    "price_or_product_detail",
+                    "freshness",
+                    "top_list_position",
+                    "comparisons",
+                    "evidence",
+                ],
+            }
+        return {
+            **base,
+            "status": "retrieval_gap",
+            "priority": "Improve retrieval before content polish",
+            "next_step": "The source is not cited; focus on crawlability, indexability, ranking, and retrieval probes first.",
+            "fix_order": ["retrieval_path", "technical_seo", "indexability", "query_page_match"],
+        }

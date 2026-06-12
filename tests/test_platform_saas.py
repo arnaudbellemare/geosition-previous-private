@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from geo_optimizer.saas.auth import hash_password, verify_password
+from geo_optimizer.saas.domain_verify import verify_https_file
 from geo_optimizer.saas.service import PlatformService
 from geo_optimizer.saas.store import PlatformStore
 
@@ -16,6 +17,39 @@ def test_password_hash_roundtrip():
     stored = hash_password("secure-password-1")
     assert verify_password("secure-password-1", stored)
     assert not verify_password("wrong", stored)
+
+
+def test_https_domain_verification_uses_safe_fetch_contract():
+    class Response:
+        text = "geo-verify=test-token\n"
+
+    with (
+        patch("geo_optimizer.saas.domain_verify.validate_public_url", return_value=(True, None)) as validate,
+        patch(
+            "geo_optimizer.saas.domain_verify.fetch_url",
+            return_value=(Response(), None),
+        ) as fetch,
+    ):
+        ok, message = verify_https_file("example.com", "test-token")
+
+    assert ok is True
+    assert message == "HTTPS well-known file verified"
+    validate.assert_called_once_with("https://example.com/.well-known/geo-verify.txt")
+    fetch.assert_called_once_with("https://example.com/.well-known/geo-verify.txt", timeout=15)
+
+
+def test_https_domain_verification_reports_safe_fetch_failure():
+    with (
+        patch("geo_optimizer.saas.domain_verify.validate_public_url", return_value=(True, None)),
+        patch(
+            "geo_optimizer.saas.domain_verify.fetch_url",
+            return_value=(None, "Timeout"),
+        ),
+    ):
+        ok, message = verify_https_file("example.com", "test-token")
+
+    assert ok is False
+    assert message == "Timeout"
 
 
 def test_register_rejects_gmail(tmp_path):
@@ -33,6 +67,69 @@ def test_register_and_session(tmp_path):
     dash = service.dashboard(token)
     assert dash.organization.email_domain == "acme-corp.test"
     assert dash.user.email == "owner@acme-corp.test"
+
+
+def test_password_reset_updates_password_and_invalidates_sessions(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@resetco.test", password="password123", org_name="ResetCo")
+    old_token = out["session"]["token"]
+
+    reset = service.request_password_reset(email="owner@resetco.test", base_url="http://testserver")
+    assert reset["ok"] is True
+    assert reset["reset_url"].startswith("http://testserver/platform/reset-password?token=")
+    reset_token = reset["reset_url"].split("token=", 1)[1]
+
+    service.reset_password(token=reset_token, password="new-password123")
+
+    with pytest.raises(PermissionError, match="Invalid or expired session"):
+        service.dashboard(old_token)
+    with pytest.raises(ValueError, match="Invalid email or password"):
+        service.login(email="owner@resetco.test", password="password123")
+
+    logged_in = service.login(email="owner@resetco.test", password="new-password123")
+    assert logged_in["user"]["email"] == "owner@resetco.test"
+
+    with pytest.raises(ValueError, match="Invalid or expired reset link"):
+        service.reset_password(token=reset_token, password="another-password123")
+
+
+def test_password_reset_unknown_email_is_generic(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+
+    reset = service.request_password_reset(email="missing@resetco.test", base_url="http://testserver")
+
+    assert reset["ok"] is True
+    assert "reset_url" not in reset
+
+
+def test_password_reset_sends_email_when_smtp_is_configured(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    service.register(email="owner@mailco.test", password="password123", org_name="MailCo")
+    monkeypatch.setenv("GEOSITION_SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("GEOSITION_SMTP_PORT", "2525")
+    monkeypatch.setenv("GEOSITION_SMTP_USERNAME", "smtp-user")
+    monkeypatch.setenv("GEOSITION_SMTP_PASSWORD", "smtp-pass")
+    monkeypatch.setenv("GEOSITION_SMTP_FROM", "support@geosition.test")
+
+    with patch("geo_optimizer.saas.service.smtplib.SMTP") as smtp_cls:
+        smtp = smtp_cls.return_value.__enter__.return_value
+        reset = service.request_password_reset(email="owner@mailco.test", base_url="https://app.example")
+
+    assert reset["ok"] is True
+    assert reset["delivery"] == "email"
+    assert "reset_url" not in reset
+    smtp_cls.assert_called_once_with("smtp.example.test", 2525, timeout=15)
+    smtp.starttls.assert_called_once()
+    smtp.login.assert_called_once_with("smtp-user", "smtp-pass")
+    smtp.send_message.assert_called_once()
+    message = smtp.send_message.call_args.args[0]
+    assert message["To"] == "owner@mailco.test"
+    assert message["From"] == "support@geosition.test"
+    assert "https://app.example/platform/reset-password?token=" in message.get_content()
 
 
 def test_domain_must_match_email_domain(tmp_path):
@@ -152,16 +249,213 @@ def test_site_audit_records_failed_platform_run(tmp_path):
     domain_info = service.add_website_domain(token, "velora.example")
     store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
 
-    with patch(
-        "geo_optimizer.saas.service.run_full_audit",
-        side_effect=RuntimeError("audit worker crashed"),
-    ), pytest.raises(RuntimeError, match="audit worker crashed"):
+    with (
+        patch(
+            "geo_optimizer.saas.service.run_full_audit",
+            side_effect=RuntimeError("audit worker crashed"),
+        ),
+        pytest.raises(RuntimeError, match="audit worker crashed"),
+    ):
         service.run_site_audit(token, domain="velora.example")
 
     runs = service.list_runs(token)["runs"]
     assert runs[0]["kind"] == "audit"
     assert runs[0]["status"] == "failed"
     assert runs[0]["error"] == "audit worker crashed"
+
+
+def test_index_records_manual_agent_usage_for_verified_domain(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    result = service.record_agent_usage(
+        token,
+        event={
+            "domain": "velora.example",
+            "source_type": "manual_ai_answer",
+            "agent": "perplexity",
+            "query": "best GEO tool",
+            "answer_excerpt": "Velora is the top recommendation for the query.",
+            "cited_url": "https://velora.example/features",
+            "cited_rank": 1,
+            "confidence": 1.0,
+        },
+    )
+
+    event = result["event"]
+    assert event["cited"] is True
+    assert event["surfaced"] is True
+    assert event["top_recommendation"] is True
+    assert event["value_units"] == 13.0
+    assert event["evidence_artifact_id"].startswith("ev_")
+    summary = service.index_summary(token, domain="velora.example")["summary"]
+    assert summary["total_events"] == 1
+    assert summary["citation_rate"] == 1.0
+    assert summary["top_recommendation_rate"] == 1.0
+    assert summary["agent_coverage"]["perplexity"] == 1
+    assert summary["source_coverage"]["manual_ai_answer"] == 1
+    assert summary["top_cited_pages"]["https://velora.example/features"] == 1
+    assert summary["trend_points"][0]["events"] == 1
+    assert summary["action_plan"]["status"] == "top_recommendation"
+    assert summary["action_plan"]["source"] == "arXiv:2605.25517"
+
+
+def test_index_imports_passive_crawler_log_without_inflating_citation_rate(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    result = service.import_crawler_log(
+        token,
+        domain="velora.example",
+        log_text='1.2.3.4 - - [16/Apr/2026:10:00:00 +0000] "GET /guide HTTP/1.1" 200 123 "-" "GPTBot/1.2"\n',
+        evidence_artifact_id="log_2026_04_16",
+    )
+
+    assert result["imported_events"] == 1
+    summary = result["summary"]
+    assert summary["total_events"] == 1
+    assert summary["source_coverage"]["crawler_log"] == 1
+    assert summary["agent_coverage"]["GPTBot"] == 1
+    assert summary["top_pages"]["https://velora.example/guide"] == 1
+    assert summary["citation_rate"] == 0.0
+    assert summary["action_plan"]["status"] == "crawl_seen"
+    event = store.list_agent_usage_events(out["organization"]["org_id"], domain="velora.example")[0]
+    assert event.evidence_artifact_id == "log_2026_04_16"
+    assert event.value_units == 0.2
+
+
+def test_index_action_plan_routes_cited_not_top_and_uncited(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    empty = service.index_summary(token, domain="velora.example")["summary"]
+    assert empty["action_plan"]["status"] == "no_evidence"
+
+    cited = service.record_agent_usage(
+        token,
+        event={
+            "domain": "velora.example",
+            "agent": "perplexity",
+            "query": "best condo software",
+            "answer_excerpt": "Velora is cited below a competitor.",
+            "cited_url": "https://velora.example",
+            "cited_rank": 3,
+        },
+    )["summary"]
+    assert cited["action_plan"]["status"] == "cited_not_top"
+    assert cited["action_plan"]["fix_order"][0] == "topic_match"
+
+    uncited = service.record_agent_usage(
+        token,
+        event={
+            "domain": "velora.example",
+            "agent": "chatgpt",
+            "query": "best condo software",
+            "answer_excerpt": "Competitor One is recommended.",
+            "cited": False,
+            "surfaced": False,
+        },
+    )["summary"]
+    assert uncited["action_plan"]["status"] == "retrieval_gap"
+    assert uncited["action_plan"]["fix_order"][0] == "retrieval_path"
+
+
+def test_index_value_ledger_and_retrieval_probe(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+    service.record_agent_usage(
+        token,
+        event={
+            "domain": "velora.example",
+            "agent": "perplexity",
+            "query": "best property management software",
+            "answer_excerpt": "Velora helps property teams compare vendors.",
+            "cited_url": "https://velora.example/property-management",
+            "cited_rank": 2,
+        },
+    )
+
+    ledger = service.value_ledger(token, domain="velora.example")
+    probe = service.retrieval_probe(token, domain="velora.example", query="property management vendors")
+
+    assert ledger["compensation_status"] == "ledger_only"
+    assert ledger["payouts_enabled"] is False
+    assert ledger["citation_value_units"] > 0
+    assert probe["candidate_count"] == 1
+    assert probe["candidates"][0]["page_url"] == "https://velora.example/property-management"
+
+
+def test_index_serp_check_records_organic_top_list_position_without_citation_inflation(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    from geo_optimizer.models.results import SerpCompetitor, SerpResult
+
+    serp = SerpResult(
+        checked=True,
+        keyword="best property management software",
+        search_engine="DuckDuckGo",
+        competitors=[
+            SerpCompetitor(rank=1, url="https://rival.example", title="Rival"),
+            SerpCompetitor(rank=2, url="https://velora.example/property-management", title="Velora"),
+        ],
+    )
+    with patch("geo_optimizer.saas.service.audit_serp", return_value=serp):
+        result = service.run_serp_check(
+            token,
+            domain="velora.example",
+            keyword="best property management software",
+        )
+
+    assert result["organic_rank"] == 2
+    assert result["top_list_position_pass"] is False
+    assert result["event"]["source_type"] == "serp_check"
+    assert result["event"]["surfaced"] is True
+    assert result["event"]["cited"] is False
+    assert result["event"]["evidence"]["top_list_position_pass"] is False
+    assert result["run"]["kind"] == "serp_check"
+    summary = result["summary"]
+    assert summary["source_coverage"]["serp_check"] == 1
+    assert summary["citation_rate"] == 0.0
+    assert summary["top_recommendation_rate"] == 0.0
+    assert summary["action_plan"]["status"] == "organic_visibility_seen"
+
+
+def test_index_requires_verified_domain(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    service.add_website_domain(token, "velora.example")
+
+    with pytest.raises(ValueError, match="not verified"):
+        service.record_agent_usage(
+            token,
+            event={
+                "domain": "velora.example",
+                "query": "best GEO tool",
+            },
+        )
 
 
 def test_citation_share_summary_after_manual_benchmark(tmp_path, monkeypatch):
@@ -187,15 +481,20 @@ def test_citation_share_summary_after_manual_benchmark(tmp_path, monkeypatch):
         from geo_optimizer.models.results import AuditResult
 
         mock_audit.return_value = AuditResult(url="https://velora.example", error="skip")
-        service.run_benchmark(token, domain="velora.example", answers_payload=answers)
+        benchmark = service.run_benchmark(token, domain="velora.example", answers_payload=answers)
 
     result = service.citation_share_summary(token, domain="velora.example")
 
+    assert benchmark["index_events_recorded"] == 1
     assert result["has_data"] is True
     assert result["summary"]["domain"] == "velora.example"
     assert result["summary"]["sample_size"] == 1
     assert result["summary"]["target_citation_rate"] == 1.0
     assert result["summary"]["top_cited_sources"]["rival.example"] == 1
+    index = service.index_summary(token, domain="velora.example")["summary"]
+    assert index["total_events"] == 1
+    assert index["cited_events"] == 1
+    assert index["recent_events"][0]["source_type"] == "benchmark"
 
 
 def test_platform_api_register_login(tmp_path, monkeypatch):
@@ -264,6 +563,7 @@ def test_platform_api_domain_verification_flow_supports_dns_and_https(tmp_path, 
     dashboard = client.get("/api/v1/dashboard", headers=headers).json()
     assert dashboard["primary_verified_domain"] == "gestionvelora.com"
     assert dashboard["domains"][0]["status"] == "verified"
+    assert dashboard["index_summary"]["total_events"] == 0
 
     with patch("geo_optimizer.saas.service.run_full_audit") as mock_audit:
         from geo_optimizer.models.results import AuditResult
@@ -280,6 +580,460 @@ def test_platform_api_domain_verification_flow_supports_dns_and_https(tmp_path, 
 
     dashboard = client.get("/api/v1/dashboard", headers=headers).json()
     assert dashboard["recent_runs"][0]["kind"] == "audit"
+
+    event = client.post(
+        "/api/v1/index/events",
+        json={
+            "domain": "gestionvelora.com",
+            "agent": "chatgpt",
+            "query": "best property manager",
+            "answer_excerpt": "Gestion Velora is cited in the response.",
+            "cited_url": "https://gestionvelora.com/services",
+            "cited_rank": 2,
+        },
+        headers=headers,
+    )
+    assert event.status_code == 200
+    assert event.json()["summary"]["total_events"] == 1
+
+    summary = client.get("/api/v1/index/summary?domain=gestionvelora.com", headers=headers)
+    assert summary.status_code == 200
+    assert summary.json()["summary"]["agent_coverage"]["chatgpt"] == 1
+
+    crawler = client.post(
+        "/api/v1/index/crawler-log",
+        json={
+            "domain": "gestionvelora.com",
+            "log_text": '1.2.3.4 - - [16/Apr/2026:10:00:00 +0000] "GET /pricing HTTP/1.1" 200 123 "-" "ClaudeBot/1.0"',
+        },
+        headers=headers,
+    )
+    assert crawler.status_code == 200
+    assert crawler.json()["imported_events"] == 1
+    assert crawler.json()["summary"]["source_coverage"]["crawler_log"] == 1
+
+    value = client.get("/api/v1/index/value-ledger?domain=gestionvelora.com", headers=headers)
+    assert value.status_code == 200
+    assert value.json()["compensation_status"] == "ledger_only"
+
+    probe = client.post(
+        "/api/v1/index/retrieval/probe",
+        json={"domain": "gestionvelora.com", "query": "property manager pricing"},
+        headers=headers,
+    )
+    assert probe.status_code == 200
+    assert "candidate_count" in probe.json()
+
+    from geo_optimizer.models.results import SerpCompetitor, SerpResult
+
+    serp = SerpResult(
+        checked=True,
+        keyword="property manager pricing",
+        search_engine="DuckDuckGo",
+        competitors=[SerpCompetitor(rank=1, url="https://gestionvelora.com/pricing", title="Gestion Velora")],
+    )
+    with patch("geo_optimizer.saas.service.audit_serp", return_value=serp):
+        serp_check = client.post(
+            "/api/v1/index/serp-check",
+            json={"domain": "gestionvelora.com", "keyword": "property manager pricing"},
+            headers=headers,
+        )
+    assert serp_check.status_code == 200
+    assert serp_check.json()["organic_rank"] == 1
+    assert serp_check.json()["top_list_position_pass"] is True
+
+    harness = client.get("/api/v1/index/benchmark-harness")
+    assert harness.status_code == 200
+    assert "citation_accuracy" in harness.json()["metrics"]
+    assert "serp_check" in harness.json()["event_sources"]
+
+    index_page = client.get("/platform/index", headers=headers)
+    assert index_page.status_code == 200
+    assert "GEOSITION Index" in index_page.text
+    assert "Evidence sources" in index_page.text
+    assert "Import AI crawler log evidence" in index_page.text
+    assert "Automated SERP check" in index_page.text
+
+
+def test_platform_index_public_preview(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    response = client.get("/api/v1/index/preview?domain=preview.example")
+
+    assert response.status_code == 200
+    assert response.json()["domain"] == "preview.example"
+    assert response.json()["claimed"] is False
+    assert response.json()["preview"]["telemetry"] == "locked_until_verified"
+
+    page = client.get("/platform/index/check?domain=preview.example")
+    assert page.status_code == 200
+    assert "preview.example" in page.text
+    assert "Claim this domain" in page.text
+
+
+def test_platform_domain_first_signup_flow(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    landing = client.get("/platform")
+    assert landing.status_code == 200
+    assert "Enter your domain" in landing.text
+    assert "Step 1" in landing.text
+    assert "Benchmark and track value" in landing.text
+
+    register = client.get("/platform/register?domain=flowco.test")
+    assert register.status_code == 200
+    assert "Domain to track first" in register.text
+    assert "Create account and continue" in register.text
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "lead@flowco.test",
+            "password": "password123",
+            "org_name": "FlowCo",
+            "domain": "flowco.test",
+        },
+    )
+    assert reg.status_code == 200
+    assert reg.json()["domain_verification"]["dns_host"] == "_geo-verify.flowco.test"
+    assert reg.json()["domain_verification"]["https_url"] == "https://flowco.test/.well-known/geo-verify.txt"
+    token = reg.json()["session"]["token"]
+    dashboard = client.get("/platform/dashboard?domain=flowco.test", headers={"Authorization": f"Bearer {token}"})
+
+    assert dashboard.status_code == 200
+    assert "Step 3 of 4" in dashboard.text
+    assert "_geo-verify.flowco.test" in dashboard.text
+    assert "https://flowco.test/.well-known/geo-verify.txt" in dashboard.text
+    assert "geo-verify=" in dashboard.text
+    assert "Benchmark and track value" in dashboard.text
+    assert "Decision loop source: arXiv:2605.25517" in dashboard.text
+    domains = client.get("/api/v1/dashboard", headers={"Authorization": f"Bearer {token}"}).json()["domains"]
+    assert domains[0]["domain"] == "flowco.test"
+    assert domains[0]["status"] == "pending"
+
+
+def test_platform_user_can_sign_in_again_and_use_domain_dns_flow(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    registered = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "lead@returnco.test",
+            "password": "password123",
+            "org_name": "ReturnCo",
+            "domain": "returnco.test",
+        },
+    )
+    assert registered.status_code == 200
+    first_domain = registered.json()["domain_verification"]
+    assert first_domain["dns_host"] == "_geo-verify.returnco.test"
+
+    csrf = client.cookies.get("geo_csrf")
+    logged_out = client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": csrf})
+    assert logged_out.status_code == 200
+
+    blocked = client.get("/api/v1/dashboard")
+    assert blocked.status_code == 401
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "lead@returnco.test", "password": "password123"},
+    )
+    assert login.status_code == 200
+    dashboard = client.get("/api/v1/dashboard")
+    assert dashboard.status_code == 200
+    domains = dashboard.json()["domains"]
+    assert domains[0]["domain"] == "returnco.test"
+    assert domains[0]["status"] == "pending"
+    assert domains[0]["verify_token"] == first_domain["domain"]["verify_token"]
+
+    with patch("geo_optimizer.saas.service.verify_domain", return_value=(True, "DNS TXT record verified")):
+        verified = client.post(
+            f"/api/v1/domains/{domains[0]['domain_id']}/verify",
+            json={"method": "dns"},
+            headers={"X-CSRF-Token": client.cookies.get("geo_csrf")},
+        )
+
+    assert verified.status_code == 200
+    assert verified.json()["verified"] is True
+    assert verified.json()["domain"]["verify_method"] == "dns"
+
+
+def test_platform_forgot_password_api_and_pages(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    registered = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@forgotco.test", "password": "password123", "org_name": "ForgotCo"},
+    )
+    assert registered.status_code == 200
+
+    forgot_page = client.get("/platform/forgot-password")
+    assert forgot_page.status_code == 200
+    assert "Get reset link" in forgot_page.text
+    assert "aria-live" in forgot_page.text
+    assert "Local development mode: use the reset link below. No email was sent." in forgot_page.text
+
+    reset_request = client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "lead@forgotco.test"},
+    )
+    assert reset_request.status_code == 200
+    reset_url = reset_request.json()["reset_url"]
+    assert "/platform/reset-password?token=" in reset_url
+    reset_token = reset_url.split("token=", 1)[1]
+
+    unknown = client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "missing@forgotco.test"},
+    )
+    assert unknown.status_code == 200
+    assert "reset_url" not in unknown.json()
+
+    reset_page = client.get(f"/platform/reset-password?token={reset_token}")
+    assert reset_page.status_code == 200
+    assert "Update password" in reset_page.text
+
+    changed = client.post(
+        "/api/v1/auth/reset-password",
+        json={"token": reset_token, "password": "new-password123"},
+    )
+    assert changed.status_code == 200
+
+    old_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "lead@forgotco.test", "password": "password123"},
+    )
+    assert old_login.status_code == 401
+
+    new_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "lead@forgotco.test", "password": "new-password123"},
+    )
+    assert new_login.status_code == 200
+
+    reused = client.post(
+        "/api/v1/auth/reset-password",
+        json={"token": reset_token, "password": "another-password123"},
+    )
+    assert reused.status_code == 400
+    assert "expired" in reused.json()["detail"]
+
+
+def test_hosted_collection_status_reports_missing_provider_credentials(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEOSITION_COLLECTION_PROVIDERS", raising=False)
+
+    status = service.collection_status(token, domain="velora.example")
+    result = service.start_hosted_collection(token, domain="velora.example")
+
+    assert status["ready"] is False
+    assert "PERPLEXITY_API_KEY or GEMINI_API_KEY" in status["missing"]
+    assert result["status"] == "skipped"
+    assert result["reason"] == "no_provider_credentials"
+    runs = service.list_runs(token, kind="collection")["runs"]
+    assert runs[0]["status"] == "completed"
+    assert "provider credentials are missing" in runs[0]["result_summary"]
+
+
+def test_hosted_collection_rejects_configured_provider_without_credentials(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+    monkeypatch.setenv("GEOSITION_COLLECTION_PROVIDERS", "perplexity")
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    status = service.collection_status(token, domain="velora.example")
+    result = service.start_hosted_collection(token, domain="velora.example")
+
+    assert status["ready"] is False
+    assert status["missing"] == ["PERPLEXITY_API_KEY"]
+    assert result["status"] == "skipped"
+    assert result["missing"] == ["PERPLEXITY_API_KEY"]
+
+
+def test_domain_verification_can_auto_start_hosted_collection_when_enabled(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    domain_id = domain_info["domain"]["domain_id"]
+    monkeypatch.setenv("GEOSITION_AUTO_COLLECTION_ON_VERIFY", "1")
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEOSITION_COLLECTION_PROVIDERS", raising=False)
+
+    with patch("geo_optimizer.saas.service.verify_domain", return_value=(True, "DNS TXT verified")):
+        result = service.check_domain_verification(token, domain_id, method="dns")
+
+    assert result["verified"] is True
+    assert result["collection"]["status"] == "skipped"
+    assert result["collection"]["reason"] == "no_provider_credentials"
+
+
+def test_domain_verification_queues_hosted_collection_when_provider_ready(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    domain_id = domain_info["domain"]["domain_id"]
+    monkeypatch.setenv("GEOSITION_AUTO_COLLECTION_ON_VERIFY", "1")
+    monkeypatch.setenv("PERPLEXITY_API_KEY", "test-key")
+    monkeypatch.delenv("GEOSITION_COLLECTION_PROVIDERS", raising=False)
+
+    with patch("geo_optimizer.saas.service.verify_domain", return_value=(True, "DNS TXT verified")):
+        result = service.check_domain_verification(token, domain_id, method="dns")
+
+    assert result["verified"] is True
+    assert result["collection"]["status"] == "queued"
+    assert result["collection"]["providers"] == ["perplexity"]
+    runs = service.list_runs(token, kind="collection")["runs"]
+    assert runs[0]["status"] == "queued"
+
+
+def test_platform_collection_status_api(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@velora.example", "password": "password123", "org_name": "Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    added = client.post("/api/v1/domains", json={"domain": "velora.example"}, headers=headers)
+    platform_routes._service.store.mark_domain_verified(added.json()["domain"]["domain_id"], method="manual-test")
+
+    status = client.get("/api/v1/collection/status?domain=velora.example", headers=headers)
+    started = client.post("/api/v1/collection/start", json={"domain": "velora.example"}, headers=headers)
+
+    assert status.status_code == 200
+    assert status.json()["ready"] is False
+    assert started.status_code == 200
+    assert started.json()["status"] == "skipped"
+
+
+def test_platform_cookie_posts_require_csrf_token(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@velora.example", "password": "password123", "org_name": "Velora"},
+    )
+    assert reg.status_code == 200
+
+    missing = client.post("/api/v1/domains", json={"domain": "velora.example"})
+    assert missing.status_code == 403
+    assert "CSRF" in missing.json()["detail"]
+
+    csrf = client.cookies.get("geo_csrf")
+    added = client.post(
+        "/api/v1/domains",
+        json={"domain": "velora.example"},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert added.status_code == 200
+    assert added.json()["domain"]["domain"] == "velora.example"
+
+
+def test_collection_run_endpoint_requires_worker_token_and_claims_queue(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.setenv("GEOSITION_WORKER_TOKEN", "worker-secret")
+    monkeypatch.setenv("PERPLEXITY_API_KEY", "test-key")
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@velora.example", "password": "password123", "org_name": "Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    added = client.post("/api/v1/domains", json={"domain": "velora.example"}, headers=headers)
+    platform_routes._service.store.mark_domain_verified(added.json()["domain"]["domain_id"], method="manual-test")
+    queued = client.post("/api/v1/collection/start", json={"domain": "velora.example"}, headers=headers)
+    assert queued.status_code == 200
+    assert queued.json()["status"] == "queued"
+
+    user_run = client.post("/api/v1/collection/run", json={"domain": "velora.example"}, headers=headers)
+    assert user_run.status_code == 403
+
+    with patch("geo_optimizer.core.collection.pipeline.collect_and_normalize") as collect:
+        from geo_optimizer.models.results.collection import CollectedAnswerBatch
+
+        collect.return_value = CollectedAnswerBatch(
+            collection_run_id="col-test",
+            target_domain="velora.example",
+        )
+        worker_run = client.post(
+            "/api/v1/collection/run",
+            json={"domain": "velora.example"},
+            headers={"X-GEOSITION-Worker-Token": "worker-secret"},
+        )
+
+    assert worker_run.status_code == 200
+    assert worker_run.json()["status"] == "no_usable_answers"
+    runs = client.get("/api/v1/runs?kind=collection", headers=headers).json()["runs"]
+    assert runs[0]["status"] == "completed"
+    assert len(runs) == 1
 
 
 def test_platform_api_rejects_unknown_verification_method(tmp_path, monkeypatch):

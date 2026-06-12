@@ -29,8 +29,9 @@
         <label for="login-password">Password</label>
         <input id="login-password" type="password" name="password" required autocomplete="current-password" />
         <button type="submit">Open workspace</button>
-        <div id="err" class="err"></div>
+        <div id="err" class="err" aria-live="polite"></div>
       </form>
+      <p class="links"><a href="/platform/forgot-password">Forgot password?</a></p>
       <p class="links"><a href="/platform">← Back to platform</a></p>
     </div>
   </div>
@@ -46,8 +47,6 @@
       });
       const data = await res.json();
       if (!res.ok) { document.getElementById('err').textContent = data.detail || 'Login failed'; return; }
-      document.cookie = 'geo_session=' + data.session.token + '; path=/; SameSite=Lax';
-      localStorage.setItem('geo_session', data.session.token);
       location.href = '/platform/dashboard';
     });
   </script>

@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
+import secrets
+import time
 from html import escape
 from pathlib import Path
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from geo_optimizer.saas.domain_verify import dns_verify_hostname, https_verify_url
@@ -17,6 +21,15 @@ router = APIRouter(tags=["platform"])
 _TEMPLATES = Path(__file__).parent / "templates" / "platform"
 _PLATFORM_ASSETS = _TEMPLATES / "assets"
 _service: PlatformService | None = None
+_CSRF_COOKIE = "geo_csrf"
+_CSRF_HEADER = "x-csrf-token"
+_PLATFORM_RATE_WINDOW = 60
+_PLATFORM_RATE_LIMITS = {
+    "auth": 12,
+    "write": 60,
+    "expensive": 30,
+}
+_platform_rate_store: dict[str, list[float]] = {}
 
 
 def _get_service() -> PlatformService:
@@ -24,6 +37,7 @@ def _get_service() -> PlatformService:
     if _service is None:
         _service = PlatformService()
     return _service
+
 
 # Larger body limit for answers upload (parent app middleware allows 4KB globally)
 _PLATFORM_MAX_BODY = 2 * 1024 * 1024
@@ -33,11 +47,21 @@ class RegisterBody(BaseModel):
     email: str
     password: str = Field(min_length=8)
     org_name: str = ""
+    domain: str = ""
 
 
 class LoginBody(BaseModel):
     email: str
     password: str
+
+
+class ForgotPasswordBody(BaseModel):
+    email: str
+
+
+class ResetPasswordBody(BaseModel):
+    token: str
+    password: str = Field(min_length=8)
 
 
 class DomainBody(BaseModel):
@@ -59,6 +83,44 @@ class PromptBody(BaseModel):
     keyword_topic: str = ""
 
 
+class IndexEventBody(BaseModel):
+    domain: str
+    source_type: str = "ai_answer"
+    agent: str = ""
+    query: str = ""
+    answer_excerpt: str = ""
+    page_url: str = ""
+    cited_url: str = ""
+    cited_rank: Optional[int] = None  # noqa: UP045 - Pydantic evaluates request models on Python 3.9.
+    surfaced: Optional[bool] = None  # noqa: UP045
+    cited: Optional[bool] = None  # noqa: UP045
+    top_recommendation: Optional[bool] = None  # noqa: UP045
+    confidence: float = 1.0
+    evidence_artifact_id: str = ""
+    evidence: dict[str, object] = Field(default_factory=dict)
+
+
+class IndexCrawlerLogBody(BaseModel):
+    domain: str
+    log_text: str
+    evidence_artifact_id: str = ""
+
+
+class RetrievalProbeBody(BaseModel):
+    domain: str
+    query: str
+
+
+class SerpCheckBody(BaseModel):
+    domain: str
+    keyword: str
+
+
+class HostedCollectionBody(BaseModel):
+    domain: str
+    providers: list[str] = Field(default_factory=list)
+
+
 def _read_template(name: str) -> str:
     return (_TEMPLATES / name).read_text(encoding="utf-8")
 
@@ -72,6 +134,72 @@ def _nonce_attr(request: Request) -> str:
 def _render_template(request: Request, name: str) -> str:
     """Read a template and inject the CSP nonce into `__NONCE_ATTR__` placeholders."""
     return _read_template(name).replace("__NONCE_ATTR__", _nonce_attr(request))
+
+
+def _csrf_token(request: Request) -> str:
+    token = request.cookies.get(_CSRF_COOKIE, "")
+    return token if token else secrets.token_urlsafe(24)
+
+
+def _attach_csrf_cookie(response: Response, request: Request) -> Response:
+    response.set_cookie(
+        _CSRF_COOKIE,
+        _csrf_token(request),
+        httponly=False,
+        secure=_secure_cookie(request),
+        samesite="lax",
+        path="/",
+    )
+    return response
+
+
+def _set_session_cookies(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(
+        "geo_session",
+        token,
+        httponly=True,
+        secure=_secure_cookie(request),
+        samesite="lax",
+        path="/",
+    )
+    _attach_csrf_cookie(response, request)
+
+
+def _uses_cookie_auth(request: Request) -> bool:
+    auth = request.headers.get("Authorization", "")
+    return not auth.startswith("Bearer ") and bool(request.cookies.get("geo_session"))
+
+
+def _validate_csrf(request: Request) -> None:
+    if not _uses_cookie_auth(request):
+        return
+    cookie = request.cookies.get(_CSRF_COOKIE, "")
+    header = request.headers.get(_CSRF_HEADER, "")
+    if not cookie or not header or not secrets.compare_digest(cookie, header):
+        raise HTTPException(status_code=403, detail="Missing or invalid CSRF token")
+
+
+def _platform_rate_key(request: Request, bucket: str) -> str:
+    client = request.client.host if request.client else "unknown"
+    return f"{bucket}:{client}"
+
+
+def _enforce_platform_rate_limit(request: Request, bucket: str = "write") -> None:
+    limit = _PLATFORM_RATE_LIMITS.get(bucket, _PLATFORM_RATE_LIMITS["write"])
+    now = time.time()
+    key = _platform_rate_key(request, bucket)
+    timestamps = [ts for ts in _platform_rate_store.get(key, []) if now - ts < _PLATFORM_RATE_WINDOW]
+    if len(timestamps) >= limit:
+        _platform_rate_store[key] = timestamps
+        raise HTTPException(status_code=429, detail="Too many platform requests. Try again soon.")
+    timestamps.append(now)
+    _platform_rate_store[key] = timestamps
+    if len(_platform_rate_store) > 10_000:
+        oldest = sorted(
+            _platform_rate_store, key=lambda item: _platform_rate_store[item][-1] if _platform_rate_store[item] else 0
+        )
+        for stale in oldest[:100]:
+            _platform_rate_store.pop(stale, None)
 
 
 def _html(value: object) -> str:
@@ -93,8 +221,8 @@ def _domain_list_item(domain) -> str:
     return (
         f'<li class="domain-row domain-row-pending"><strong>{domain_name}</strong> · {status}'
         '<div class="domain-verify-inline">'
-        f'<div><span>DNS TXT</span><code>{dns_host}</code><em>=</em><code>{verify_value}</code></div>'
-        f'<div><span>HTTPS file</span><code>{https_url}</code><em>containing</em><code>{verify_value}</code></div>'
+        f"<div><span>DNS TXT</span><code>{dns_host}</code><em>=</em><code>{verify_value}</code></div>"
+        f"<div><span>HTTPS file</span><code>{https_url}</code><em>containing</em><code>{verify_value}</code></div>"
         '<div class="verify-actions">'
         f'<button data-domain-id="{domain_id}" data-method="dns" class="verify-btn" type="button">Check DNS</button>'
         f'<button data-domain-id="{domain_id}" data-method="https" class="verify-btn" type="button">Check HTTPS file</button>'
@@ -108,12 +236,153 @@ def _run_list_item(run) -> str:
     detail = run.result_summary or run.error or run.status
     return (
         '<li class="platform-run-row">'
-        f'<span><strong>{_html(run.kind.title())}</strong> · {_html(run.domain)}</span>'
+        f"<span><strong>{_html(run.kind.title())}</strong> · {_html(run.domain)}</span>"
         f'<span class="run-status run-status-{_html(run.status)}">{_html(run.status)}</span>'
-        f'<span>{_html(score)}</span>'
-        f'<small>{_html(detail)}</small>'
+        f"<span>{_html(score)}</span>"
+        f"<small>{_html(detail)}</small>"
         "</li>"
     )
+
+
+def _index_event_item(event) -> str:
+    """Render one Index telemetry event in the dashboard."""
+    badges = [event.source_type]
+    if event.top_recommendation:
+        badges.append("top")
+    if event.cited:
+        badges.append("cited")
+    elif event.surfaced:
+        badges.append("surfaced")
+    else:
+        badges.append("missed")
+    badge_html = "".join(f'<span class="run-status">{_html(badge)}</span>' for badge in badges)
+    rank = f"#{event.cited_rank}" if event.cited_rank else "--"
+    label = event.query or event.page_url or event.cited_url or event.source_type
+    artifact = event.evidence_artifact_id or "no artifact"
+    evidence_bits = []
+    if isinstance(event.evidence, dict):
+        for key, value in list(event.evidence.items())[:4]:
+            if isinstance(value, (str, int, float, bool)) or value is None:
+                evidence_bits.append(f"<span>{_html(key)}: {_html(value)}</span>")
+    evidence_html = "".join(evidence_bits)
+    return (
+        '<li class="evidence-review-card">'
+        '<div class="evidence-review-head">'
+        f"<span><strong>{_html(event.agent or 'unknown')}</strong> · {_html(label)}</span>"
+        f'<span class="evidence-rank">{_html(rank)}</span>'
+        "</div>"
+        f'<div class="evidence-badges">{badge_html}</div>'
+        f"<p>{_html(event.answer_excerpt or event.page_url or 'No answer excerpt recorded.')}</p>"
+        '<div class="evidence-meta">'
+        f"<span>artifact <code>{_html(artifact)}</code></span>"
+        f"<span>{event.value_units:.2f} value units</span>"
+        f"{'<span>cited ' + _html(event.cited_url) + '</span>' if event.cited_url else ''}"
+        "</div>"
+        f'<div class="evidence-raw">{evidence_html}</div>'
+        "</li>"
+    )
+
+
+def _dict_list(values: dict, *, suffix: str = "") -> str:
+    if not values:
+        return "<li>None</li>"
+    return "".join(
+        f"<li><span>{_html(key)}</span><strong>{_html(value)}{suffix}</strong></li>" for key, value in values.items()
+    )
+
+
+def _index_trend_bars(points: list[dict[str, object]]) -> str:
+    if not points:
+        return '<div class="trend-empty">No trend data yet</div>'
+    max_events = max(int(point.get("events", 0) or 0) for point in points) or 1
+    bars = []
+    for point in points[-14:]:
+        events = int(point.get("events", 0) or 0)
+        height = max(8, int((events / max_events) * 72))
+        bars.append(
+            '<div class="trend-bar">'
+            f'<span style="height:{height}px"></span>'
+            f"<small>{_html(str(point.get('date', ''))[5:] or point.get('date', ''))}</small>"
+            "</div>"
+        )
+    return "".join(bars)
+
+
+def _action_plan_html(plan: dict[str, object]) -> str:
+    priority = _html(plan.get("priority", "Collect AI answer evidence"))
+    next_step = _html(plan.get("next_step", "Run a benchmark or paste an AI answer for target queries."))
+    source = _html(plan.get("source", "arXiv:2605.25517"))
+    fix_order = plan.get("fix_order", [])
+    if not isinstance(fix_order, list):
+        fix_order = []
+    chips = "".join(f"<span>{_html(item)}</span>" for item in fix_order[:8])
+    return (
+        '<div class="index-action-plan" id="index-action-plan-live">'
+        f"<p><strong data-plan-priority>{priority}</strong></p>"
+        f"<p data-plan-next>{next_step}</p>"
+        f'<div class="index-action-chips" data-plan-chips>{chips}</div>'
+        f"<small>Decision loop source: {source}</small>"
+        "</div>"
+    )
+
+
+def _render_index_page(request: Request, token: str) -> str:
+    dash = _get_service().dashboard(token)
+    summary = dash.index_summary
+    html = _render_template(request, "index.html")
+    html = html.replace("{{ORG_NAME}}", _html(dash.organization.name))
+    html = html.replace("{{EMAIL}}", _html(dash.user.email))
+    html = html.replace(
+        "{{DOMAIN}}", _html(summary.domain or dash.primary_verified_domain or dash.organization.email_domain)
+    )
+    html = html.replace("{{INDEX_EVENTS}}", _html(summary.total_events))
+    html = html.replace("{{INDEX_CITATION_RATE}}", _html(f"{summary.citation_rate:.0%}"))
+    html = html.replace("{{INDEX_TOP_RATE}}", _html(f"{summary.top_recommendation_rate:.0%}"))
+    html = html.replace("{{INDEX_VALUE_UNITS}}", _html(f"{summary.total_value_units:.2f}"))
+    html = html.replace("{{SOURCE_COVERAGE}}", _dict_list(summary.source_coverage))
+    html = html.replace("{{AGENT_COVERAGE}}", _dict_list(summary.agent_coverage))
+    html = html.replace("{{TOP_QUERIES}}", _dict_list(summary.top_queries))
+    html = html.replace("{{TOP_PAGES}}", _dict_list(summary.top_pages))
+    html = html.replace("{{TOP_CITED_PAGES}}", _dict_list(summary.top_cited_pages))
+    html = html.replace("{{MISSED_QUERIES}}", _dict_list(summary.missed_queries))
+    html = html.replace("{{TREND_BARS}}", _index_trend_bars(summary.trend_points))
+    html = html.replace("{{ACTION_PLAN}}", _action_plan_html(summary.action_plan))
+    events_html = "".join(_index_event_item(event) for event in summary.recent_events)
+    html = html.replace("{{INDEX_RECENT_EVENTS}}", events_html or "<li>No agent usage events yet.</li>")
+    return html
+
+
+def _public_index_preview_html(request: Request, payload: dict) -> str:
+    """Render the no-auth domain preview page."""
+    domain = _html(payload.get("domain", ""))
+    claimed = "Verified" if payload.get("verified") else ("Claim started" if payload.get("claimed") else "Unclaimed")
+    claim_path = _html(payload.get("claim_path", "/platform/register"))
+    nonce = _nonce_attr(request)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GEOSITION Index · {domain}</title>
+  <link rel="stylesheet" href="/platform/assets/site.css" />
+</head>
+<body>
+  <main class="preview-shell">
+    <section class="dash-panel preview-panel">
+      <p class="msg">GEOSITION Index preview</p>
+      <h1>{domain}</h1>
+      <div class="visibility-metrics">
+        <div class="visibility-metric"><span>Claim status</span><strong>{_html(claimed)}</strong></div>
+        <div class="visibility-metric"><span>Telemetry</span><strong>Locked</strong></div>
+        <div class="visibility-metric"><span>Next step</span><strong>Verify</strong></div>
+      </div>
+      <p class="msg">Claim this domain to unlock AI answer usage, citation value units, benchmark evidence, and fix priority.</p>
+      <a class="btn btn-primary" href="{claim_path}">Claim this domain</a>
+    </section>
+  </main>
+  <script{nonce}>document.documentElement.dataset.preview = 'index';</script>
+</body>
+</html>"""
 
 
 @router.get("/platform/assets/site.css")
@@ -174,6 +443,15 @@ def _session_token(request: Request) -> str | None:
     return request.cookies.get("geo_session")
 
 
+def _secure_cookie(request: Request) -> bool:
+    forced = os.environ.get("GEOSITION_SECURE_COOKIES", "").strip().lower()
+    if forced in {"1", "true", "yes", "on"}:
+        return True
+    if forced in {"0", "false", "no", "off"}:
+        return False
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+
+
 def require_token(request: Request) -> str:
     token = _session_token(request)
     if not token:
@@ -183,6 +461,29 @@ def require_token(request: Request) -> str:
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     return token
+
+
+def require_write_token(request: Request) -> str:
+    _enforce_platform_rate_limit(request)
+    _validate_csrf(request)
+    return require_token(request)
+
+
+def require_expensive_write_token(request: Request) -> str:
+    _enforce_platform_rate_limit(request, bucket="expensive")
+    _validate_csrf(request)
+    return require_token(request)
+
+
+def require_worker_token(request: Request) -> str:
+    configured = os.environ.get("GEOSITION_WORKER_TOKEN", "").strip()
+    provided = request.headers.get("X-GEOSITION-Worker-Token", "").strip()
+    if not configured:
+        raise HTTPException(status_code=503, detail="Hosted worker token is not configured")
+    if not provided or not secrets.compare_digest(provided, configured):
+        raise HTTPException(status_code=403, detail="Invalid hosted worker token")
+    _enforce_platform_rate_limit(request, bucket="expensive")
+    return provided
 
 
 # ─── HTML pages ───────────────────────────────────────────────────────────────
@@ -198,17 +499,42 @@ async def platform_home(request: Request):
             return RedirectResponse("/platform/dashboard", status_code=302)
         except PermissionError:
             pass
-    return HTMLResponse(_render_template(request, "landing.html"))
+    return _attach_csrf_cookie(HTMLResponse(_render_template(request, "landing.html")), request)
 
 
 @router.get("/platform/register", response_class=HTMLResponse)
 async def platform_register_page(request: Request):
-    return HTMLResponse(_render_template(request, "register.html"))
+    return _attach_csrf_cookie(HTMLResponse(_render_template(request, "register.html")), request)
 
 
 @router.get("/platform/login", response_class=HTMLResponse)
 async def platform_login_page(request: Request):
-    return HTMLResponse(_render_template(request, "login.html"))
+    return _attach_csrf_cookie(HTMLResponse(_render_template(request, "login.html")), request)
+
+
+@router.get("/platform/forgot-password", response_class=HTMLResponse)
+async def platform_forgot_password_page(request: Request):
+    return _attach_csrf_cookie(HTMLResponse(_render_template(request, "forgot-password.html")), request)
+
+
+@router.get("/platform/reset-password", response_class=HTMLResponse)
+async def platform_reset_password_page(request: Request):
+    return _attach_csrf_cookie(HTMLResponse(_render_template(request, "reset-password.html")), request)
+
+
+@router.get("/platform/index/check", response_class=HTMLResponse)
+async def platform_index_check_page(request: Request, domain: str = ""):
+    """Public domain-intelligence preview for content owners."""
+    try:
+        payload = _get_service().public_index_preview(domain)
+    except ValueError:
+        payload = {
+            "domain": "",
+            "claimed": False,
+            "verified": False,
+            "claim_path": "/platform/register",
+        }
+    return _attach_csrf_cookie(HTMLResponse(_public_index_preview_html(request, payload)), request)
 
 
 @router.get("/platform/dashboard", response_class=HTMLResponse)
@@ -233,8 +559,7 @@ async def platform_dashboard_page(request: Request):
     benchmarks_html = ""
     for run in dash.recent_benchmarks:
         benchmarks_html += (
-            f"<li>#{run.benchmark_run_id} {_html(run.domain)} · "
-            f"{run.benchmark_score}/100 ({_html(run.band)})</li>"
+            f"<li>#{run.benchmark_run_id} {_html(run.domain)} · {run.benchmark_score}/100 ({_html(run.band)})</li>"
         )
     if not benchmarks_html:
         benchmarks_html = "<li>No benchmark runs yet.</li>"
@@ -245,32 +570,92 @@ async def platform_dashboard_page(request: Request):
     if not runs_html:
         runs_html = "<li>No platform runs yet.</li>"
     html = html.replace("{{RUNS}}", runs_html)
-    return HTMLResponse(html)
+    summary = dash.index_summary
+    html = html.replace("{{INDEX_EVENTS}}", _html(summary.total_events))
+    html = html.replace("{{INDEX_CITATION_RATE}}", _html(f"{summary.citation_rate:.0%}"))
+    html = html.replace("{{INDEX_TOP_RATE}}", _html(f"{summary.top_recommendation_rate:.0%}"))
+    html = html.replace("{{INDEX_VALUE_UNITS}}", _html(f"{summary.total_value_units:.2f}"))
+    html = html.replace("{{INDEX_ACTION_PLAN}}", _action_plan_html(summary.action_plan))
+    index_events_html = ""
+    for event in summary.recent_events:
+        index_events_html += _index_event_item(event)
+    if not index_events_html:
+        index_events_html = "<li>No agent usage events yet.</li>"
+    html = html.replace("{{INDEX_RECENT_EVENTS}}", index_events_html)
+    return _attach_csrf_cookie(HTMLResponse(html), request)
+
+
+@router.get("/platform/index", response_class=HTMLResponse)
+async def platform_index_page(request: Request):
+    token = _session_token(request)
+    if not token:
+        return RedirectResponse("/platform/login", status_code=302)
+    try:
+        return _attach_csrf_cookie(HTMLResponse(_render_index_page(request, token)), request)
+    except PermissionError:
+        return RedirectResponse("/platform/login", status_code=302)
 
 
 # ─── JSON API ─────────────────────────────────────────────────────────────────
 
 
 @router.post("/api/v1/auth/register")
-async def api_register(body: RegisterBody):
+async def api_register(body: RegisterBody, request: Request):
+    _enforce_platform_rate_limit(request, bucket="auth")
     try:
-        return _get_service().register(email=body.email, password=body.password, org_name=body.org_name)
+        payload = _get_service().register(email=body.email, password=body.password, org_name=body.org_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if body.domain.strip():
+        try:
+            payload["domain_verification"] = _get_service().add_website_domain(
+                payload["session"]["token"],
+                body.domain,
+            )
+        except ValueError as exc:
+            payload["domain_error"] = str(exc)
+    response = JSONResponse(payload)
+    _set_session_cookies(response, request, payload["session"]["token"])
+    return response
 
 
 @router.post("/api/v1/auth/login")
-async def api_login(body: LoginBody):
+async def api_login(body: LoginBody, request: Request):
+    _enforce_platform_rate_limit(request, bucket="auth")
     try:
-        return _get_service().login(email=body.email, password=body.password)
+        payload = _get_service().login(email=body.email, password=body.password)
+        response = JSONResponse(payload)
+        _set_session_cookies(response, request, payload["session"]["token"])
+        return response
     except ValueError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
 
 
+@router.post("/api/v1/auth/forgot-password")
+async def api_forgot_password(body: ForgotPasswordBody, request: Request):
+    _enforce_platform_rate_limit(request, bucket="auth")
+    return _get_service().request_password_reset(
+        email=body.email,
+        base_url=str(request.base_url),
+    )
+
+
+@router.post("/api/v1/auth/reset-password")
+async def api_reset_password(body: ResetPasswordBody, request: Request):
+    _enforce_platform_rate_limit(request, bucket="auth")
+    try:
+        return _get_service().reset_password(token=body.token, password=body.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.post("/api/v1/auth/logout")
-async def api_logout(token: str = Depends(require_token)):
+async def api_logout(token: str = Depends(require_write_token)):
     _get_service().logout(token)
-    return {"ok": True}
+    response = JSONResponse({"ok": True})
+    response.delete_cookie("geo_session", path="/")
+    response.delete_cookie(_CSRF_COOKIE, path="/")
+    return response
 
 
 @router.get("/api/v1/me")
@@ -304,6 +689,7 @@ async def api_dashboard(token: str = Depends(require_token)):
         "prompts": [asdict(p) for p in dash.prompts],
         "recent_benchmarks": [asdict(b) for b in dash.recent_benchmarks],
         "recent_runs": [asdict(r) for r in dash.recent_runs],
+        "index_summary": asdict(dash.index_summary),
     }
 
 
@@ -313,7 +699,7 @@ async def api_platform_runs(kind: str = "", token: str = Depends(require_token))
 
 
 @router.post("/api/v1/domains")
-async def api_add_domain(body: DomainBody, token: str = Depends(require_token)):
+async def api_add_domain(body: DomainBody, token: str = Depends(require_write_token)):
     try:
         return _get_service().add_website_domain(token, body.domain)
     except ValueError as exc:
@@ -321,7 +707,7 @@ async def api_add_domain(body: DomainBody, token: str = Depends(require_token)):
 
 
 @router.post("/api/v1/domains/{domain_id}/verify")
-async def api_verify_domain(domain_id: int, body: VerifyBody, token: str = Depends(require_token)):
+async def api_verify_domain(domain_id: int, body: VerifyBody, token: str = Depends(require_expensive_write_token)):
     try:
         return _get_service().check_domain_verification(token, domain_id, method=body.method)
     except ValueError as exc:
@@ -329,12 +715,12 @@ async def api_verify_domain(domain_id: int, body: VerifyBody, token: str = Depen
 
 
 @router.post("/api/v1/competitors")
-async def api_add_competitor(body: CompetitorBody, token: str = Depends(require_token)):
+async def api_add_competitor(body: CompetitorBody, token: str = Depends(require_write_token)):
     return _get_service().add_competitor(token, body.domain)
 
 
 @router.post("/api/v1/prompts")
-async def api_add_prompt(body: PromptBody, token: str = Depends(require_token)):
+async def api_add_prompt(body: PromptBody, token: str = Depends(require_write_token)):
     return _get_service().add_prompt(
         token,
         query_text=body.query_text,
@@ -345,7 +731,7 @@ async def api_add_prompt(body: PromptBody, token: str = Depends(require_token)):
 
 
 @router.post("/api/v1/audit")
-async def api_audit(body: DomainBody, token: str = Depends(require_token)):
+async def api_audit(body: DomainBody, token: str = Depends(require_expensive_write_token)):
     try:
         return _get_service().run_site_audit(token, body.domain)
     except ValueError as exc:
@@ -360,8 +746,120 @@ async def api_visibility_summary(domain: str = "", token: str = Depends(require_
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.get("/api/v1/index/preview")
+async def api_index_preview(domain: str = ""):
+    try:
+        return _get_service().public_index_preview(domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/index/summary")
+async def api_index_summary(domain: str = "", token: str = Depends(require_token)):
+    try:
+        return _get_service().index_summary(token, domain=domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/index")
+async def api_index(domain: str = "", token: str = Depends(require_token)):
+    try:
+        return _get_service().index_summary(token, domain=domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/index/value-ledger")
+async def api_index_value_ledger(domain: str = "", token: str = Depends(require_token)):
+    try:
+        return _get_service().value_ledger(token, domain=domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/collection/status")
+async def api_collection_status(domain: str = "", token: str = Depends(require_token)):
+    try:
+        return _get_service().collection_status(token, domain=domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/collection/start")
+async def api_collection_start(body: HostedCollectionBody, token: str = Depends(require_expensive_write_token)):
+    try:
+        return _get_service().queue_hosted_collection(
+            token,
+            domain=body.domain,
+            providers=body.providers or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/collection/run")
+async def api_collection_run(body: HostedCollectionBody, _worker_token: str = Depends(require_worker_token)):
+    try:
+        return _get_service().run_next_hosted_collection(
+            domain=body.domain,
+            providers=body.providers or None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/index/retrieval/probe")
+async def api_index_retrieval_probe(body: RetrievalProbeBody, token: str = Depends(require_expensive_write_token)):
+    try:
+        return _get_service().retrieval_probe(token, domain=body.domain, query=body.query)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/index/serp-check")
+async def api_index_serp_check(body: SerpCheckBody, token: str = Depends(require_expensive_write_token)):
+    try:
+        return _get_service().run_serp_check(token, domain=body.domain, keyword=body.keyword)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/index/benchmark-harness")
+async def api_index_benchmark_harness():
+    return _get_service().benchmark_harness()
+
+
+@router.post("/api/v1/index/events")
+async def api_index_event(body: IndexEventBody, token: str = Depends(require_write_token)):
+    try:
+        payload = body.model_dump() if hasattr(body, "model_dump") else body.dict()
+        return _get_service().record_agent_usage(token, event=payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/index/crawler-log")
+async def api_index_crawler_log(body: IndexCrawlerLogBody, token: str = Depends(require_expensive_write_token)):
+    try:
+        return _get_service().import_crawler_log(
+            token,
+            domain=body.domain,
+            log_text=body.log_text,
+            evidence_artifact_id=body.evidence_artifact_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.post("/api/v1/benchmark/run")
-async def api_benchmark_run(request: Request, token: str = Depends(require_token)):
+async def api_benchmark_run(request: Request, token: str = Depends(require_expensive_write_token)):
     """Run benchmark; body may be large (answers JSON)."""
     raw = await request.body()
     if len(raw) > _PLATFORM_MAX_BODY:

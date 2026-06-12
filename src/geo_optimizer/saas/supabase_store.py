@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
+import json
 import os
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import quote
 
 import requests
 
+from geo_optimizer.models.config import PLATFORM_SESSION_DAYS
 from geo_optimizer.saas.models import (
+    AgentUsageEvent,
+    IndexTelemetrySummary,
+    Organization,
     OrgBenchmarkLink,
     OrgCompetitor,
     OrgPrompt,
-    Organization,
+    PlatformRun,
     PlatformUser,
     SessionInfo,
     VerifiedDomain,
@@ -24,10 +30,17 @@ _TABLE_USERS = "geo_platform_users"
 _TABLE_ORGS = "geo_organizations"
 _TABLE_MEMBERSHIPS = "geo_memberships"
 _TABLE_SESSIONS = "geo_sessions"
+_TABLE_PASSWORD_RESETS = "geo_password_reset_tokens"
 _TABLE_DOMAINS = "geo_verified_domains"
 _TABLE_COMPETITORS = "geo_org_competitors"
 _TABLE_PROMPTS = "geo_org_prompts"
 _TABLE_BENCHMARKS = "geo_org_benchmark_runs"
+_TABLE_RUNS = "geo_platform_runs"
+_TABLE_AGENT_USAGE = "geo_agent_usage_events"
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 class SupabasePlatformStore:
@@ -97,6 +110,52 @@ class SupabasePlatformStore:
         )
         return str(rows[0]["password_hash"]) if rows else None
 
+    def update_user_password(self, user_id: int, password_hash: str) -> None:
+        self._request(
+            "PATCH",
+            _TABLE_USERS,
+            params={"id": f"eq.{user_id}"},
+            json_body={"password_hash": password_hash},
+            prefer="return=minimal",
+        )
+
+    def create_password_reset_token(self, user_id: int, token_hash: str, expires_at: str) -> None:
+        self._request(
+            "PATCH",
+            _TABLE_PASSWORD_RESETS,
+            params={"user_id": f"eq.{user_id}", "used_at": "is.null"},
+            json_body={"used_at": _now_iso()},
+            prefer="return=minimal",
+        )
+        self._request(
+            "POST",
+            _TABLE_PASSWORD_RESETS,
+            json_body={"token_hash": token_hash, "user_id": user_id, "expires_at": expires_at},
+            prefer="return=minimal",
+        )
+
+    def get_password_reset_token(self, token_hash: str) -> dict[str, object] | None:
+        rows = self._request(
+            "GET",
+            _TABLE_PASSWORD_RESETS,
+            params={
+                "token_hash": f"eq.{token_hash}",
+                "used_at": "is.null",
+                "expires_at": f"gt.{_now_iso()}",
+                "limit": "1",
+            },
+        )
+        return rows[0] if rows else None
+
+    def mark_password_reset_token_used(self, token_hash: str) -> None:
+        self._request(
+            "PATCH",
+            _TABLE_PASSWORD_RESETS,
+            params={"token_hash": f"eq.{token_hash}"},
+            json_body={"used_at": _now_iso()},
+            prefer="return=minimal",
+        )
+
     def create_organization(self, *, name: str, email_domain: str, owner_user_id: int) -> Organization:
         slug = _slugify(email_domain)
         rows = self._request(
@@ -140,6 +199,20 @@ class SupabasePlatformStore:
             prefer="return=minimal",
         )
 
+    def create_worker_session(self, org_id: int) -> SessionInfo:
+        rows = self._request(
+            "GET",
+            _TABLE_MEMBERSHIPS,
+            params={"org_id": f"eq.{org_id}", "order": "role.desc,user_id.asc", "limit": "1"},
+        )
+        if not rows:
+            raise ValueError("No workspace owner found for queued run")
+        user_id = int(rows[0]["user_id"])
+        token = secrets.token_urlsafe(32)
+        expires = (datetime.now(timezone.utc) + timedelta(days=min(1, PLATFORM_SESSION_DAYS))).isoformat()
+        self.create_session(user_id, token, expires)
+        return SessionInfo(token=token, user_id=user_id, expires_at=expires)
+
     def get_session(self, token: str) -> SessionInfo | None:
         rows = self._request("GET", _TABLE_SESSIONS, params={"token": f"eq.{token}", "limit": "1"})
         if not rows:
@@ -149,6 +222,9 @@ class SupabasePlatformStore:
 
     def delete_session(self, token: str) -> None:
         self._request("DELETE", _TABLE_SESSIONS, params={"token": f"eq.{token}"}, prefer="return=minimal")
+
+    def delete_sessions_for_user(self, user_id: int) -> None:
+        self._request("DELETE", _TABLE_SESSIONS, params={"user_id": f"eq.{user_id}"}, prefer="return=minimal")
 
     def add_domain(self, org_id: int, domain: str, verify_token: str) -> VerifiedDomain:
         normalized = _normalize_domain(domain)
@@ -288,6 +364,207 @@ class SupabasePlatformStore:
             for r in rows
         ]
 
+    def create_run(self, org_id: int, *, kind: str, domain: str, status: str = "queued") -> PlatformRun:
+        rows = self._request(
+            "POST",
+            _TABLE_RUNS,
+            json_body={
+                "org_id": org_id,
+                "kind": kind,
+                "domain": _normalize_domain(domain),
+                "status": status,
+            },
+        )
+        return self._row_run(rows[0])
+
+    def mark_run_running(self, run_id: int, org_id: int) -> PlatformRun | None:
+        rows = self._request(
+            "PATCH",
+            _TABLE_RUNS,
+            params={"id": f"eq.{run_id}", "org_id": f"eq.{org_id}", "status": "in.(queued,running)"},
+            json_body={"status": "running", "started_at": _now_iso()},
+        )
+        return self._row_run(rows[0]) if rows else None
+
+    def claim_next_run(self, *, kind: str = "collection", domain: str = "") -> PlatformRun | None:
+        params = {
+            "kind": f"eq.{kind}",
+            "status": "eq.queued",
+            "order": "created_at.asc,id.asc",
+            "limit": "1",
+        }
+        if domain:
+            params["domain"] = f"eq.{_normalize_domain(domain)}"
+        rows = self._request("GET", _TABLE_RUNS, params=params)
+        if not rows:
+            return None
+        run = self._row_run(rows[0])
+        claimed = self._request(
+            "PATCH",
+            _TABLE_RUNS,
+            params={"id": f"eq.{run.run_id}", "status": "eq.queued"},
+            json_body={"status": "running", "started_at": _now_iso()},
+        )
+        return self._row_run(claimed[0]) if claimed else None
+
+    def complete_run(
+        self,
+        run_id: int,
+        org_id: int,
+        *,
+        score: int | None = None,
+        band: str = "",
+        external_run_id: str = "",
+        result_summary: str = "",
+    ) -> PlatformRun | None:
+        rows = self._request(
+            "PATCH",
+            _TABLE_RUNS,
+            params={"id": f"eq.{run_id}", "org_id": f"eq.{org_id}"},
+            json_body={
+                "status": "completed",
+                "score": score,
+                "band": band,
+                "external_run_id": external_run_id,
+                "error": "",
+                "result_summary": result_summary,
+                "completed_at": _now_iso(),
+            },
+        )
+        return self._row_run(rows[0]) if rows else None
+
+    def fail_run(self, run_id: int, org_id: int, *, error: str) -> PlatformRun | None:
+        rows = self._request(
+            "PATCH",
+            _TABLE_RUNS,
+            params={"id": f"eq.{run_id}", "org_id": f"eq.{org_id}"},
+            json_body={
+                "status": "failed",
+                "error": error[:1000],
+                "completed_at": _now_iso(),
+            },
+        )
+        return self._row_run(rows[0]) if rows else None
+
+    def list_runs(self, org_id: int, *, limit: int = 12, kind: str = "") -> list[PlatformRun]:
+        params = {"org_id": f"eq.{org_id}", "order": "created_at.desc,id.desc", "limit": str(limit)}
+        if kind:
+            params["kind"] = f"eq.{kind}"
+        rows = self._request("GET", _TABLE_RUNS, params=params)
+        return [self._row_run(row) for row in rows]
+
+    def record_agent_usage_event(
+        self,
+        org_id: int,
+        *,
+        domain: str,
+        page_url: str = "",
+        source_type: str,
+        agent: str = "",
+        query: str = "",
+        answer_excerpt: str = "",
+        cited_url: str = "",
+        cited_rank: int | None = None,
+        surfaced: bool = False,
+        cited: bool = False,
+        top_recommendation: bool = False,
+        confidence: float = 1.0,
+        value_units: float = 0.0,
+        evidence_artifact_id: str = "",
+        evidence: dict[str, object] | None = None,
+    ) -> AgentUsageEvent:
+        created_at = _now_iso()
+        rows = self._request(
+            "POST",
+            _TABLE_AGENT_USAGE,
+            json_body={
+                "org_id": org_id,
+                "domain": _normalize_domain(domain),
+                "page_url": page_url[:1000],
+                "source_type": source_type[:64],
+                "agent": agent[:120],
+                "query_text": query[:1000],
+                "answer_excerpt": answer_excerpt[:4000],
+                "cited_url": cited_url[:1000],
+                "cited_rank": cited_rank,
+                "surfaced": surfaced,
+                "cited": cited,
+                "top_recommendation": top_recommendation,
+                "confidence": confidence,
+                "value_units": value_units,
+                "evidence_artifact_id": evidence_artifact_id[:160],
+                "evidence_json": json.dumps(evidence or {}, ensure_ascii=False, default=str)[:4000],
+                "created_at": created_at,
+            },
+        )
+        return self._row_agent_usage_event(rows[0])
+
+    def list_agent_usage_events(
+        self,
+        org_id: int,
+        *,
+        domain: str = "",
+        limit: int = 50,
+    ) -> list[AgentUsageEvent]:
+        params: dict[str, str] = {
+            "org_id": f"eq.{org_id}",
+            "order": "created_at.desc,id.desc",
+            "limit": str(limit),
+        }
+        if domain:
+            params["domain"] = f"eq.{_normalize_domain(domain)}"
+        rows = self._request("GET", _TABLE_AGENT_USAGE, params=params)
+        return [self._row_agent_usage_event(row) for row in rows]
+
+    def index_summary(self, org_id: int, *, domain: str = "") -> IndexTelemetrySummary:
+        normalized = _normalize_domain(domain) if domain else ""
+        events = self.list_agent_usage_events(org_id, domain=normalized, limit=1000)
+        if not events:
+            return IndexTelemetrySummary(domain=normalized, action_plan=self._index_action_plan([]))
+        citation_events = [event for event in events if self._is_answer_visibility_source(event)]
+        denominator = len(citation_events) or len(events)
+        surfaced = sum(1 for event in events if event.surfaced)
+        cited = sum(1 for event in citation_events if event.cited)
+        top = sum(1 for event in citation_events if event.top_recommendation)
+        return IndexTelemetrySummary(
+            domain=normalized or events[0].domain,
+            total_events=len(events),
+            surfaced_events=surfaced,
+            cited_events=cited,
+            top_recommendation_events=top,
+            citation_rate=round(cited / denominator, 4),
+            top_recommendation_rate=round(top / denominator, 4),
+            total_value_units=round(sum(event.value_units for event in events), 2),
+            agent_coverage=self._count_by(events, "agent"),
+            source_coverage=self._count_by(events, "source_type"),
+            top_queries=self._count_by(events, "query"),
+            top_pages=self._count_by(events, "page_url"),
+            top_cited_pages=self._count_by([event for event in events if event.cited], "cited_url"),
+            missed_queries=self._count_missed_queries(events),
+            trend_points=self._trend_points(events),
+            action_plan=self._index_action_plan(events),
+            recent_events=events[:12],
+        )
+
+    def domain_claim_status(self, domain: str) -> dict[str, object]:
+        normalized = _normalize_domain(domain)
+        variants = {normalized}
+        if normalized.startswith("www."):
+            variants.add(normalized[4:])
+        else:
+            variants.add(f"www.{normalized}")
+        rows = self._request(
+            "GET",
+            _TABLE_DOMAINS,
+            params={"domain": f"in.({','.join(sorted(variants))})", "select": "status"},
+        )
+        statuses = [str(row.get("status", "")) for row in rows]
+        return {
+            "domain": normalized,
+            "claimed": bool(statuses),
+            "verified": any(status == "verified" for status in statuses),
+        }
+
     def _row_user(self, row: dict) -> PlatformUser:
         return PlatformUser(
             user_id=int(row["id"]),
@@ -328,3 +605,150 @@ class SupabasePlatformStore:
             persona=row.get("persona", ""),
             country=row.get("country", ""),
         )
+
+    def _row_run(self, row: dict) -> PlatformRun:
+        return PlatformRun(
+            run_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            kind=row["kind"],
+            domain=row["domain"],
+            status=row["status"],
+            score=int(row["score"]) if row.get("score") is not None else None,
+            band=row.get("band") or "",
+            external_run_id=row.get("external_run_id") or "",
+            error=row.get("error") or "",
+            result_summary=row.get("result_summary") or "",
+            created_at=str(row.get("created_at", "")),
+            started_at=row.get("started_at"),
+            completed_at=row.get("completed_at"),
+        )
+
+    def _row_agent_usage_event(self, row: dict) -> AgentUsageEvent:
+        evidence: dict[str, object] = {}
+        try:
+            parsed = json.loads(str(row.get("evidence_json") or "{}"))
+            if isinstance(parsed, dict):
+                evidence = parsed
+        except json.JSONDecodeError:
+            evidence = {}
+        return AgentUsageEvent(
+            event_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            domain=row["domain"],
+            page_url=row.get("page_url") or "",
+            source_type=row["source_type"],
+            agent=row.get("agent") or "",
+            query=row.get("query_text") or "",
+            answer_excerpt=row.get("answer_excerpt") or "",
+            cited_url=row.get("cited_url") or "",
+            cited_rank=int(row["cited_rank"]) if row.get("cited_rank") is not None else None,
+            surfaced=bool(row.get("surfaced")),
+            cited=bool(row.get("cited")),
+            top_recommendation=bool(row.get("top_recommendation")),
+            confidence=float(row.get("confidence", 1.0)),
+            value_units=float(row.get("value_units", 0.0)),
+            evidence_artifact_id=str(row.get("evidence_artifact_id") or ""),
+            evidence=evidence,
+            created_at=str(row.get("created_at", "")),
+        )
+
+    @staticmethod
+    def _count_by(events: list[AgentUsageEvent], attr: str, *, limit: int = 8) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for event in events:
+            value = str(getattr(event, attr, "") or "").strip()
+            if not value:
+                continue
+            counts[value] = counts.get(value, 0) + 1
+        return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit])
+
+    @staticmethod
+    def _count_missed_queries(events: list[AgentUsageEvent], *, limit: int = 8) -> dict[str, int]:
+        missed = [event for event in events if event.query and not event.cited and not event.top_recommendation]
+        return SupabasePlatformStore._count_by(missed, "query", limit=limit)
+
+    @staticmethod
+    def _trend_points(events: list[AgentUsageEvent], *, limit: int = 30) -> list[dict[str, object]]:
+        buckets: dict[str, dict[str, object]] = {}
+        for event in events:
+            day = (event.created_at or "")[:10] or "unknown"
+            bucket = buckets.setdefault(day, {"date": day, "events": 0, "cited": 0, "top": 0, "value_units": 0.0})
+            bucket["events"] = int(bucket["events"]) + 1
+            bucket["cited"] = int(bucket["cited"]) + (1 if event.cited else 0)
+            bucket["top"] = int(bucket["top"]) + (1 if event.top_recommendation else 0)
+            bucket["value_units"] = round(float(bucket["value_units"]) + event.value_units, 2)
+        return [buckets[day] for day in sorted(buckets)[-limit:]]
+
+    @staticmethod
+    def _is_answer_visibility_source(event: AgentUsageEvent) -> bool:
+        return event.source_type not in {"crawler_log", "retrieval_probe", "serp_check"}
+
+    @staticmethod
+    def _has_source(events: list[AgentUsageEvent], source_type: str) -> bool:
+        return any(event.source_type == source_type for event in events)
+
+    @staticmethod
+    def _index_action_plan(events: list[AgentUsageEvent]) -> dict[str, object]:
+        base = {
+            "source": "arXiv:2605.25517",
+            "workflow": "top_recommendation -> cited -> retrieval_path_or_content_brief -> retest",
+        }
+        if not events:
+            return {
+                **base,
+                "status": "no_evidence",
+                "priority": "Collect AI answer evidence",
+                "next_step": "Run a benchmark or paste an AI answer for target queries.",
+                "fix_order": ["serp_check", "benchmark", "retrieval_probe", "content_brief"],
+            }
+        answer_events = [event for event in events if SupabasePlatformStore._is_answer_visibility_source(event)]
+        if not answer_events:
+            if SupabasePlatformStore._has_source(events, "serp_check"):
+                return {
+                    **base,
+                    "status": "organic_visibility_seen",
+                    "priority": "Convert search visibility into answer evidence",
+                    "next_step": (
+                        "Organic SERP position is being checked automatically; run an AI-answer benchmark next "
+                        "to see whether that retrieval position becomes a citation."
+                    ),
+                    "fix_order": ["benchmark", "ai_answer_evidence", "retrieval_probe", "content_brief"],
+                }
+            return {
+                **base,
+                "status": "crawl_seen",
+                "priority": "Measure answer visibility",
+                "next_step": "AI crawlers reached the site; run SERP checks and answer benchmarks to see if the content is retrievable and cited.",
+                "fix_order": ["serp_check", "benchmark", "retrieval_probe"],
+            }
+        latest = answer_events[0]
+        if latest.top_recommendation:
+            return {
+                **base,
+                "status": "top_recommendation",
+                "priority": "Maintain and monitor",
+                "next_step": "Top recommendation achieved. Re-test periodically and track value units over time.",
+                "fix_order": ["monitor", "trend_delta"],
+            }
+        if latest.cited:
+            return {
+                **base,
+                "status": "cited_not_top",
+                "priority": "Fix content-brief gatekeepers first",
+                "next_step": "The source is cited but not ranked first; fix gatekeepers before differentiators.",
+                "fix_order": [
+                    "topic_match",
+                    "price_or_product_detail",
+                    "freshness",
+                    "top_list_position",
+                    "comparisons",
+                    "evidence",
+                ],
+            }
+        return {
+            **base,
+            "status": "retrieval_gap",
+            "priority": "Improve retrieval before content polish",
+            "next_step": "The source is not cited; focus on crawlability, indexability, ranking, and retrieval probes first.",
+            "fix_order": ["retrieval_path", "technical_seo", "indexability", "query_page_match"],
+        }

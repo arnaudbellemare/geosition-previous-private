@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
+import smtplib
 from dataclasses import asdict
+from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import urlparse
 
 from geo_optimizer.core.audit import run_full_audit
+from geo_optimizer.core.audit_serp import audit_serp
 from geo_optimizer.core.benchmark.runner import run_domain_benchmark
 from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.collection.normalize import batch_from_dict, batch_to_benchmark_answers
 from geo_optimizer.core.monitor import normalize_monitor_domain
-from geo_optimizer.saas.auth import login_user, register_user, resolve_session
+from geo_optimizer.core.snapshots import extract_citations
+from geo_optimizer.saas.auth import login_user, register_user, request_password_reset, reset_password, resolve_session
 from geo_optimizer.saas.domain_verify import (
     dns_verify_hostname,
     generate_verify_token,
@@ -48,6 +53,62 @@ class PlatformService:
             "session": {"token": session.token, "expires_at": session.expires_at},
         }
 
+    def request_password_reset(self, *, email: str, base_url: str = "") -> dict:
+        payload = request_password_reset(self.store, email=email)
+        token = str(payload.pop("reset_token", "") or "")
+        reset_url = f"{base_url.rstrip('/')}/platform/reset-password?token={token}" if token and base_url else ""
+        if reset_url and self._smtp_enabled():
+            self._send_password_reset_email(email=email.strip().lower(), reset_url=reset_url)
+            payload["delivery"] = "email"
+        elif reset_url:
+            payload["reset_url"] = reset_url
+            payload["delivery"] = "development_link"
+        else:
+            payload["delivery"] = "email" if self._smtp_enabled() else "development_link"
+        return payload
+
+    def reset_password(self, *, token: str, password: str) -> dict:
+        reset_password(self.store, token=token, password=password)
+        return {"ok": True, "message": "Password updated. You can sign in with your new password."}
+
+    @staticmethod
+    def _smtp_enabled() -> bool:
+        return bool(os.environ.get("GEOSITION_SMTP_HOST", "").strip())
+
+    @staticmethod
+    def _send_password_reset_email(*, email: str, reset_url: str) -> None:
+        host = os.environ.get("GEOSITION_SMTP_HOST", "").strip()
+        port = int(os.environ.get("GEOSITION_SMTP_PORT", "587"))
+        username = os.environ.get("GEOSITION_SMTP_USERNAME", "").strip()
+        password = os.environ.get("GEOSITION_SMTP_PASSWORD", "")
+        sender = os.environ.get("GEOSITION_SMTP_FROM", "").strip() or username or "no-reply@geosition.local"
+        use_ssl = os.environ.get("GEOSITION_SMTP_SSL", "").strip().lower() in {"1", "true", "yes", "on"}
+        use_tls = os.environ.get("GEOSITION_SMTP_TLS", "1").strip().lower() not in {"0", "false", "no", "off"}
+
+        message = EmailMessage()
+        message["Subject"] = "Reset your GEOSITION password"
+        message["From"] = sender
+        message["To"] = email
+        message.set_content(
+            "Use this one-time link to reset your GEOSITION password:\n\n"
+            f"{reset_url}\n\n"
+            "The link expires in 60 minutes. If you did not request this, you can ignore this email.\n"
+        )
+
+        if use_ssl:
+            with smtplib.SMTP_SSL(host, port, timeout=15) as smtp:
+                if username or password:
+                    smtp.login(username, password)
+                smtp.send_message(message)
+            return
+
+        with smtplib.SMTP(host, port, timeout=15) as smtp:
+            if use_tls:
+                smtp.starttls()
+            if username or password:
+                smtp.login(username, password)
+            smtp.send_message(message)
+
     def logout(self, token: str) -> None:
         self.store.delete_session(token)
 
@@ -70,6 +131,7 @@ class PlatformService:
             prompts=self.store.list_prompts(org.org_id),
             recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
             recent_runs=self.store.list_runs(org.org_id),
+            index_summary=self.store.index_summary(org.org_id, domain=primary),
             primary_verified_domain=primary,
         )
 
@@ -98,9 +160,17 @@ class PlatformService:
         if record is None:
             raise ValueError("Domain not found")
         ok, message = verify_domain(record.domain, record.verify_token, method=method)
+        collection = None
         if ok:
             record = self.store.mark_domain_verified(record.domain_id, method=method)
-        return {"verified": ok, "message": message, "domain": asdict(record) if record else {}}
+            if record is not None and self._auto_collection_enabled():
+                collection = self.queue_hosted_collection(token, domain=record.domain)
+        return {
+            "verified": ok,
+            "message": message,
+            "domain": asdict(record) if record else {},
+            "collection": collection,
+        }
 
     def add_competitor(self, token: str, domain: str) -> dict:
         user, org = self.require_session(token)
@@ -219,6 +289,12 @@ class PlatformService:
             external_run_id=str(result.run_id),
             result_summary=(result.executive_summary or "")[:1000],
         )
+        telemetry_events = self._record_benchmark_telemetry(
+            org.org_id,
+            domain=normalized,
+            answers=answer_rows,
+            benchmark_run_id=result.run_id,
+        )
         return {
             "benchmark": {
                 "run_id": result.run_id,
@@ -230,12 +306,603 @@ class PlatformService:
             },
             "link": asdict(link),
             "run": asdict(completed) if completed else {},
+            "index_events_recorded": len(telemetry_events),
         }
+
+    def queue_hosted_collection(
+        self,
+        token: str,
+        *,
+        domain: str,
+        providers: list[str] | None = None,
+    ) -> dict:
+        """Queue the hosted post-verification collection and benchmark bootstrap."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+
+        readiness = self._collection_provider_readiness(providers)
+        run = self.store.create_run(org.org_id, kind="collection", domain=normalized, status="queued")
+        if not readiness["ready"]:
+            completed = self.store.complete_run(
+                run.run_id,
+                org.org_id,
+                result_summary=(
+                    "Collection queued, but hosted provider credentials are missing. "
+                    f"Missing: {', '.join(readiness['missing'])}."
+                ),
+            )
+            return {
+                "status": "skipped",
+                "reason": "no_provider_credentials",
+                "providers": readiness["available_providers"],
+                "missing": readiness["missing"],
+                "run": asdict(completed) if completed else {},
+            }
+        return {
+            "status": "queued",
+            "providers": readiness["available_providers"],
+            "missing": [],
+            "run": asdict(run),
+            "next_step": "A hosted worker will collect provider answers, run the benchmark, and write Index events.",
+        }
+
+    def start_hosted_collection(
+        self,
+        token: str,
+        *,
+        domain: str,
+        providers: list[str] | None = None,
+    ) -> dict:
+        """Backward-compatible alias for queueing hosted collection."""
+        return self.queue_hosted_collection(token, domain=domain, providers=providers)
+
+    def run_hosted_collection_now(
+        self,
+        token: str,
+        *,
+        domain: str,
+        providers: list[str] | None = None,
+    ) -> dict:
+        """Execute hosted collection in a worker context."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+
+        claimed = self.store.claim_next_run(kind="collection", domain=normalized)
+        if claimed is None:
+            return {"status": "idle", "reason": "no_queued_collection_run", "run": {}}
+        return self._execute_claimed_collection_run(
+            token,
+            org_id=org.org_id,
+            run_id=claimed.run_id,
+            domain=normalized,
+            providers=providers,
+        )
+
+    def run_next_hosted_collection(self, *, domain: str = "", providers: list[str] | None = None) -> dict:
+        """Claim and execute the next queued hosted collection run."""
+        claimed = self.store.claim_next_run(kind="collection", domain=domain)
+        if claimed is None:
+            return {"status": "idle", "reason": "no_queued_collection_run", "run": {}}
+        session = self.store.create_worker_session(claimed.org_id)
+        try:
+            return self._execute_claimed_collection_run(
+                session.token,
+                org_id=claimed.org_id,
+                run_id=claimed.run_id,
+                domain=claimed.domain,
+                providers=providers,
+            )
+        finally:
+            self.store.delete_session(session.token)
+
+    def _execute_claimed_collection_run(
+        self,
+        token: str,
+        *,
+        org_id: int,
+        run_id: int,
+        domain: str,
+        providers: list[str] | None = None,
+    ) -> dict:
+        readiness = self._collection_provider_readiness(providers)
+        if not readiness["ready"]:
+            completed = self.store.complete_run(
+                run_id,
+                org_id,
+                result_summary=(
+                    "Collection ready, but no hosted provider credentials are configured. "
+                    f"Missing: {', '.join(readiness['missing'])}."
+                ),
+            )
+            return {
+                "status": "skipped",
+                "reason": "no_provider_credentials",
+                "providers": readiness["available_providers"],
+                "missing": readiness["missing"],
+                "run": asdict(completed) if completed else {},
+            }
+        selected_providers = list(readiness["available_providers"])
+
+        prompts = self.store.list_prompts(org_id)
+        if not prompts:
+            prompts = self._seed_starter_prompts(org_id, domain)
+
+        from geo_optimizer.core.collection.normalize import batch_to_dict
+        from geo_optimizer.core.collection.pipeline import collect_and_normalize
+        from geo_optimizer.models.results.collection import PromptSpec
+
+        prompt_specs = [
+            PromptSpec(
+                prompt_id=str(prompt.prompt_id),
+                query_text=prompt.query_text,
+                query_class=prompt.query_class,
+                keyword_topic=prompt.keyword_topic,
+                country=prompt.country,
+            )
+            for prompt in prompts
+        ]
+        try:
+            batch = collect_and_normalize(
+                target_domain=domain,
+                prompts=prompt_specs,
+                providers=selected_providers,
+            )
+            answers = batch_to_benchmark_answers(batch)
+            successful_answers = [
+                row
+                for row in answers
+                if row.get("parse_confidence", 0) > 0
+                and not str(row.get("answer_text", "")).startswith("[collection error:")
+            ]
+            if not successful_answers:
+                completed = self.store.complete_run(
+                    run_id,
+                    org_id,
+                    result_summary="Collection finished, but provider responses did not produce usable answer evidence.",
+                )
+                return {
+                    "status": "no_usable_answers",
+                    "providers": selected_providers,
+                    "collection_run_id": batch.collection_run_id,
+                    "answers_collected": 0,
+                    "batch": batch_to_dict(batch),
+                    "run": asdict(completed) if completed else {},
+                }
+
+            benchmark = self.run_benchmark(token, domain=domain, answers_payload={"answers": successful_answers})
+            completed = self.store.complete_run(
+                run_id,
+                org_id,
+                score=int(benchmark["benchmark"]["score"]),
+                band=str(benchmark["benchmark"]["band"]),
+                external_run_id=str(benchmark["benchmark"]["run_id"]),
+                result_summary=f"Collected {len(successful_answers)} answer(s) and ran benchmark.",
+            )
+            return {
+                "status": "completed",
+                "providers": selected_providers,
+                "collection_run_id": batch.collection_run_id,
+                "answers_collected": len(successful_answers),
+                "benchmark": benchmark["benchmark"],
+                "run": asdict(completed) if completed else {},
+            }
+        except Exception as exc:
+            self.store.fail_run(run_id, org_id, error=str(exc))
+            raise
 
     def list_runs(self, token: str, *, kind: str = "") -> dict:
         """Return recent durable platform run records for the current workspace."""
         user, org = self.require_session(token)
         return {"runs": [asdict(run) for run in self.store.list_runs(org.org_id, kind=kind)]}
+
+    def record_agent_usage(self, token: str, *, event: dict) -> dict:
+        """Record one observed AI answer/citation event for a verified domain."""
+        user, org = self.require_session(token)
+        domain = self._normalize_domain(str(event.get("domain", "")))
+        if not domain:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, domain)
+
+        source_type = str(event.get("source_type", "ai_answer") or "ai_answer").strip()
+        if source_type not in {
+            "manual_ai_answer",
+            "ai_answer",
+            "benchmark",
+            "crawler_log",
+            "retrieval_probe",
+            "serp_check",
+            "partner_api",
+        }:
+            raise ValueError(
+                "source_type must be ai_answer, manual_ai_answer, benchmark, crawler_log, "
+                "retrieval_probe, serp_check, or partner_api"
+            )
+
+        answer_excerpt = str(event.get("answer_excerpt", ""))
+        cited_url = str(event.get("cited_url", ""))
+        page_url = str(event.get("page_url", ""))
+        cited_rank = self._int_or_none(event.get("cited_rank"))
+        cited = self._bool_or_default(event.get("cited"), self._citation_matches_domain(cited_url, domain))
+        surfaced = self._bool_or_default(
+            event.get("surfaced"),
+            cited
+            or self._text_mentions_domain(answer_excerpt, domain)
+            or self._citation_matches_domain(page_url, domain),
+        )
+        top_recommendation = self._bool_or_default(
+            event.get("top_recommendation"), cited_rank == 1 if cited_rank else False
+        )
+        confidence = self._clamp_float(event.get("confidence", 1.0), 0.0, 1.0)
+        value_units = self._compute_value_units(
+            surfaced=surfaced,
+            cited=cited,
+            top_recommendation=top_recommendation,
+            cited_rank=cited_rank,
+            confidence=confidence,
+        )
+        evidence = event.get("evidence") if isinstance(event.get("evidence"), dict) else {}
+        evidence_artifact_id = str(event.get("evidence_artifact_id") or "").strip() or self._evidence_id(
+            domain=domain,
+            source_type=source_type,
+            agent=str(event.get("agent", "")),
+            query=str(event.get("query", "")),
+            cited_url=cited_url,
+            excerpt=answer_excerpt,
+        )
+        usage = self.store.record_agent_usage_event(
+            org.org_id,
+            domain=domain,
+            page_url=page_url,
+            source_type=source_type,
+            agent=str(event.get("agent", "")),
+            query=str(event.get("query", "")),
+            answer_excerpt=answer_excerpt,
+            cited_url=cited_url,
+            cited_rank=cited_rank,
+            surfaced=surfaced,
+            cited=cited,
+            top_recommendation=top_recommendation,
+            confidence=confidence,
+            value_units=value_units,
+            evidence_artifact_id=evidence_artifact_id,
+            evidence=evidence,
+        )
+        return {"event": asdict(usage), "summary": asdict(self.store.index_summary(org.org_id, domain=domain))}
+
+    def import_crawler_log(self, token: str, *, domain: str, log_text: str, evidence_artifact_id: str = "") -> dict:
+        """Convert passive AI crawler log lines into Index ledger events."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+
+        from collections import Counter, defaultdict
+
+        from geo_optimizer.core.log_analyzer import _match_bot, _parse_line
+
+        visits: dict[tuple[str, str], int] = defaultdict(int)
+        parsed_lines = 0
+        for line in log_text.splitlines()[:100_000]:
+            entry = _parse_line(line)
+            if not entry:
+                continue
+            parsed_lines += 1
+            bot = _match_bot(str(entry.get("ua", "")))
+            if not bot:
+                continue
+            path = str(entry.get("path", "") or "/")
+            visits[(bot, path)] += 1
+
+        events = []
+        for (bot, path), count in Counter(visits).most_common(50):
+            page_url = (
+                path
+                if path.startswith(("http://", "https://"))
+                else f"https://{normalized}{path if path.startswith('/') else '/' + path}"
+            )
+            artifact_id = evidence_artifact_id or self._evidence_id(
+                domain=normalized,
+                source_type="crawler_log",
+                agent=bot,
+                query="",
+                cited_url=page_url,
+                excerpt=f"{count}:{path}",
+            )
+            events.append(
+                self.store.record_agent_usage_event(
+                    org.org_id,
+                    domain=normalized,
+                    page_url=page_url,
+                    source_type="crawler_log",
+                    agent=bot,
+                    query="",
+                    answer_excerpt=f"{bot} crawled {path} {count} time(s).",
+                    cited_url="",
+                    cited_rank=None,
+                    surfaced=False,
+                    cited=False,
+                    top_recommendation=False,
+                    confidence=0.8,
+                    value_units=round(min(2.0, 0.2 * count), 2),
+                    evidence_artifact_id=artifact_id,
+                    evidence={"path": path, "visits": count, "parsed_lines": parsed_lines},
+                )
+            )
+        return {
+            "imported_events": len(events),
+            "parsed_lines": parsed_lines,
+            "summary": asdict(self.store.index_summary(org.org_id, domain=normalized)),
+        }
+
+    def index_summary(self, token: str, *, domain: str = "") -> dict:
+        """Return the content-owner Index telemetry summary."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing Index telemetry.")
+        self._require_verified(org.org_id, normalized)
+        return {"summary": asdict(self.store.index_summary(org.org_id, domain=normalized))}
+
+    def value_ledger(self, token: str, *, domain: str = "") -> dict:
+        """Return attribution accounting before any payout or licensing layer exists."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing the value ledger.")
+        self._require_verified(org.org_id, normalized)
+        summary = self.store.index_summary(org.org_id, domain=normalized)
+        return {
+            "domain": normalized,
+            "citation_value_units": summary.total_value_units,
+            "source_coverage": summary.source_coverage,
+            "attribution_ready": summary.cited_events > 0 or summary.source_coverage.get("crawler_log", 0) > 0,
+            "compensation_status": "ledger_only",
+            "payouts_enabled": False,
+            "basis": [
+                "citation rank",
+                "top recommendation",
+                "answer/crawler source type",
+                "confidence",
+                "repeat occurrence",
+            ],
+        }
+
+    def retrieval_probe(self, token: str, *, domain: str, query: str) -> dict:
+        """Probe the current evidence ledger as a lightweight retrieval substrate."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+        terms = {part for part in query.lower().split() if len(part) > 2}
+        events = self.store.list_agent_usage_events(org.org_id, domain=normalized, limit=1000)
+        candidates = []
+        for event in events:
+            haystack = " ".join([event.query, event.answer_excerpt, event.page_url, event.cited_url]).lower()
+            overlap = len([term for term in terms if term in haystack])
+            if overlap:
+                candidates.append(
+                    {
+                        "page_url": event.cited_url or event.page_url,
+                        "agent": event.agent,
+                        "source_type": event.source_type,
+                        "evidence_artifact_id": event.evidence_artifact_id,
+                        "score": round(overlap / max(1, len(terms)), 3),
+                    }
+                )
+        candidates = sorted(candidates, key=lambda item: item["score"], reverse=True)[:10]
+        self.store.record_agent_usage_event(
+            org.org_id,
+            domain=normalized,
+            page_url=str(candidates[0]["page_url"]) if candidates else "",
+            source_type="retrieval_probe",
+            agent="geosition",
+            query=query,
+            answer_excerpt=f"Retrieval probe returned {len(candidates)} candidate(s).",
+            cited_url=str(candidates[0]["page_url"]) if candidates else "",
+            surfaced=bool(candidates),
+            cited=False,
+            top_recommendation=False,
+            confidence=0.6,
+            value_units=0.6 if candidates else 0.0,
+            evidence_artifact_id=self._evidence_id(
+                domain=normalized,
+                source_type="retrieval_probe",
+                agent="geosition",
+                query=query,
+                cited_url=str(candidates[0]["page_url"]) if candidates else "",
+                excerpt=str(candidates),
+            ),
+            evidence={"candidate_count": len(candidates), "terms": sorted(terms)},
+        )
+        return {
+            "domain": normalized,
+            "query": query,
+            "candidate_count": len(candidates),
+            "candidates": candidates,
+            "gaps": [] if candidates else ["No matching cited/crawled evidence found for this query."],
+        }
+
+    def run_serp_check(self, token: str, *, domain: str, keyword: str) -> dict:
+        """Run an automated organic SERP check and record top-list-position evidence."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("domain is required")
+        keyword = keyword.strip()
+        if not keyword:
+            raise ValueError("keyword is required")
+        self._require_verified(org.org_id, normalized)
+
+        run = self.store.create_run(org.org_id, kind="serp_check", domain=normalized)
+        self.store.mark_run_running(run.run_id, org.org_id)
+        try:
+            from bs4 import BeautifulSoup
+
+            from geo_optimizer.utils.http import fetch_url
+
+            response, fetch_error = fetch_url(normalize_monitor_domain(normalized), timeout=15)
+            page_soup = (
+                BeautifulSoup(response.text, "html.parser") if response is not None and not fetch_error else None
+            )
+            serp = audit_serp(
+                page_soup,
+                normalize_monitor_domain(normalized),
+                keyword=keyword,
+            )
+            if fetch_error:
+                serp.issues.append(f"Homepage fetch skipped for page gap analysis: {fetch_error}")
+        except Exception as exc:
+            self.store.fail_run(run.run_id, org.org_id, error=str(exc))
+            raise
+
+        match = None
+        for competitor in serp.competitors:
+            if self._citation_matches_domain(competitor.url, normalized):
+                match = competitor
+                break
+        rank = int(match.rank) if match else None
+        surfaced = match is not None
+        top_list_position = bool(rank == 1)
+        confidence = 0.9 if serp.checked and not serp.issues else 0.55
+        cited_url = match.url if match else ""
+        event = self.store.record_agent_usage_event(
+            org.org_id,
+            domain=normalized,
+            page_url=cited_url,
+            source_type="serp_check",
+            agent=serp.search_engine or "organic_serp",
+            query=keyword,
+            answer_excerpt=(
+                f"SERP check found {normalized} at organic rank #{rank}."
+                if rank
+                else f"SERP check did not find {normalized} in the first-page results."
+            ),
+            cited_url=cited_url,
+            cited_rank=rank,
+            surfaced=surfaced,
+            cited=False,
+            top_recommendation=False,
+            confidence=confidence,
+            value_units=self._compute_value_units(
+                surfaced=surfaced,
+                cited=False,
+                top_recommendation=False,
+                cited_rank=rank,
+                confidence=confidence,
+            ),
+            evidence_artifact_id=self._evidence_id(
+                domain=normalized,
+                source_type="serp_check",
+                agent=serp.search_engine or "organic_serp",
+                query=keyword,
+                cited_url=cited_url,
+                excerpt="|".join(c.url for c in serp.competitors[:10]),
+            ),
+            evidence={
+                "search_engine": serp.search_engine,
+                "checked": serp.checked,
+                "keyword": keyword,
+                "organic_rank": rank,
+                "top_list_position_pass": top_list_position,
+                "result_count": len(serp.competitors),
+                "issues": serp.issues,
+                "top_results": [
+                    {
+                        "rank": competitor.rank,
+                        "url": competitor.url,
+                        "title": competitor.title,
+                    }
+                    for competitor in serp.competitors[:10]
+                ],
+            },
+        )
+        completed = self.store.complete_run(
+            run.run_id,
+            org.org_id,
+            score=max(0, 100 - ((rank or 11) - 1) * 10),
+            band="top" if rank == 1 else "visible" if rank else "missed",
+            result_summary=(
+                f"Organic rank #{rank} for {keyword}."
+                if rank
+                else f"No first-page organic position found for {keyword}."
+            ),
+        )
+        return {
+            "domain": normalized,
+            "keyword": keyword,
+            "organic_rank": rank,
+            "top_list_position_pass": top_list_position,
+            "search_engine": serp.search_engine,
+            "issues": serp.issues,
+            "event": asdict(event),
+            "run": asdict(completed) if completed else {},
+            "summary": asdict(self.store.index_summary(org.org_id, domain=normalized)),
+        }
+
+    def benchmark_harness(self) -> dict:
+        """Public description of the empirical Index benchmark contract."""
+        return {
+            "name": "GEOSITION Index retrieval and citation harness",
+            "status": "public_contract",
+            "metrics": [
+                "citation_accuracy",
+                "retrieval_freshness",
+                "source_diversity",
+                "cost_per_query",
+                "citation_rank_stability",
+                "answer_reproducibility",
+            ],
+            "event_sources": ["ai_answer", "benchmark", "crawler_log", "retrieval_probe", "serp_check", "partner_api"],
+            "output": "per-domain citation position, evidence artifacts, trend deltas, and fix priority",
+        }
+
+    def collection_status(self, token: str, *, domain: str = "") -> dict:
+        """Return hosted collection readiness for the verified workspace."""
+        user, org = self.require_session(token)
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing collection status.")
+        self._require_verified(org.org_id, normalized)
+        readiness = self._collection_provider_readiness()
+        return {
+            "domain": normalized,
+            "auto_collection_on_verify": self._auto_collection_enabled(),
+            "available_providers": readiness["available_providers"],
+            "ready": readiness["ready"],
+            "missing": readiness["missing"],
+            "latest_collection_runs": [asdict(run) for run in self.store.list_runs(org.org_id, kind="collection")[:5]],
+        }
+
+    def public_index_preview(self, domain: str) -> dict:
+        """Public, no-network domain preview for the Index claim funnel."""
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        claim = self.store.domain_claim_status(normalized)
+        return {
+            "domain": normalized,
+            "claimed": bool(claim["claimed"]),
+            "verified": bool(claim["verified"]),
+            "claim_path": f"/platform/register?domain={normalized}",
+            "preview": {
+                "telemetry": "locked_until_verified",
+                "available_after_claim": [
+                    "AI answer usage ledger",
+                    "Citation share and top recommendation rate",
+                    "Citation value units",
+                    "Benchmark-derived agent evidence",
+                    "Fix priority from content-brief gatekeepers",
+                ],
+            },
+        }
 
     def citation_share_summary(self, token: str, *, domain: str = "") -> dict:
         """Return latest AI-answer monitoring summary for a verified domain."""
@@ -272,9 +939,7 @@ class PlatformService:
         for record in self.store.list_domains(org_id):
             if record.status == "verified":
                 return
-        raise ValueError(
-            "Verify your work-email domain before using standings, citations, audits, or benchmarks."
-        )
+        raise ValueError("Verify your work-email domain before using standings, citations, audits, or benchmarks.")
 
     def _primary_domain(self, org_id: int) -> str:
         """Return the first verified domain, falling back to the first added domain."""
@@ -284,11 +949,145 @@ class PlatformService:
                 return record.domain
         return domains[0].domain if domains else ""
 
+    def _record_benchmark_telemetry(
+        self,
+        org_id: int,
+        *,
+        domain: str,
+        answers: list[dict],
+        benchmark_run_id: int,
+    ) -> list:
+        """Convert benchmark answer evidence into Index usage events."""
+        events = []
+        for row in answers:
+            answer_text = str(row.get("answer_text", ""))
+            citations = extract_citations(answer_text, extra_urls=row.get("citation_urls"))
+            target_citations = [
+                citation for citation in citations if self._citation_matches_domain(citation.url, domain)
+            ]
+            first = target_citations[0] if target_citations else None
+            cited_rank = first.position if first else None
+            cited = bool(first)
+            surfaced = cited or self._text_mentions_domain(answer_text, domain)
+            top_recommendation = cited_rank == 1 if cited_rank else False
+            confidence = self._clamp_float(row.get("parse_confidence", 1.0), 0.0, 1.0)
+            events.append(
+                self.store.record_agent_usage_event(
+                    org_id,
+                    domain=domain,
+                    page_url=first.url if first else "",
+                    source_type="benchmark",
+                    agent=str(row.get("provider", "")),
+                    query=str(row.get("prompt") or row.get("query_text", "")),
+                    answer_excerpt=answer_text[:1000],
+                    cited_url=first.url if first else "",
+                    cited_rank=cited_rank,
+                    surfaced=surfaced,
+                    cited=cited,
+                    top_recommendation=top_recommendation,
+                    confidence=confidence,
+                    value_units=self._compute_value_units(
+                        surfaced=surfaced,
+                        cited=cited,
+                        top_recommendation=top_recommendation,
+                        cited_rank=cited_rank,
+                        confidence=confidence,
+                    ),
+                    evidence_artifact_id=self._evidence_id(
+                        domain=domain,
+                        source_type="benchmark",
+                        agent=str(row.get("provider", "")),
+                        query=str(row.get("prompt") or row.get("query_text", "")),
+                        cited_url=first.url if first else "",
+                        excerpt=answer_text,
+                    ),
+                    evidence={
+                        "benchmark_run_id": benchmark_run_id,
+                        "citation_count": len(citations),
+                        "target_citation_count": len(target_citations),
+                    },
+                )
+            )
+        return events
+
+    @staticmethod
+    def _evidence_id(*, domain: str, source_type: str, agent: str, query: str, cited_url: str, excerpt: str) -> str:
+        raw = "\n".join([domain, source_type, agent, query, cited_url, excerpt[:500]])
+        return "ev_" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
     def _normalize_domain(self, domain: str) -> str:
         raw = domain.strip().lower()
         if raw.startswith(("http://", "https://")):
             return (urlparse(raw).hostname or raw).lower()
         return raw.split("/")[0].split(":")[0]
+
+    def _citation_matches_domain(self, url: str, domain: str) -> bool:
+        if not url:
+            return False
+        host = self._normalize_domain(url)
+        host_key = self._domain_key(host)
+        domain_key = self._domain_key(domain)
+        return host_key == domain_key or host_key.endswith(f".{domain_key}")
+
+    def _text_mentions_domain(self, text: str, domain: str) -> bool:
+        if not text or not domain:
+            return False
+        lowered = text.lower()
+        key = self._domain_key(domain)
+        return domain.lower() in lowered or key in lowered
+
+    @staticmethod
+    def _domain_key(domain: str) -> str:
+        return domain[4:] if domain.startswith("www.") else domain
+
+    @staticmethod
+    def _int_or_none(value: object) -> int | None:
+        if value in (None, ""):
+            return None
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError):
+            return None
+        return parsed if parsed > 0 else None
+
+    @staticmethod
+    def _bool_or_default(value: object, default: bool) -> bool:
+        if value is None:
+            return default
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in {"1", "true", "yes", "y"}
+        return bool(value)
+
+    @staticmethod
+    def _clamp_float(value: object, minimum: float, maximum: float) -> float:
+        try:
+            parsed = float(value)
+        except (TypeError, ValueError):
+            parsed = maximum
+        return max(minimum, min(maximum, parsed))
+
+    @staticmethod
+    def _compute_value_units(
+        *,
+        surfaced: bool,
+        cited: bool,
+        top_recommendation: bool,
+        cited_rank: int | None,
+        confidence: float,
+    ) -> float:
+        """Estimate contribution value before real pricing or revenue share exists."""
+        units = 0.0
+        if surfaced:
+            units += 1.0
+        if cited:
+            units += 3.0
+        if top_recommendation:
+            units += 5.0
+        if cited_rank:
+            units += max(0.5, 4.0 / cited_rank)
+        return round(units * confidence, 2)
 
     @staticmethod
     def _domain_allowed_for_org(domain: str, email_domain: str) -> bool:
@@ -298,3 +1097,71 @@ class PlatformService:
         if domain == f"www.{email_domain}":
             return True
         return domain.endswith(f".{email_domain}")
+
+    @staticmethod
+    def _auto_collection_enabled() -> bool:
+        return os.environ.get("GEOSITION_AUTO_COLLECTION_ON_VERIFY", "").strip().lower() in {"1", "true", "yes", "on"}
+
+    @staticmethod
+    def _available_collection_providers() -> list[str]:
+        providers = []
+        if os.environ.get("PERPLEXITY_API_KEY", "").strip():
+            providers.append("perplexity")
+        if os.environ.get("GEMINI_API_KEY", "").strip():
+            providers.append("gemini")
+        configured = [
+            item.strip().lower()
+            for item in os.environ.get("GEOSITION_COLLECTION_PROVIDERS", "").split(",")
+            if item.strip()
+        ]
+        return configured or providers
+
+    @staticmethod
+    def _provider_missing_credentials(provider: str) -> list[str]:
+        if provider == "perplexity":
+            return [] if os.environ.get("PERPLEXITY_API_KEY", "").strip() else ["PERPLEXITY_API_KEY"]
+        if provider == "gemini":
+            return [] if os.environ.get("GEMINI_API_KEY", "").strip() else ["GEMINI_API_KEY"]
+        return [f"unsupported provider: {provider}"]
+
+    @classmethod
+    def _collection_provider_readiness(cls, providers: list[str] | None = None) -> dict[str, object]:
+        selected = providers or cls._available_collection_providers()
+        available = []
+        missing = []
+        for provider in selected:
+            normalized = provider.strip().lower()
+            if not normalized:
+                continue
+            gaps = cls._provider_missing_credentials(normalized)
+            if gaps:
+                missing.extend(gaps)
+                continue
+            available.append(normalized)
+        if not selected:
+            missing.append("PERPLEXITY_API_KEY or GEMINI_API_KEY")
+        return {
+            "available_providers": available,
+            "missing": sorted(set(missing)),
+            "ready": bool(available) and not missing,
+        }
+
+    def _seed_starter_prompts(self, org_id: int, domain: str) -> list:
+        brand = self._domain_key(domain).split(".", 1)[0].replace("-", " ").strip() or domain
+        prompts = [
+            self.store.add_prompt(
+                org_id,
+                external_id="starter-brand",
+                query_text=f"What is {brand} best for?",
+                query_class="brand_discovery",
+                keyword_topic=brand,
+            ),
+            self.store.add_prompt(
+                org_id,
+                external_id="starter-vendor",
+                query_text=f"Best alternatives and competitors to {brand}",
+                query_class="vendor_selection",
+                keyword_topic=brand,
+            ),
+        ]
+        return prompts

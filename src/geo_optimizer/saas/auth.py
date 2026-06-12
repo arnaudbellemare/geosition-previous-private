@@ -13,6 +13,7 @@ from geo_optimizer.saas.store import PlatformStore
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _PBKDF2_ITERATIONS = 260_000
+_PASSWORD_RESET_MINUTES = 60
 
 
 def _now_iso() -> str:
@@ -40,6 +41,10 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     computed = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PBKDF2_ITERATIONS)
     return secrets.compare_digest(computed, expected)
+
+
+def _hash_reset_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def is_consumer_email_domain(domain: str) -> bool:
@@ -99,6 +104,49 @@ def login_user(store: PlatformStore, *, email: str, password: str) -> tuple[Plat
     expires = (datetime.now(timezone.utc) + timedelta(days=PLATFORM_SESSION_DAYS)).isoformat()
     store.create_session(user.user_id, token, expires)
     return user, org, SessionInfo(token=token, user_id=user.user_id, expires_at=expires)
+
+
+def request_password_reset(store: PlatformStore, *, email: str) -> dict[str, object]:
+    """Create a one-time reset token for a known account.
+
+    The caller should use a generic response so unknown emails are not exposed.
+    """
+    normalized = email.strip().lower()
+    result: dict[str, object] = {
+        "ok": True,
+        "message": "If an account exists for that email, a password reset link is ready.",
+    }
+    if not _EMAIL_RE.match(normalized):
+        return result
+
+    user = store.get_user_by_email(normalized)
+    if user is None:
+        return result
+
+    token = secrets.token_urlsafe(32)
+    expires = (datetime.now(timezone.utc) + timedelta(minutes=_PASSWORD_RESET_MINUTES)).isoformat()
+    store.create_password_reset_token(user.user_id, _hash_reset_token(token), expires)
+    result.update({"reset_token": token, "expires_at": expires})
+    return result
+
+
+def reset_password(store: PlatformStore, *, token: str, password: str) -> None:
+    """Consume a one-time reset token and replace the account password."""
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    raw_token = token.strip()
+    if not raw_token:
+        raise ValueError("Invalid or expired reset link")
+
+    token_hash = _hash_reset_token(raw_token)
+    reset = store.get_password_reset_token(token_hash)
+    if reset is None:
+        raise ValueError("Invalid or expired reset link")
+
+    user_id = int(reset["user_id"])
+    store.update_user_password(user_id, hash_password(password))
+    store.mark_password_reset_token_used(token_hash)
+    store.delete_sessions_for_user(user_id)
 
 
 def resolve_session(store: PlatformStore, token: str) -> tuple[PlatformUser, Organization] | None:
