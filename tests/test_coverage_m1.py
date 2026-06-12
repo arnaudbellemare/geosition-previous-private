@@ -18,7 +18,7 @@ Conventions:
 """
 
 import asyncio
-import os
+import json
 import tempfile
 import time
 from pathlib import Path
@@ -214,6 +214,40 @@ class TestHtmlFormatter:
 
         # La sezione raccomandazioni non deve apparire
         assert "Recommendations" not in html
+
+    def test_format_audit_html_agent_plan_embedded_json(self):
+        """HTML report includes machine-readable agent plan JSON."""
+        from geo_optimizer.cli.html_formatter import format_audit_html
+
+        result = _crea_audit_result_completo()
+        html = format_audit_html(result)
+
+        marker = '<script type="application/json" id="geo-agent-plan">'
+        assert marker in html
+        payload = html.split(marker, 1)[1].split("</script>", 1)[0]
+        plan = json.loads(payload)
+
+        assert plan["schema_version"] == "geo-agent-plan-v1"
+        assert plan["site_url"] == result.url
+        assert plan["score"] == result.score
+        assert len(plan["actions"]) >= len(result.recommendations)
+        titles = [action["title"] for action in plan["actions"]]
+        assert "Aggiungi FAQPage schema" in titles
+        assert all(action["agent_instruction"] for action in plan["actions"])
+
+    def test_format_audit_html_agent_prompt_ready_for_ai(self):
+        """HTML report includes copy/paste prompt and acceptance checks."""
+        from geo_optimizer.cli.html_formatter import format_audit_html
+
+        result = _crea_audit_result_completo()
+        html = format_audit_html(result)
+
+        assert "AI Implementation Plan" in html
+        assert "Copy/Paste Agent Prompt" in html
+        assert "Work through every task below in priority order" in html
+        assert "Files to inspect" in html
+        assert "Acceptance checks" in html
+        assert "Aggiungi FAQPage schema" in html
 
     def test_format_audit_html_schemi_trovati(self):
         """The found schema types are displayed as tags."""
