@@ -6,6 +6,21 @@ Multi-tenant workspace: work-email signup, domain verification, GEO audit, and A
 
 See **[STORAGE.md](STORAGE.md)** — MVP (`data/` + SQLite), production (Supabase), blobs (Fil One / S3).
 
+For hosted Vercel deployments, signup/login must use Supabase for durable storage. Serverless SQLite under `/tmp`
+is temporary and can lose newly registered users between function invocations. If `GEO_PLATFORM_BACKEND` is not set,
+the platform automatically uses Supabase on Vercel when both Supabase env vars are present:
+
+```bash
+SUPABASE_URL=https://your-project.supabase.co
+# or NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=...
+# optional explicit backend:
+GEO_PLATFORM_BACKEND=supabase
+```
+
+Apply `supabase/migrations/002_geo_platform.sql` before opening registration in production.
+
+
 ## Gestion Velora example
 
 See **`examples/gestionvelora/README.md`** — workspace `info@gestionvelora.com`, site `www.gestionvelora.com`.
@@ -58,6 +73,8 @@ Session token: response `session.token` or cookie `geo_session`.
 
 - Platform DB: `~/.geo-optimizer/platform.db`
 - Benchmark DB: `~/.geo-optimizer/benchmark.db`
+- Hosted auth/workspaces: Supabase when `SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY` are configured on Vercel.
 
 Override:
 

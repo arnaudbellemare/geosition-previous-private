@@ -80,3 +80,32 @@ def test_platform_store_sqlite_default(tmp_path, monkeypatch):
 
     assert isinstance(store, PlatformStore)
     assert store.db_path == tmp_path / "platform.db"
+
+
+def test_platform_store_vercel_uses_supabase_when_configured(monkeypatch):
+    monkeypatch.delenv("GEO_PLATFORM_BACKEND", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key")
+
+    from geo_optimizer.saas import supabase_store
+
+    class FakeSupabasePlatformStore:
+        pass
+
+    monkeypatch.setattr(supabase_store, "SupabasePlatformStore", FakeSupabasePlatformStore)
+
+    assert isinstance(get_platform_store(), FakeSupabasePlatformStore)
+
+
+def test_platform_store_explicit_sqlite_wins_on_vercel(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEO_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("GEO_PLATFORM_BACKEND", "sqlite")
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key")
+
+    store = get_platform_store()
+
+    assert isinstance(store, PlatformStore)
+    assert store.db_path == tmp_path / "platform.db"
