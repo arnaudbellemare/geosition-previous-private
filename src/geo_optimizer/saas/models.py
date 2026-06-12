@@ -91,6 +91,54 @@ class PlatformRun:
 
 
 @dataclass
+class AgentUsageEvent:
+    """Observed AI-agent answer usage for a verified content owner domain."""
+
+    event_id: int = 0
+    org_id: int = 0
+    domain: str = ""
+    page_url: str = ""
+    source_type: str = "manual_ai_answer"
+    # manual_ai_answer | benchmark | crawler_log | retrieval_probe | serp_check | partner_api
+    agent: str = ""
+    query: str = ""
+    answer_excerpt: str = ""
+    cited_url: str = ""
+    cited_rank: int | None = None
+    surfaced: bool = False
+    cited: bool = False
+    top_recommendation: bool = False
+    confidence: float = 1.0
+    value_units: float = 0.0
+    evidence_artifact_id: str = ""
+    evidence: dict[str, object] = field(default_factory=dict)
+    created_at: str = ""
+
+
+@dataclass
+class IndexTelemetrySummary:
+    """Aggregated demand-side visibility view for a content owner domain."""
+
+    domain: str = ""
+    total_events: int = 0
+    surfaced_events: int = 0
+    cited_events: int = 0
+    top_recommendation_events: int = 0
+    citation_rate: float = 0.0
+    top_recommendation_rate: float = 0.0
+    total_value_units: float = 0.0
+    agent_coverage: dict[str, int] = field(default_factory=dict)
+    source_coverage: dict[str, int] = field(default_factory=dict)
+    top_queries: dict[str, int] = field(default_factory=dict)
+    top_pages: dict[str, int] = field(default_factory=dict)
+    top_cited_pages: dict[str, int] = field(default_factory=dict)
+    missed_queries: dict[str, int] = field(default_factory=dict)
+    trend_points: list[dict[str, object]] = field(default_factory=list)
+    action_plan: dict[str, object] = field(default_factory=dict)
+    recent_events: list[AgentUsageEvent] = field(default_factory=list)
+
+
+@dataclass
 class PlatformDashboard:
     """Aggregated workspace view for the client UI."""
 
@@ -101,4 +149,5 @@ class PlatformDashboard:
     prompts: list[OrgPrompt] = field(default_factory=list)
     recent_benchmarks: list[OrgBenchmarkLink] = field(default_factory=list)
     recent_runs: list[PlatformRun] = field(default_factory=list)
+    index_summary: IndexTelemetrySummary = field(default_factory=IndexTelemetrySummary)
     primary_verified_domain: str = ""
