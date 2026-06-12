@@ -138,6 +138,8 @@ def test_password_reset_sends_webhook_without_smtp(tmp_path, monkeypatch):
     service = PlatformService(store)
     service.register(email="owner@webhookmail.test", password="password123", org_name="Webhook Mail")
     monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("GEOSITION_PLUNK_API_KEY", raising=False)
+    monkeypatch.delenv("PLUNK_API_KEY", raising=False)
     monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
     monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "https://mail.example.test/reset")
     monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "hook-secret")
@@ -164,12 +166,47 @@ def test_password_reset_sends_webhook_without_smtp(tmp_path, monkeypatch):
     assert "Choose a new password" in body["html"]
 
 
+def test_password_reset_sends_plunk_without_smtp_or_webhook(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    service.register(email="owner@plunkmail.test", password="password123", org_name="Plunk Mail")
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    monkeypatch.delenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", raising=False)
+    monkeypatch.setenv("GEOSITION_PLUNK_API_KEY", "plunk-secret")
+    monkeypatch.setenv("GEOSITION_PLUNK_API_URL", "https://plunk.example.test/v1/send")
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_FROM", "support@geosition.test")
+
+    with patch("geo_optimizer.saas.service.requests.post") as post:
+        post.return_value.status_code = 200
+        post.return_value.text = '{"success":true}'
+        reset = service.request_password_reset(email="owner@plunkmail.test", base_url="https://app.example")
+
+    assert reset["ok"] is True
+    assert reset["delivery"] == "plunk"
+    assert "reset_url" not in reset
+    post.assert_called_once()
+    url = post.call_args.args[0]
+    assert url == "https://plunk.example.test/v1/send"
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer plunk-secret"
+    body = post.call_args.kwargs["json"]
+    assert body["to"] == "owner@plunkmail.test"
+    assert body["from"] == "support@geosition.test"
+    assert body["subject"] == "Reset your GEOSITION password"
+    assert body["subscribed"] is False
+    assert body["data"]["reset_url"]["persistent"] is False
+    assert body["data"]["reset_url"]["value"].startswith("https://app.example/platform/reset-password?token=")
+    assert "Choose a new password" in body["body"]
+
+
 def test_password_reset_does_not_expose_development_link_on_vercel(tmp_path, monkeypatch):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
     service.register(email="owner@hostedreset.test", password="password123", org_name="Hosted Reset")
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    monkeypatch.delenv("GEOSITION_PLUNK_API_KEY", raising=False)
+    monkeypatch.delenv("PLUNK_API_KEY", raising=False)
     monkeypatch.delenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", raising=False)
 
     reset = service.request_password_reset(email="owner@hostedreset.test", base_url="https://app.example")

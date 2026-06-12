@@ -60,10 +60,14 @@ class PlatformService:
         payload = request_password_reset(self.store, email=email)
         token = str(payload.pop("reset_token", "") or "")
         reset_url = f"{base_url.rstrip('/')}/platform/reset-password?token={token}" if token and base_url else ""
+        plunk_enabled = self._plunk_enabled()
         webhook_enabled = self._webhook_enabled()
         smtp_enabled = self._smtp_enabled()
         development_links_enabled = self._development_reset_links_enabled(base_url)
-        if reset_url and webhook_enabled:
+        if reset_url and plunk_enabled:
+            self._send_password_reset_plunk(email=email.strip().lower(), reset_url=reset_url)
+            payload["delivery"] = "plunk"
+        elif reset_url and webhook_enabled:
             self._send_password_reset_webhook(email=email.strip().lower(), reset_url=reset_url)
             payload["delivery"] = "webhook"
         elif reset_url and smtp_enabled:
@@ -76,8 +80,10 @@ class PlatformService:
             payload["delivery"] = "email_unconfigured"
             payload["message"] = "Password reset email is not configured yet. Contact support."
         else:
-            payload["delivery"] = "webhook" if webhook_enabled else "email" if smtp_enabled else (
-                "development_link" if development_links_enabled else "email_unconfigured"
+            payload["delivery"] = (
+                "plunk" if plunk_enabled else "webhook" if webhook_enabled else "email" if smtp_enabled else (
+                    "development_link" if development_links_enabled else "email_unconfigured"
+                )
             )
         return payload
 
@@ -92,6 +98,13 @@ class PlatformService:
     @staticmethod
     def _webhook_enabled() -> bool:
         return bool(os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "").strip())
+
+    @staticmethod
+    def _plunk_enabled() -> bool:
+        return bool(
+            os.environ.get("GEOSITION_PLUNK_API_KEY", "").strip()
+            or os.environ.get("PLUNK_API_KEY", "").strip()
+        )
 
     @staticmethod
     def _development_reset_links_enabled(base_url: str) -> bool:
@@ -139,10 +152,7 @@ class PlatformService:
             smtp.send_message(message)
 
     @staticmethod
-    def _send_password_reset_webhook(*, email: str, reset_url: str) -> None:
-        url = os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "").strip()
-        secret = os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "").strip()
-        sender = os.environ.get("GEOSITION_PASSWORD_RESET_FROM", "").strip() or "no-reply@geosition.local"
+    def _password_reset_message(reset_url: str) -> tuple[str, str, str]:
         subject = "Reset your GEOSITION password"
         text = (
             "Use this one-time link to reset your GEOSITION password:\n\n"
@@ -155,6 +165,41 @@ class PlatformService:
             f'<p><a href="{escaped_reset_url}">Choose a new password</a></p>'
             "<p>The link expires in 60 minutes. If you did not request this, you can ignore this email.</p>"
         )
+        return subject, text, html
+
+    @staticmethod
+    def _send_password_reset_plunk(*, email: str, reset_url: str) -> None:
+        api_key = os.environ.get("GEOSITION_PLUNK_API_KEY", os.environ.get("PLUNK_API_KEY", "")).strip()
+        url = os.environ.get("GEOSITION_PLUNK_API_URL", "https://next-api.useplunk.com/v1/send").strip()
+        sender = os.environ.get("GEOSITION_PASSWORD_RESET_FROM", "").strip() or "no-reply@geosition.local"
+        subject, _text, html = PlatformService._password_reset_message(reset_url)
+        response = requests.post(
+            url,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "to": email,
+                "from": sender,
+                "subject": subject,
+                "body": html,
+                "subscribed": False,
+                "data": {
+                    "reset_url": {"value": reset_url, "persistent": False},
+                },
+            },
+            timeout=15,
+        )
+        if response.status_code >= 400:
+            raise RuntimeError(f"Plunk password reset email failed: {response.status_code} {response.text[:200]}")
+
+    @staticmethod
+    def _send_password_reset_webhook(*, email: str, reset_url: str) -> None:
+        url = os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "").strip()
+        secret = os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "").strip()
+        sender = os.environ.get("GEOSITION_PASSWORD_RESET_FROM", "").strip() or "no-reply@geosition.local"
+        subject, text, html = PlatformService._password_reset_message(reset_url)
         headers = {"Content-Type": "application/json"}
         if secret:
             headers["Authorization"] = f"Bearer {secret}"

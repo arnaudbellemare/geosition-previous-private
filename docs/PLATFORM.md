@@ -20,8 +20,18 @@ GEO_PLATFORM_BACKEND=supabase
 
 Apply `supabase/migrations/002_geo_platform.sql` before opening registration in production.
 
-Password reset email in production needs either a no-SMTP webhook sender or SMTP. For free/open-source setups, point
-GEOSITION at an HTTP webhook that sends email through your own sender or automation:
+Password reset email in production can use Plunk (open-source email), a no-SMTP automation webhook, or SMTP fallback.
+For Plunk, use Plunk Cloud or a self-hosted Plunk instance:
+
+```bash
+GEOSITION_PLUNK_API_KEY=...
+GEOSITION_PASSWORD_RESET_FROM=support@example.com
+# optional for self-hosted Plunk:
+GEOSITION_PLUNK_API_URL=https://plunk.example.com/v1/send
+```
+
+For a generic open-source automation such as n8n, Activepieces, Node-RED, or a small serverless function, point
+GEOSITION at an HTTP webhook:
 
 ```bash
 GEOSITION_PASSWORD_RESET_WEBHOOK_URL=https://your-mail-service.example/reset
@@ -30,7 +40,7 @@ GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET=...
 GEOSITION_PASSWORD_RESET_FROM=support@example.com
 ```
 
-The webhook receives JSON with `to`, `from`, `subject`, `text`, `html`, and `reset_url`.
+The automation webhook receives JSON with `to`, `from`, `subject`, `text`, `html`, and `reset_url`.
 
 SMTP is still supported as a fallback:
 
