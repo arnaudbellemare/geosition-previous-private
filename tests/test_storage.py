@@ -98,6 +98,17 @@ def test_platform_store_vercel_uses_supabase_when_configured(monkeypatch):
     assert isinstance(get_platform_store(), FakeSupabasePlatformStore)
 
 
+def test_platform_store_vercel_requires_durable_backend(monkeypatch):
+    monkeypatch.delenv("GEO_PLATFORM_BACKEND", raising=False)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("NEXT_PUBLIC_SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+
+    with pytest.raises(RuntimeError, match="Vercel platform auth requires durable Supabase storage"):
+        get_platform_store()
+
+
 def test_platform_store_explicit_sqlite_wins_on_vercel(tmp_path, monkeypatch):
     monkeypatch.setenv("GEO_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("GEO_PLATFORM_BACKEND", "sqlite")

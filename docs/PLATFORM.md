@@ -8,7 +8,7 @@ See **[STORAGE.md](STORAGE.md)** — MVP (`data/` + SQLite), production (Supabas
 
 For hosted Vercel deployments, signup/login must use Supabase for durable storage. Serverless SQLite under `/tmp`
 is temporary and can lose newly registered users between function invocations. If `GEO_PLATFORM_BACKEND` is not set,
-the platform automatically uses Supabase on Vercel when both Supabase env vars are present:
+the platform requires Supabase on Vercel and fails fast when the Supabase env vars are missing:
 
 ```bash
 SUPABASE_URL=https://your-project.supabase.co

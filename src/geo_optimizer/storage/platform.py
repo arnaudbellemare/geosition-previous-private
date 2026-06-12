@@ -29,7 +29,13 @@ def get_platform_store(db_path: Path | None = None):
     """Return active platform persistence backend."""
     configured_backend = os.environ.get("GEO_PLATFORM_BACKEND", "").strip().lower()
     backend = configured_backend or "sqlite"
-    if not configured_backend and _truthy_env("VERCEL") and _supabase_configured():
+    if not configured_backend and _truthy_env("VERCEL"):
+        if not _supabase_configured():
+            raise RuntimeError(
+                "Vercel platform auth requires durable Supabase storage. Set SUPABASE_URL "
+                "or NEXT_PUBLIC_SUPABASE_URL plus SUPABASE_SERVICE_ROLE_KEY, or explicitly "
+                "set GEO_PLATFORM_BACKEND=sqlite for non-production testing."
+            )
         backend = "supabase"
     if backend == "supabase":
         from geo_optimizer.saas.supabase_store import SupabasePlatformStore
