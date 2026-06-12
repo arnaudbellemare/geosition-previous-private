@@ -109,6 +109,7 @@ def test_password_reset_sends_email_when_smtp_is_configured(tmp_path, monkeypatc
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
     service.register(email="owner@mailco.test", password="password123", org_name="MailCo")
+    monkeypatch.delenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", raising=False)
     monkeypatch.setenv("GEOSITION_SMTP_HOST", "smtp.example.test")
     monkeypatch.setenv("GEOSITION_SMTP_PORT", "2525")
     monkeypatch.setenv("GEOSITION_SMTP_USERNAME", "smtp-user")
@@ -132,12 +133,44 @@ def test_password_reset_sends_email_when_smtp_is_configured(tmp_path, monkeypatc
     assert "https://app.example/platform/reset-password?token=" in message.get_content()
 
 
+def test_password_reset_sends_webhook_without_smtp(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    service.register(email="owner@webhookmail.test", password="password123", org_name="Webhook Mail")
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "https://mail.example.test/reset")
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "hook-secret")
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_FROM", "support@geosition.test")
+
+    with patch("geo_optimizer.saas.service.requests.post") as post:
+        post.return_value.status_code = 202
+        post.return_value.text = ""
+        reset = service.request_password_reset(email="owner@webhookmail.test", base_url="https://app.example")
+
+    assert reset["ok"] is True
+    assert reset["delivery"] == "webhook"
+    assert "reset_url" not in reset
+    post.assert_called_once()
+    url = post.call_args.args[0]
+    assert url == "https://mail.example.test/reset"
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer hook-secret"
+    body = post.call_args.kwargs["json"]
+    assert body["to"] == "owner@webhookmail.test"
+    assert body["from"] == "support@geosition.test"
+    assert body["subject"] == "Reset your GEOSITION password"
+    assert body["reset_url"].startswith("https://app.example/platform/reset-password?token=")
+    assert body["reset_url"] in body["text"]
+    assert "Choose a new password" in body["html"]
+
+
 def test_password_reset_does_not_expose_development_link_on_vercel(tmp_path, monkeypatch):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
     service.register(email="owner@hostedreset.test", password="password123", org_name="Hosted Reset")
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    monkeypatch.delenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", raising=False)
 
     reset = service.request_password_reset(email="owner@hostedreset.test", base_url="https://app.example")
 

@@ -20,7 +20,19 @@ GEO_PLATFORM_BACKEND=supabase
 
 Apply `supabase/migrations/002_geo_platform.sql` before opening registration in production.
 
-Password reset email in production also requires SMTP:
+Password reset email in production needs either a no-SMTP webhook sender or SMTP. For free/open-source setups, point
+GEOSITION at an HTTP webhook that sends email through your own sender or automation:
+
+```bash
+GEOSITION_PASSWORD_RESET_WEBHOOK_URL=https://your-mail-service.example/reset
+# optional bearer token sent as Authorization: Bearer ...
+GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET=...
+GEOSITION_PASSWORD_RESET_FROM=support@example.com
+```
+
+The webhook receives JSON with `to`, `from`, `subject`, `text`, `html`, and `reset_url`.
+
+SMTP is still supported as a fallback:
 
 ```bash
 GEOSITION_SMTP_HOST=smtp.example.com
@@ -33,8 +45,8 @@ GEOSITION_SMTP_TLS=1
 GEOSITION_SMTP_SSL=0
 ```
 
-Without SMTP, local development still shows a one-time reset URL on the page. Hosted Vercel deployments do not expose
-development reset links.
+Without webhook or SMTP delivery, local development still shows a one-time reset URL on the page. Hosted Vercel
+deployments do not expose development reset links.
 
 
 ## Gestion Velora example

@@ -7,8 +7,11 @@ import os
 import smtplib
 from dataclasses import asdict
 from email.message import EmailMessage
+from html import escape
 from pathlib import Path
 from urllib.parse import urlparse
+
+import requests
 
 from geo_optimizer.core.audit import run_full_audit
 from geo_optimizer.core.audit_serp import audit_serp
@@ -57,9 +60,13 @@ class PlatformService:
         payload = request_password_reset(self.store, email=email)
         token = str(payload.pop("reset_token", "") or "")
         reset_url = f"{base_url.rstrip('/')}/platform/reset-password?token={token}" if token and base_url else ""
+        webhook_enabled = self._webhook_enabled()
         smtp_enabled = self._smtp_enabled()
         development_links_enabled = self._development_reset_links_enabled(base_url)
-        if reset_url and smtp_enabled:
+        if reset_url and webhook_enabled:
+            self._send_password_reset_webhook(email=email.strip().lower(), reset_url=reset_url)
+            payload["delivery"] = "webhook"
+        elif reset_url and smtp_enabled:
             self._send_password_reset_email(email=email.strip().lower(), reset_url=reset_url)
             payload["delivery"] = "email"
         elif reset_url and development_links_enabled:
@@ -69,7 +76,7 @@ class PlatformService:
             payload["delivery"] = "email_unconfigured"
             payload["message"] = "Password reset email is not configured yet. Contact support."
         else:
-            payload["delivery"] = "email" if smtp_enabled else (
+            payload["delivery"] = "webhook" if webhook_enabled else "email" if smtp_enabled else (
                 "development_link" if development_links_enabled else "email_unconfigured"
             )
         return payload
@@ -81,6 +88,10 @@ class PlatformService:
     @staticmethod
     def _smtp_enabled() -> bool:
         return bool(os.environ.get("GEOSITION_SMTP_HOST", "").strip())
+
+    @staticmethod
+    def _webhook_enabled() -> bool:
+        return bool(os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "").strip())
 
     @staticmethod
     def _development_reset_links_enabled(base_url: str) -> bool:
@@ -126,6 +137,42 @@ class PlatformService:
             if username or password:
                 smtp.login(username, password)
             smtp.send_message(message)
+
+    @staticmethod
+    def _send_password_reset_webhook(*, email: str, reset_url: str) -> None:
+        url = os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "").strip()
+        secret = os.environ.get("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "").strip()
+        sender = os.environ.get("GEOSITION_PASSWORD_RESET_FROM", "").strip() or "no-reply@geosition.local"
+        subject = "Reset your GEOSITION password"
+        text = (
+            "Use this one-time link to reset your GEOSITION password:\n\n"
+            f"{reset_url}\n\n"
+            "The link expires in 60 minutes. If you did not request this, you can ignore this email.\n"
+        )
+        escaped_reset_url = escape(reset_url, quote=True)
+        html = (
+            "<p>Use this one-time link to reset your GEOSITION password:</p>"
+            f'<p><a href="{escaped_reset_url}">Choose a new password</a></p>'
+            "<p>The link expires in 60 minutes. If you did not request this, you can ignore this email.</p>"
+        )
+        headers = {"Content-Type": "application/json"}
+        if secret:
+            headers["Authorization"] = f"Bearer {secret}"
+        response = requests.post(
+            url,
+            headers=headers,
+            json={
+                "to": email,
+                "from": sender,
+                "subject": subject,
+                "text": text,
+                "html": html,
+                "reset_url": reset_url,
+            },
+            timeout=15,
+        )
+        if response.status_code >= 400:
+            raise RuntimeError(f"Password reset webhook failed: {response.status_code} {response.text[:200]}")
 
     def logout(self, token: str) -> None:
         self.store.delete_session(token)
