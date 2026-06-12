@@ -20,6 +20,22 @@ GEO_PLATFORM_BACKEND=supabase
 
 Apply `supabase/migrations/002_geo_platform.sql` before opening registration in production.
 
+Password reset email in production also requires SMTP:
+
+```bash
+GEOSITION_SMTP_HOST=smtp.example.com
+GEOSITION_SMTP_PORT=587
+GEOSITION_SMTP_USERNAME=...
+GEOSITION_SMTP_PASSWORD=...
+GEOSITION_SMTP_FROM=support@example.com
+# optional:
+GEOSITION_SMTP_TLS=1
+GEOSITION_SMTP_SSL=0
+```
+
+Without SMTP, local development still shows a one-time reset URL on the page. Hosted Vercel deployments do not expose
+development reset links.
+
 
 ## Gestion Velora example
 

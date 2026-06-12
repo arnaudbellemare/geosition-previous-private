@@ -132,6 +132,21 @@ def test_password_reset_sends_email_when_smtp_is_configured(tmp_path, monkeypatc
     assert "https://app.example/platform/reset-password?token=" in message.get_content()
 
 
+def test_password_reset_does_not_expose_development_link_on_vercel(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    service.register(email="owner@hostedreset.test", password="password123", org_name="Hosted Reset")
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+
+    reset = service.request_password_reset(email="owner@hostedreset.test", base_url="https://app.example")
+
+    assert reset["ok"] is True
+    assert reset["delivery"] == "email_unconfigured"
+    assert "reset_url" not in reset
+    assert reset["message"] == "Password reset email is not configured yet. Contact support."
+
+
 def test_domain_must_match_email_domain(tmp_path):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)

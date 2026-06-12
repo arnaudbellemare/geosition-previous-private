@@ -57,14 +57,21 @@ class PlatformService:
         payload = request_password_reset(self.store, email=email)
         token = str(payload.pop("reset_token", "") or "")
         reset_url = f"{base_url.rstrip('/')}/platform/reset-password?token={token}" if token and base_url else ""
-        if reset_url and self._smtp_enabled():
+        smtp_enabled = self._smtp_enabled()
+        development_links_enabled = self._development_reset_links_enabled(base_url)
+        if reset_url and smtp_enabled:
             self._send_password_reset_email(email=email.strip().lower(), reset_url=reset_url)
             payload["delivery"] = "email"
-        elif reset_url:
+        elif reset_url and development_links_enabled:
             payload["reset_url"] = reset_url
             payload["delivery"] = "development_link"
+        elif reset_url:
+            payload["delivery"] = "email_unconfigured"
+            payload["message"] = "Password reset email is not configured yet. Contact support."
         else:
-            payload["delivery"] = "email" if self._smtp_enabled() else "development_link"
+            payload["delivery"] = "email" if smtp_enabled else (
+                "development_link" if development_links_enabled else "email_unconfigured"
+            )
         return payload
 
     def reset_password(self, *, token: str, password: str) -> dict:
@@ -74,6 +81,17 @@ class PlatformService:
     @staticmethod
     def _smtp_enabled() -> bool:
         return bool(os.environ.get("GEOSITION_SMTP_HOST", "").strip())
+
+    @staticmethod
+    def _development_reset_links_enabled(base_url: str) -> bool:
+        """Only expose reset URLs directly in local/test development."""
+        if os.environ.get("VERCEL", "").strip().lower() in {"1", "true", "yes", "on"}:
+            return False
+        mode = os.environ.get("GEOSITION_PASSWORD_RESET_MODE", "").strip().lower()
+        if mode in {"development_link", "development", "dev", "local"}:
+            return True
+        host = (urlparse(base_url).hostname or "").lower()
+        return host in {"localhost", "127.0.0.1", "::1", "testserver"} or host.endswith(".local")
 
     @staticmethod
     def _send_password_reset_email(*, email: str, reset_url: str) -> None:
