@@ -54,13 +54,15 @@ def verify_dns_txt(domain: str, token: str) -> tuple[bool, str]:
 def verify_https_file(domain: str, token: str) -> tuple[bool, str]:
     """Fetch /.well-known/geo-verify.txt and check token."""
     target = https_verify_url(domain)
-    ok, err, _ips = validate_public_url(target)
+    ok, err = validate_public_url(target)
     if not ok:
         return False, err or "Invalid verification URL"
 
     expected_line = f"{VERIFY_PREFIX}{token}"
     try:
-        response, _final = fetch_url(target, timeout=15)
+        response, fetch_error = fetch_url(target, timeout=15)
+        if response is None:
+            return False, fetch_error or "Could not fetch verification file"
         body = (response.text or "")[:2000]
     except Exception as exc:
         logger.debug("HTTPS verify failed for %s: %s", target, exc)

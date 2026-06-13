@@ -7,13 +7,23 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
+from geo_optimizer.cli.benchmark_formatter import (
+    build_benchmark_decision_plan,
+    format_benchmark_json,
+    format_benchmark_text,
+)
 from geo_optimizer.core.benchmark.citation_share import compute_task_citation_metrics
 from geo_optimizer.core.benchmark.competitor_matrix import build_competitor_substitution_matrix
 from geo_optimizer.core.benchmark.runner import build_negotiation_report, run_domain_benchmark
 from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.benchmark.task_classifier import classify_prompt
 from geo_optimizer.models.results import AuditResult
-from geo_optimizer.models.results.benchmark import CitationSnapshotRecord, CompetitorMentionRecord
+from geo_optimizer.models.results.benchmark import (
+    BenchmarkRunResult,
+    CitationSnapshotRecord,
+    CompetitorMentionRecord,
+    TaskCitationMetrics,
+)
 
 
 def test_task_classifier_vendor_selection():
@@ -230,6 +240,40 @@ def test_benchmark_cli_run_json(tmp_path):
             ],
         )
     assert result.exit_code == 0
+    assert json.loads(result.output)["decision_plan"]["status"] == "not_cited"
+
+
+def test_benchmark_decision_plan_branches():
+    """Benchmark output tells users whether to monitor, fix gatekeepers, or fix retrieval."""
+    top = BenchmarkRunResult(
+        task_metrics=[
+            TaskCitationMetrics(sample_size=1, target_cited_count=1, citation_rate=1.0, avg_citation_position=1.0)
+        ]
+    )
+    cited = BenchmarkRunResult(
+        task_metrics=[
+            TaskCitationMetrics(sample_size=1, target_cited_count=1, citation_rate=1.0, avg_citation_position=3.0)
+        ]
+    )
+    uncited = BenchmarkRunResult(
+        task_metrics=[TaskCitationMetrics(sample_size=1, target_cited_count=0, citation_rate=0.0)]
+    )
+
+    assert build_benchmark_decision_plan(top)["status"] == "top_recommendation"
+    assert build_benchmark_decision_plan(cited)["fix_order"] == [
+        "topic_match",
+        "price_or_product_detail",
+        "freshness",
+        "top_list_position",
+    ]
+    assert build_benchmark_decision_plan(uncited)["fix_order"] == [
+        "crawlability",
+        "indexability",
+        "ranking",
+        "query_page_match",
+    ]
+    assert "Benchmark decision plan" in format_benchmark_text(cited)
+    assert json.loads(format_benchmark_json(uncited))["decision_plan"]["status"] == "not_cited"
 
 
 def test_citation_economics_selection_premium():

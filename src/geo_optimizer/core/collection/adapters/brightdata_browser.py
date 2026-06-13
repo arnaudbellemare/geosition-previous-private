@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from urllib.parse import urlparse
 
 import requests
 
@@ -22,6 +23,23 @@ _TRACKER_PROVIDER_MAP = {
     "copilot": "copilot",
     "grok": "grok",
 }
+
+_LOCAL_TRACKER_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _validate_tracker_url(base_url: str) -> None:
+    """Allow local tracker instances or public tracker URLs, but block private SSRF targets."""
+    parsed = urlparse(base_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Tracker URL must be an http(s) URL")
+    if parsed.hostname.lower() in _LOCAL_TRACKER_HOSTS:
+        return
+
+    from geo_optimizer.utils.validators import validate_public_url
+
+    ok, reason = validate_public_url(f"{base_url.rstrip('/')}/api/scrape")
+    if not ok:
+        raise ValueError(f"Unsafe tracker URL: {reason}")
 
 
 class BrightDataBrowserAdapter:
@@ -56,6 +74,7 @@ class BrightDataBrowserAdapter:
             "requireSources": True,
             "country": request.country or request.prompt.country or None,
         }
+        _validate_tracker_url(self.tracker_base_url)
         url = f"{self.tracker_base_url}/api/scrape"
         response = requests.post(
             url,
@@ -90,6 +109,7 @@ class BrightDataBrowserAdapter:
             "requireSources": True,
             "country": request.country or request.prompt.country or None,
         }
+        _validate_tracker_url(self.tracker_base_url)
         url = f"{self.tracker_base_url}/api/scrape"
         response = requests.post(
             url,

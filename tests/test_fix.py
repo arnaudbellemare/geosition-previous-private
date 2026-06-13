@@ -24,6 +24,8 @@ from geo_optimizer.models.config import SAMEAS_AUTHORITATIVE_DOMAINS
 from geo_optimizer.models.results import (
     AuditResult,
     ContentResult,
+    FixItem,
+    FixPlan,
     LlmsTxtResult,
     MetaResult,
     RobotsResult,
@@ -624,6 +626,43 @@ class TestFixCommand:
         assert output.exists()
         files = list(output.iterdir())
         assert len(files) > 0
+
+    @patch("geo_optimizer.cli.fix_cmd.validate_public_url", return_value=(True, None))
+    @patch("geo_optimizer.core.audit.run_full_audit")
+    @patch("geo_optimizer.core.fixer.run_all_fixes")
+    def test_fix_apply_rejects_unsafe_generated_file_name(self, mock_fixes, mock_audit, _mock_validate, tmp_path):
+        """geo fix --apply refuses generated filenames that escape output-dir."""
+        mock_audit.return_value = _make_result()
+        mock_fixes.return_value = FixPlan(
+            url="https://example.com",
+            fixes=[
+                FixItem(
+                    category="robots",
+                    description="Unsafe generated path",
+                    content="User-agent: *\nAllow: /",
+                    file_name="../outside.txt",
+                    action="create",
+                )
+            ],
+        )
+        runner = CliRunner()
+
+        outside = tmp_path / "outside.txt"
+        result = runner.invoke(
+            cli,
+            [
+                "fix",
+                "--url",
+                "https://example.com",
+                "--apply",
+                "--output-dir",
+                str(tmp_path / "geo-fixes"),
+            ],
+        )
+
+        assert result.exit_code != 0
+        assert "Unsafe fix file path" in result.output
+        assert not outside.exists()
 
     @patch("geo_optimizer.cli.fix_cmd.validate_public_url", return_value=(True, None))
     @patch("geo_optimizer.core.audit.run_full_audit")

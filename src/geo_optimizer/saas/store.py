@@ -23,6 +23,8 @@ from geo_optimizer.saas.models import (
     PlatformUser,
     SessionInfo,
     VerifiedDomain,
+    WeeklyEvidenceMetric,
+    WeeklyEvidenceRun,
 )
 from geo_optimizer.storage.paths import resolve_platform_db_path
 
@@ -168,6 +170,25 @@ class PlatformStore:
                     FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS weekly_evidence_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    org_id INTEGER NOT NULL,
+                    domain TEXT NOT NULL,
+                    period_start TEXT NOT NULL,
+                    period_end TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'completed',
+                    score INTEGER,
+                    band TEXT NOT NULL DEFAULT '',
+                    metrics_json TEXT NOT NULL DEFAULT '[]',
+                    action_plan_json TEXT NOT NULL DEFAULT '{}',
+                    artifact_json_uri TEXT NOT NULL DEFAULT '',
+                    artifact_html_uri TEXT NOT NULL DEFAULT '',
+                    summary TEXT NOT NULL DEFAULT '',
+                    generated_at TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
+                );
+
                 CREATE TABLE IF NOT EXISTS agent_usage_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     org_id INTEGER NOT NULL,
@@ -194,6 +215,8 @@ class PlatformStore:
                 CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens (user_id);
                 CREATE INDEX IF NOT EXISTS idx_domains_org ON verified_domains (org_id);
                 CREATE INDEX IF NOT EXISTS idx_platform_runs_org ON platform_runs (org_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_weekly_evidence_org_domain
+                    ON weekly_evidence_runs (org_id, domain, generated_at);
                 CREATE INDEX IF NOT EXISTS idx_agent_usage_org_domain
                     ON agent_usage_events (org_id, domain, created_at);
                 """
@@ -685,6 +708,143 @@ class PlatformStore:
             ).fetchall()
         return [self._row_run(row) for row in rows]
 
+    def create_weekly_evidence_run(
+        self,
+        org_id: int,
+        *,
+        domain: str,
+        period_start: str,
+        period_end: str,
+        status: str = "completed",
+        score: int | None = None,
+        band: str = "",
+        metrics: list[WeeklyEvidenceMetric] | None = None,
+        artifact_json_uri: str = "",
+        artifact_html_uri: str = "",
+        summary: str = "",
+        action_plan: dict[str, object] | None = None,
+        generated_at: str = "",
+    ) -> WeeklyEvidenceRun:
+        """Persist one weekly evidence report snapshot."""
+        created_at = _now_iso()
+        generated = generated_at or created_at
+        normalized = _normalize_domain(domain)
+        metrics_payload = json.dumps([self._metric_to_dict(metric) for metric in (metrics or [])], default=str)
+        action_payload = json.dumps(action_plan or {}, default=str)
+        with self._connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO weekly_evidence_runs (
+                    org_id, domain, period_start, period_end, status, score, band,
+                    metrics_json, action_plan_json, artifact_json_uri, artifact_html_uri,
+                    summary, generated_at, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    org_id,
+                    normalized,
+                    period_start,
+                    period_end,
+                    status,
+                    score,
+                    band,
+                    metrics_payload,
+                    action_payload,
+                    artifact_json_uri,
+                    artifact_html_uri,
+                    summary[:2000],
+                    generated,
+                    created_at,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM weekly_evidence_runs WHERE id = ? AND org_id = ?",
+                (int(cursor.lastrowid or 0), org_id),
+            ).fetchone()
+        return self._row_weekly_evidence_run(row)
+
+    def complete_weekly_evidence_run(
+        self,
+        report_id: int,
+        org_id: int,
+        *,
+        status: str = "completed",
+        score: int | None = None,
+        band: str = "",
+        metrics: list[WeeklyEvidenceMetric] | None = None,
+        artifact_json_uri: str = "",
+        artifact_html_uri: str = "",
+        summary: str = "",
+        action_plan: dict[str, object] | None = None,
+    ) -> WeeklyEvidenceRun | None:
+        """Update a weekly report with final metrics and artifact URIs."""
+        metrics_payload = json.dumps([self._metric_to_dict(metric) for metric in (metrics or [])], default=str)
+        action_payload = json.dumps(action_plan or {}, default=str)
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE weekly_evidence_runs
+                SET status = ?,
+                    score = ?,
+                    band = ?,
+                    metrics_json = ?,
+                    action_plan_json = ?,
+                    artifact_json_uri = ?,
+                    artifact_html_uri = ?,
+                    summary = ?
+                WHERE id = ? AND org_id = ?
+                """,
+                (
+                    status,
+                    score,
+                    band,
+                    metrics_payload,
+                    action_payload,
+                    artifact_json_uri,
+                    artifact_html_uri,
+                    summary[:2000],
+                    report_id,
+                    org_id,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM weekly_evidence_runs WHERE id = ? AND org_id = ?",
+                (report_id, org_id),
+            ).fetchone()
+        return self._row_weekly_evidence_run(row) if row else None
+
+    def list_weekly_evidence_runs(
+        self,
+        org_id: int,
+        *,
+        domain: str = "",
+        limit: int = 12,
+    ) -> list[WeeklyEvidenceRun]:
+        """List recent weekly evidence reports."""
+        params: list[object] = [org_id]
+        domain_filter = ""
+        if domain:
+            domain_filter = "AND domain = ?"
+            params.append(_normalize_domain(domain))
+        params.append(limit)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT * FROM weekly_evidence_runs
+                WHERE org_id = ?
+                {domain_filter}
+                ORDER BY generated_at DESC, id DESC
+                LIMIT ?
+                """,
+                tuple(params),
+            ).fetchall()
+        return [self._row_weekly_evidence_run(row) for row in rows]
+
+    def get_latest_weekly_evidence_run(self, org_id: int, *, domain: str = "") -> WeeklyEvidenceRun | None:
+        """Return the latest weekly evidence report for an org/domain."""
+        rows = self.list_weekly_evidence_runs(org_id, domain=domain, limit=1)
+        return rows[0] if rows else None
+
     def record_agent_usage_event(
         self,
         org_id: int,
@@ -882,6 +1042,46 @@ class PlatformStore:
             completed_at=row["completed_at"],
         )
 
+    def _row_weekly_evidence_run(self, row: sqlite3.Row) -> WeeklyEvidenceRun:
+        try:
+            metrics_raw = json.loads(row["metrics_json"] or "[]")
+        except ValueError:
+            metrics_raw = []
+        try:
+            action_plan = json.loads(row["action_plan_json"] or "{}")
+        except ValueError:
+            action_plan = {}
+        metrics = [
+            WeeklyEvidenceMetric(
+                key=str(item.get("key", "")),
+                label=str(item.get("label", "")),
+                value=str(item.get("value", "")),
+                previous_value=str(item.get("previous_value", "")),
+                delta=str(item.get("delta", "")),
+                unit=str(item.get("unit", "")),
+                status=str(item.get("status", "unknown")),
+                evidence_ref=str(item.get("evidence_ref", "")),
+            )
+            for item in metrics_raw
+            if isinstance(item, dict)
+        ]
+        return WeeklyEvidenceRun(
+            report_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            domain=row["domain"],
+            period_start=row["period_start"],
+            period_end=row["period_end"],
+            status=row["status"],
+            generated_at=row["generated_at"],
+            score=int(row["score"]) if row["score"] is not None else None,
+            band=row["band"],
+            metrics=metrics,
+            artifact_json_uri=row["artifact_json_uri"],
+            artifact_html_uri=row["artifact_html_uri"],
+            summary=row["summary"],
+            action_plan=action_plan if isinstance(action_plan, dict) else {},
+        )
+
     def _row_agent_usage_event(self, row: sqlite3.Row) -> AgentUsageEvent:
         evidence: dict[str, object] = {}
         try:
@@ -910,6 +1110,19 @@ class PlatformStore:
             evidence=evidence,
             created_at=row["created_at"],
         )
+
+    @staticmethod
+    def _metric_to_dict(metric: WeeklyEvidenceMetric) -> dict[str, object]:
+        return {
+            "key": metric.key,
+            "label": metric.label,
+            "value": metric.value,
+            "previous_value": metric.previous_value,
+            "delta": metric.delta,
+            "unit": metric.unit,
+            "status": metric.status,
+            "evidence_ref": metric.evidence_ref,
+        }
 
     @staticmethod
     def _count_by(events: list[AgentUsageEvent], attr: str, *, limit: int = 8) -> dict[str, int]:

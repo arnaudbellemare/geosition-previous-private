@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -38,6 +39,10 @@ DEMO_DOMAIN = "gestionvelora.com"
 
 def _geosition_home() -> Path:
     return Path(os.environ.get("GEOSITION_HOME", "~/.geosition")).expanduser()
+
+
+def _geosition_config_path() -> Path:
+    return _geosition_home() / "config.json"
 
 
 def _runs_dir(output_dir: Optional[str] = None) -> Path:
@@ -373,6 +378,55 @@ def geosition() -> None:
     """GEOSITION local AI citation command center."""
 
 
+@geosition.command(name="init")
+@click.option("--host", default=DEFAULT_HOST, show_default=True, help="Default platform host.")
+@click.option("--port", default=DEFAULT_PORT, show_default=True, help="Default platform port.")
+@click.option("--force", is_flag=True, help="Overwrite the existing local config.")
+def init_command(host: str, port: int, force: bool) -> None:
+    """Initialize local GEOSITION directories and platform config."""
+    home = _geosition_home()
+    config_path = _geosition_config_path()
+    if config_path.exists() and not force:
+        click.echo(f"GEOSITION is already initialized: {config_path}")
+        click.echo("Next: geosition start")
+        return
+
+    for directory in (home, home / "runs", home / "workspace", home / "logs", home / "telemetry"):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    config = {
+        "version": 1,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "platform": {
+            "host": host,
+            "port": port,
+            "url": _platform_url(host, port),
+        },
+        "storage": {
+            "home": str(home),
+            "runs": str(home / "runs"),
+            "workspace": str(home / "workspace"),
+            "telemetry": str(home / "telemetry"),
+        },
+        "worker": {
+            "answers_file_env": "GEOSITION_WORKER_ANSWERS_FILE",
+            "benchmark_db_env": "GEO_BENCHMARK_DB",
+            "note": "DNS verification unlocks trust; benchmark answers or telemetry integrations provide evidence.",
+        },
+        "next_commands": [
+            "geosition start",
+            "geosition worker start --once --answers-file answers.json",
+        ],
+    }
+    _write_json(config_path, config)
+    click.echo(f"Initialized GEOSITION: {config_path}")
+    click.echo(f"Platform: {_platform_url(host, port)}")
+    click.echo("Next:")
+    click.echo("  geosition start")
+    click.echo("  # after domain verification and answers collection:")
+    click.echo("  geosition worker start --answers-file answers.json")
+
+
 @geosition.command()
 @click.option("--host", default=DEFAULT_HOST, show_default=True, help="Host to listen on.")
 @click.option("--port", default=DEFAULT_PORT, show_default=True, help="Port to listen on.")
@@ -555,7 +609,7 @@ def wizard(ctx: click.Context, output_dir: Optional[str], demo: bool) -> None:
         "benchmark_artifact": benchmark_json,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "next_commands": [
-            f"geosition start",
+            "geosition start",
             f"geosition run {slug}",
             f"geosition autopilot {slug}",
             f"geosition citation-report {slug}",
@@ -608,6 +662,67 @@ def run_command(target: str, output_dir: Optional[str], open_dashboard: bool, ho
 
     if open_dashboard and _server_reachable(host, port):
         webbrowser.open(_platform_url(host, port))
+
+
+@geosition.command(name="weekly-report")
+@click.argument("target", metavar="DOMAIN_OR_URL")
+@click.option("--answers-file", type=click.Path(path_type=Path), help="Canonical benchmark answers JSON.")
+@click.option("--competitor", "competitors", multiple=True, help="Competitor domain to compare in benchmark evidence.")
+@click.option("--log-file", type=click.Path(path_type=Path), help="Apache/Nginx/JSON server log for AI crawler evidence.")
+@click.option(
+    "--lighthouse-provider",
+    type=click.Choice(["pagespeed", "cli", "none"]),
+    default="pagespeed",
+    show_default=True,
+    help="Lighthouse provider for weekly SEO/performance evidence.",
+)
+@click.option("--no-lighthouse", is_flag=True, help="Skip Lighthouse collection.")
+@click.option("--benchmark-db", type=click.Path(path_type=Path), help="Benchmark SQLite database path.")
+@click.option("--output-dir", default=None, help="Directory for JSON/HTML report artifacts.")
+@click.option("--format", "output_format", type=click.Choice(["json", "html", "both"]), default="both", show_default=True)
+def weekly_report(
+    target: str,
+    answers_file: Optional[Path],
+    competitors: tuple[str, ...],
+    log_file: Optional[Path],
+    lighthouse_provider: str,
+    no_lighthouse: bool,
+    benchmark_db: Optional[Path],
+    output_dir: Optional[str],
+    output_format: str,
+) -> None:
+    """Run a weekly company evidence report for AI, SEO, CRO, and crawler access."""
+    from geo_optimizer.cli.benchmark_cmd import _load_answers_file
+    from geo_optimizer.core.benchmark.store import BenchmarkStore
+    from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, render_weekly_evidence_html
+
+    url = _require_safe_url(target)
+    answers_payload: dict[str, Any] | list[Any] | None = None
+    if answers_file:
+        answers_payload = _load_answers_file(answers_file)
+
+    provider = "none" if no_lighthouse else lighthouse_provider
+    store = BenchmarkStore(benchmark_db) if benchmark_db else None
+    click.echo(f"Running weekly evidence report for {url}")
+    report = build_weekly_evidence_report(
+        url,
+        answers_payload=answers_payload,
+        competitors=list(competitors),
+        log_file=log_file,
+        lighthouse_provider=provider,
+        benchmark_store=store,
+    )
+
+    out = _runs_dir(output_dir) / f"{_slug_from_target(url)}-weekly-evidence-{_utc_stamp()}.json"
+    html_out = out.with_suffix(".html")
+    if output_format in {"json", "both"}:
+        _write_json(out, report)
+        click.echo(f"Saved weekly JSON: {out}")
+    if output_format in {"html", "both"}:
+        _write_text(html_out, render_weekly_evidence_html(report))
+        click.echo(f"Saved weekly HTML: {html_out}")
+    click.echo(f"Weekly score: {report['score']}/100 ({report['band']})")
+    click.echo(str(report["summary"]))
 
 
 @geosition.command(name="citation-report")
@@ -769,6 +884,89 @@ def update(source: Optional[str]) -> None:
     package_source = source or os.environ.get("GEOSITION_INSTALL_SOURCE") or DEFAULT_PACKAGE_SOURCE
     click.echo(f"Updating GEOSITION from {package_source}")
     subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", package_source])
+
+
+@geosition.group()
+def worker() -> None:
+    """Run scheduled benchmark and telemetry jobs."""
+
+
+@worker.command(name="start")
+@click.option("--once", is_flag=True, help="Run due jobs once and exit.")
+@click.option("--interval", default=300, show_default=True, type=int, help="Seconds between worker polls.")
+@click.option("--answers-file", type=click.Path(path_type=Path), default=None, help="Canonical or legacy answers JSON for due benchmarks.")
+@click.option("--benchmark-db", type=click.Path(path_type=Path), default=None, help="Benchmark database path.")
+@click.option("--no-audit", is_flag=True, help="Skip site audit during scheduled benchmark runs.")
+@click.option(
+    "--allow-shared-answers",
+    is_flag=True,
+    help="Allow one answers file to be reused for multiple due domains. Intended for demos only.",
+)
+def worker_start(
+    once: bool,
+    interval: int,
+    answers_file: Optional[Path],
+    benchmark_db: Optional[Path],
+    no_audit: bool,
+    allow_shared_answers: bool,
+) -> None:
+    """Run due scheduled benchmarks in the foreground."""
+    from geo_optimizer.cli.benchmark_cmd import _load_answers_file
+    from geo_optimizer.cli.benchmark_formatter import build_benchmark_decision_plan
+    from geo_optimizer.core.benchmark.runner import run_domain_benchmark
+    from geo_optimizer.core.benchmark.schedule import due_schedules, mark_schedule_run
+    from geo_optimizer.core.benchmark.store import BenchmarkStore
+    from geo_optimizer.core.monitor import normalize_monitor_domain
+
+    env_answers = os.environ.get("GEOSITION_WORKER_ANSWERS_FILE", "").strip()
+    answers_path = answers_file or (Path(env_answers).expanduser() if env_answers else None)
+    store = BenchmarkStore(benchmark_db) if benchmark_db else BenchmarkStore()
+
+    click.echo("GEOSITION worker started.")
+    click.echo("DNS verification permits the workspace; answers/log integrations provide telemetry evidence.")
+
+    while True:
+        rows = due_schedules(store=store)
+        if not rows:
+            click.echo("No due benchmark schedules.")
+        elif answers_path is None:
+            click.echo(
+                "Due benchmark schedules found, but no answers file is configured. "
+                "Use --answers-file or GEOSITION_WORKER_ANSWERS_FILE."
+            )
+            for row in rows:
+                click.echo(f"  - {row.domain} ({row.frequency})")
+        elif len(rows) > 1 and not allow_shared_answers:
+            click.echo(
+                "Multiple due benchmark schedules found. Refusing to reuse one answers file across domains because "
+                "that can mix telemetry evidence. Run domain-specific collection jobs or pass --allow-shared-answers "
+                "for a demo-only run."
+            )
+            for row in rows:
+                click.echo(f"  - {row.domain} ({row.frequency})")
+        else:
+            answers = _load_answers_file(answers_path)
+            for row in rows:
+                click.echo(f"Running scheduled benchmark: {row.domain} ({row.frequency})")
+                result = run_domain_benchmark(
+                    row.domain,
+                    competitors=row.competitor_domains,
+                    answers=answers,
+                    schedule=row.frequency,
+                    audit_url=None if no_audit else normalize_monitor_domain(row.domain),
+                    store=store,
+                    use_cache=True,
+                )
+                mark_schedule_run(row.domain, store=store, frequency=row.frequency)
+                plan = build_benchmark_decision_plan(result)
+                click.echo(
+                    f"  score={result.benchmark_score}/100 ({result.band}) "
+                    f"status={plan['status']} next={plan['priority']}"
+                )
+
+        if once:
+            return
+        time.sleep(max(5, interval))
 
 
 if __name__ == "__main__":

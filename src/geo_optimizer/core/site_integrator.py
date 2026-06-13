@@ -39,6 +39,20 @@ def _public_root_for_stack(repo_path: Path, stack: str) -> Path:
     return repo_path
 
 
+def resolve_fix_target(base_dir: Path, file_name: str) -> Path:
+    """Resolve a generated fix path and ensure it stays under the target directory."""
+    relative = Path(file_name)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"Unsafe fix file path: {file_name}")
+    target = (base_dir / relative).resolve()
+    base = base_dir.resolve()
+    try:
+        target.relative_to(base)
+    except ValueError as exc:
+        raise ValueError(f"Unsafe fix file path: {file_name}") from exc
+    return target
+
+
 def apply_fix_plan_to_repo(repo_path: Path, fixes: list[FixItem]) -> ApplyOutcome:
     """Apply file-based fixes with stack-aware routing and manual guidance."""
     outcome = ApplyOutcome()
@@ -53,7 +67,11 @@ def apply_fix_plan_to_repo(repo_path: Path, fixes: list[FixItem]) -> ApplyOutcom
             outcome.skipped.append(item.file_name)
             continue
 
-        target = public_root / item.file_name
+        try:
+            target = resolve_fix_target(public_root, item.file_name)
+        except ValueError as exc:
+            outcome.skipped.append(str(exc))
+            continue
         target.parent.mkdir(parents=True, exist_ok=True)
 
         if item.action == "append" and target.exists():

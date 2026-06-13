@@ -13,6 +13,7 @@ from geo_optimizer.storage.paths import (
     resolve_benchmark_db_path,
     resolve_data_dir,
     resolve_platform_db_path,
+    s3_object_key,
 )
 from geo_optimizer.storage.platform import get_platform_store
 
@@ -60,6 +61,22 @@ def test_local_artifact_store_uri(tmp_path):
     assert loaded["ok"] is True
 
 
+def test_local_artifact_store_rejects_path_traversal(tmp_path):
+    store = LocalArtifactStore(tmp_path / "collection")
+    outside = tmp_path / "outside.txt"
+
+    with pytest.raises(ValueError, match="relative path"):
+        store.save_text("../outside.txt", "nope")
+
+    with pytest.raises(ValueError, match="relative path"):
+        store.read_text("../outside.txt")
+
+    with pytest.raises(ValueError, match="escapes"):
+        store.read_text(f"file://{outside}")
+
+    assert not outside.exists()
+
+
 def test_get_artifact_store_defaults_local():
     store = get_artifact_store()
     assert store.scheme == "file"
@@ -70,6 +87,18 @@ def test_get_artifact_store_s3_requires_config(monkeypatch):
     monkeypatch.delenv("GEO_S3_BUCKET", raising=False)
     with pytest.raises(RuntimeError, match="GEO_S3"):
         get_artifact_store()
+
+
+def test_s3_object_key_sanitizes_segments():
+    key = s3_object_key(
+        org_slug="../Acme/Team",
+        category="../raw",
+        run_id="../run/one",
+        filename="../secret.json",
+    )
+
+    assert key == "orgs/acme-team/raw/run-one/secret.json"
+    assert ".." not in key
 
 
 def test_platform_store_sqlite_default(tmp_path, monkeypatch):

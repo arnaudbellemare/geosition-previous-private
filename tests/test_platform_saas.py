@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +12,8 @@ from geo_optimizer.saas.auth import hash_password, verify_password
 from geo_optimizer.saas.domain_verify import verify_https_file
 from geo_optimizer.saas.service import PlatformService
 from geo_optimizer.saas.store import PlatformStore
+
+_PLATFORM_TEMPLATE_DIR = Path("src/geo_optimizer/web/templates/platform")
 
 
 def test_password_hash_roundtrip():
@@ -93,6 +96,43 @@ def test_password_reset_updates_password_and_invalidates_sessions(tmp_path, monk
 
     with pytest.raises(ValueError, match="Invalid or expired reset link"):
         service.reset_password(token=reset_token, password="another-password123")
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        ("/api/v1/auth/register", {"email": "owner@example.com", "password": "password123", "org_name": "Example"}),
+        ("/api/v1/auth/login", {"email": "owner@example.com", "password": "password123"}),
+        ("/api/v1/auth/forgot-password", {"email": "owner@example.com"}),
+        ("/api/v1/auth/reset-password", {"token": "reset-token", "password": "password123"}),
+    ],
+)
+def test_auth_routes_return_json_when_platform_storage_is_unavailable(path, payload, monkeypatch):
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    def fail_service():
+        raise RuntimeError(
+            "Vercel platform auth requires durable Supabase storage. Set SUPABASE_URL or "
+            "NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+        )
+
+    monkeypatch.setattr(platform_routes, "_get_service", fail_service)
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    response = client.post(path, json=payload)
+
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/json")
+    assert "SUPABASE_SERVICE_ROLE_KEY" in response.json()["detail"]
+
+
+def test_platform_auth_templates_parse_non_json_api_errors():
+    for template_name in ["login.html", "register.html", "forgot-password.html", "reset-password.html", "dashboard.html"]:
+        html = (_PLATFORM_TEMPLATE_DIR / template_name).read_text(encoding="utf-8")
+        assert "async function readApiResponse" in html
+        assert "await res.json()" not in html
 
 
 def test_password_reset_unknown_email_is_generic(tmp_path):
@@ -1200,3 +1240,114 @@ def test_platform_dashboard_keeps_pending_domain_verification_instructions(tmp_p
     assert verify_value in response.text
     assert 'data-method="dns"' in response.text
     assert 'data-method="https"' in response.text
+
+
+def test_weekly_evidence_store_create_and_list(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    org_id = registered["organization"]["org_id"]
+
+    report = store.create_weekly_evidence_run(
+        org_id,
+        domain="example.com",
+        period_start="2026-06-05T00:00:00+00:00",
+        period_end="2026-06-12T00:00:00+00:00",
+        score=82,
+        band="good",
+        summary="Weekly evidence is improving.",
+    )
+
+    assert report.report_id > 0
+    assert report.domain == "example.com"
+    reports = store.list_weekly_evidence_runs(org_id, domain="example.com")
+    assert [item.report_id for item in reports] == [report.report_id]
+    assert store.get_latest_weekly_evidence_run(org_id, domain="example.com").score == 82
+
+
+def test_weekly_evidence_service_requires_verified_domain_and_persists(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    token = registered["session"]["token"]
+
+    domain = service.add_website_domain(token, "example.com")["domain"]
+    with pytest.raises(ValueError):
+        service.list_weekly_reports(token, domain="example.com")
+
+    store.mark_domain_verified(domain["domain_id"], method="test")
+
+    def fake_report(domain_name, **kwargs):
+        assert domain_name == "example.com"
+        assert kwargs["lighthouse_provider"] == "none"
+        return {
+            "schema_version": "weekly_evidence.v1",
+            "domain": "example.com",
+            "url": "https://example.com",
+            "period_start": "2026-06-05T00:00:00+00:00",
+            "period_end": "2026-06-12T00:00:00+00:00",
+            "generated_at": "2026-06-12T00:00:00+00:00",
+            "score": 82,
+            "band": "good",
+            "summary": "example.com is improving.",
+            "metrics": [
+                {
+                    "key": "geo_audit_score",
+                    "label": "GEO audit score",
+                    "value": "82/100",
+                    "status": "good",
+                    "evidence_ref": "audit",
+                }
+            ],
+            "sources": {"audit": {"checked": True}},
+            "action_plan": {"actions": ["Keep improving."]},
+        }
+
+    monkeypatch.setattr("geo_optimizer.saas.service.build_weekly_evidence_report", fake_report)
+    report = service.run_weekly_evidence_report(token, domain="example.com", lighthouse_provider="none")
+
+    assert report["score"] == 82
+    latest = service.latest_weekly_report(token, domain="example.com")
+    assert latest["score"] == 82
+    assert service.dashboard(token).recent_weekly_reports[0].score == 82
+
+
+def test_weekly_evidence_api_run_persists_report(tmp_path, monkeypatch):
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    platform_routes._service = service
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    token = registered["session"]["token"]
+    domain = service.add_website_domain(token, "example.com")["domain"]
+    store.mark_domain_verified(domain["domain_id"], method="test")
+
+    def fake_report(_domain_name, **_kwargs):
+        return {
+            "schema_version": "weekly_evidence.v1",
+            "domain": "example.com",
+            "url": "https://example.com",
+            "period_start": "2026-06-05T00:00:00+00:00",
+            "period_end": "2026-06-12T00:00:00+00:00",
+            "generated_at": "2026-06-12T00:00:00+00:00",
+            "score": 91,
+            "band": "excellent",
+            "summary": "example.com is ready for weekly tracking.",
+            "metrics": [],
+            "sources": {"audit": {"checked": True}},
+            "action_plan": {"actions": ["Keep monitoring."]},
+        }
+
+    monkeypatch.setattr("geo_optimizer.saas.service.build_weekly_evidence_report", fake_report)
+    client = TestClient(web_app.app)
+    response = client.post(
+        "/api/v1/reports/weekly/run",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"domain": "example.com", "lighthouse_provider": "none"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["score"] == 91
+    assert service.latest_weekly_report(token, domain="example.com")["score"] == 91

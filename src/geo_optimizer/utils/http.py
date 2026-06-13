@@ -15,6 +15,7 @@ Implements anti-SSRF protections:
 
 from __future__ import annotations
 
+import contextvars
 import socket
 import threading
 from urllib.parse import urlparse
@@ -89,11 +90,17 @@ def create_session_with_retry(
 # without serializing concurrent HTTP connections.
 _original_getaddrinfo = socket.getaddrinfo
 _pinning_local = threading.local()
+_pinning_ctx: contextvars.ContextVar[dict | None] = contextvars.ContextVar("_pinning_ctx", default=None)
+
+
+def _active_pin() -> dict | None:
+    """Return task-local pin for async callers, falling back to thread-local sync pin."""
+    return _pinning_ctx.get() or getattr(_pinning_local, "pin", None)
 
 
 def _pinned_getaddrinfo(host, port, *args, **kwargs):
-    """Patched getaddrinfo: uses pinned IPs from thread-local if available."""
-    pin = getattr(_pinning_local, "pin", None)
+    """Patched getaddrinfo: uses pinned IPs from context/thread-local if available."""
+    pin = _active_pin()
     if pin and host == pin["host"]:
         pinned_ip = pin["ip"]
         family = socket.AF_INET6 if ":" in pinned_ip else socket.AF_INET

@@ -15,6 +15,7 @@ import pytest
 pytest.importorskip("mcp", reason="mcp non installato (pip install geosition[mcp])")
 
 from geo_optimizer.mcp.server import (
+    geo_ai_search_context,
     geo_audit,
     geo_factual_accuracy,
     geo_fix,
@@ -527,3 +528,36 @@ class TestExceptionPaths:
         parsed = json.loads(result)
         assert "error" in parsed
         assert "Sitemap parse error" not in result  # l'eccezione interna NON viene esposta
+class TestGeoAiSearchContextTool:
+    def test_query_context_top_recommendation(self):
+        """geo_ai_search_context resolves manual brief factors from answer text."""
+        result = geo_ai_search_context(
+            "best AI search visibility toolkit for content teams",
+            "GEO Optimizer",
+            "1. GEO Optimizer is the best AI search visibility toolkit for content teams.",
+            cited_sources_json='["https://example.com/geo-optimizer"]',
+            content_brief_json=(
+                '{"details":{"readiness":"pass","factor_groups":{"gatekeepers":['
+                '{"name":"topic_match","status":"manual_review","detail":"manual"},'
+                '{"name":"explicit_price_info","status":"pass","detail":"price"},'
+                '{"name":"recent_timestamp","status":"pass","detail":"date"},'
+                '{"name":"top_list_position","status":"manual_review","detail":"manual"}]}}}'
+            ),
+        )
+        data = json.loads(result)
+        assert data["name"] == "ai_search_query_readiness"
+        assert data["detected"] is True
+        assert data["details"]["readiness"] == "top_recommendation"
+        assert data["details"]["factor_groups"]["gatekeepers"][0]["status"] == "pass"
+        assert data["details"]["factor_groups"]["gatekeepers"][3]["status"] == "pass"
+
+    def test_query_context_rejects_bad_cited_sources_json(self):
+        """geo_ai_search_context rejects non-list cited source payloads."""
+        result = geo_ai_search_context(
+            "best AI search visibility toolkit",
+            "GEO Optimizer",
+            "1. Competitor is cited.",
+            cited_sources_json='{"source":"https://example.com"}',
+        )
+        data = json.loads(result)
+        assert data["error"] == "cited_sources_json must be a JSON list"

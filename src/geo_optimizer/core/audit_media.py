@@ -14,7 +14,6 @@ Score: starts at 100, deductions per issue type.
 
 from __future__ import annotations
 
-import re
 from urllib.parse import urljoin, urlparse
 
 from geo_optimizer.models.results import MediaAsset, MediaResult
@@ -47,8 +46,22 @@ def _fetch_size(url: str) -> int:
     try:
         import requests
 
-        r = requests.head(url, timeout=6, allow_redirects=True,
-                          headers={"User-Agent": "geo-optimizer/4.13"})
+        from geo_optimizer.utils.http import create_session_with_retry
+        from geo_optimizer.utils.validators import resolve_and_validate_url
+
+        ok, _reason, pinned_ips = resolve_and_validate_url(url)
+        if not ok:
+            return -1
+        session = create_session_with_retry(total_retries=1, pinned_ips=pinned_ips)
+        try:
+            r = session.head(
+                url,
+                timeout=6,
+                allow_redirects=False,
+                headers={"User-Agent": "geo-optimizer/4.13"},
+            )
+        finally:
+            session.close()
         cl = r.headers.get("Content-Length", "")
         return int(cl) if cl.isdigit() else -1
     except requests.exceptions.RequestException:
@@ -243,14 +256,22 @@ def audit_media(soup, base_url: str) -> MediaResult:
 
     # ── Score ─────────────────────────────────────────────────────────────────
     score = 100
-    if result.large_videos:                  score -= min(30, result.large_videos * 15)
-    if result.missing_poster:                score -= min(20, result.missing_poster * 10)
-    if result.autoplay_unmuted:              score -= min(20, result.autoplay_unmuted * 10)
-    if result.missing_lazy:                  score -= min(15, result.missing_lazy * 5)
-    if result.large_audios:                  score -= min(10, result.large_audios * 5)
-    if result.non_mp4_videos:                score -= min(15, result.non_mp4_videos * 5)
-    if result.no_webm_fallback:              score -= min(10, result.no_webm_fallback * 5)
-    if result.missing_responsive_sources:    score -= min(10, result.missing_responsive_sources * 5)
+    if result.large_videos:
+        score -= min(30, result.large_videos * 15)
+    if result.missing_poster:
+        score -= min(20, result.missing_poster * 10)
+    if result.autoplay_unmuted:
+        score -= min(20, result.autoplay_unmuted * 10)
+    if result.missing_lazy:
+        score -= min(15, result.missing_lazy * 5)
+    if result.large_audios:
+        score -= min(10, result.large_audios * 5)
+    if result.non_mp4_videos:
+        score -= min(15, result.non_mp4_videos * 5)
+    if result.no_webm_fallback:
+        score -= min(10, result.no_webm_fallback * 5)
+    if result.missing_responsive_sources:
+        score -= min(10, result.missing_responsive_sources * 5)
     result.media_score = max(0, score)
 
     return result

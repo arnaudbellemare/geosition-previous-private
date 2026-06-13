@@ -319,19 +319,19 @@ class TestOverOptimization:
 
 class TestPesiCitability:
     def test_max_score_totale_100(self):
-        """The 18 base methods sum to 100, the 7 batch2 bonuses add 31, the 5 batch3+4 bonuses add 18 = 149."""
+        """The methods keep their expected max-score total after bonus batches."""
         html = "<html><body><p>Test content.</p></body></html>"
         result = audit_citability(_soup(html), "https://example.com")
         total_max = sum(m.max_score for m in result.methods)
-        assert total_max == 208, (
-            f"Max totale citability: {total_max}, atteso 208 (189 precedenti + 19 RAG batch)"
+        assert total_max == 218, (
+            f"Max totale citability: {total_max}, atteso 218 (208 precedenti + 10 content brief)"
         )
 
-    def test_metodi_sono_25(self):
-        """There should be 30 methods (18 base + 7 Batch 2 + 5 Batch 3+4)."""
+    def test_metodi_sono_48(self):
+        """There should be 48 citability methods including AI search content brief readiness."""
         html = "<html><body><p>Test.</p></body></html>"
         result = audit_citability(_soup(html), "https://example.com")
-        assert len(result.methods) == 47
+        assert len(result.methods) == 48
 
     def test_nomi_nuovi_metodi_presenti(self):
         """I nuovi metodi answer_first e passage_density devono essere presenti."""

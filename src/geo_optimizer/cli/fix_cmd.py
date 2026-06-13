@@ -147,11 +147,17 @@ def fix(url, output_dir, dry_run, do_apply, only, config_file, vertical, market_
         click.echo(f"\n💡 Run: geo fix --url {url} --apply")
     else:
         # Write files
+        from geo_optimizer.core.site_integrator import resolve_fix_target
+
         output_path = Path(output_dir)
         output_path.mkdir(parents=True, exist_ok=True)
 
         for fix_item in plan.fixes:
-            file_path = output_path / fix_item.file_name
+            try:
+                file_path = resolve_fix_target(output_path, fix_item.file_name)
+            except ValueError as exc:
+                click.echo(f"❌ {exc}", err=True)
+                sys.exit(1)
             # Create subdirectory if needed (e.g. ai/summary.json)
             file_path.parent.mkdir(parents=True, exist_ok=True)
             file_path.write_text(fix_item.content, encoding="utf-8")

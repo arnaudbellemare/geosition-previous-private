@@ -16,7 +16,7 @@ import pytest
 # Skip se httpx non disponibile
 pytest.importorskip("httpx", reason="httpx non installato (pip install httpx)")
 
-from geo_optimizer.utils.http import MAX_RESPONSE_SIZE
+from geo_optimizer.utils.http import MAX_RESPONSE_SIZE, _pinned_getaddrinfo, _pinning_ctx
 from geo_optimizer.utils.http_async import _MAX_REDIRECTS, fetch_url_async, fetch_urls_async
 
 
@@ -114,6 +114,50 @@ def test_fetch_url_async_happy_path_proprio_client_creato():
     # Assert
     assert err is None
     assert resp is mock_resp
+
+
+def test_patched_resolver_uses_async_context_pin():
+    token = _pinning_ctx.set({"host": "example.com", "ip": "93.184.216.34", "port": 443})
+    try:
+        infos = _pinned_getaddrinfo("example.com", 443)
+    finally:
+        _pinning_ctx.reset(token)
+
+    assert infos[0][4][0] == "93.184.216.34"
+
+
+def test_fetch_url_async_updates_dns_pin_after_safe_redirect():
+    redirect_resp = _mock_response(status_code=302, headers={"location": "https://redirect.example.com/final"})
+    final_resp = _mock_response(status_code=200, content=b"ok")
+    pins_seen = []
+
+    def _resolve(url):
+        host = (urlparse(url).hostname or "").lower()
+        if host == "redirect.example.com":
+            return True, None, ["93.184.216.35"]
+        return True, None, ["93.184.216.34"]
+
+    async def _run():
+        with patch("geo_optimizer.utils.validators.resolve_and_validate_url", side_effect=_resolve):
+            mock_client = AsyncMock()
+
+            async def _get(url):
+                pin = _pinning_ctx.get()
+                pins_seen.append((url, pin["ip"] if pin else ""))
+                return redirect_resp if len(pins_seen) == 1 else final_resp
+
+            mock_client.get = AsyncMock(side_effect=_get)
+            mock_client.aclose = AsyncMock()
+            return await fetch_url_async("https://example.com", client=mock_client)
+
+    resp, err = asyncio.run(_run())
+
+    assert err is None
+    assert resp is final_resp
+    assert pins_seen == [
+        ("https://example.com", "93.184.216.34"),
+        ("https://redirect.example.com/final", "93.184.216.35"),
+    ]
 
 
 # ─── Test: SSRF — URL iniziale non sicuro ─────────────────────────────────────

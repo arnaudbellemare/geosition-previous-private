@@ -10,8 +10,58 @@ from dataclasses import asdict
 from geo_optimizer.models.results.benchmark import BenchmarkRunResult, NegotiationReportData
 
 
+def build_benchmark_decision_plan(result: BenchmarkRunResult) -> dict[str, object]:
+    """Return the 2026 answer-engine decision loop for a benchmark result."""
+    cited_count = sum(metric.target_cited_count for metric in result.task_metrics)
+    sample_size = sum(metric.sample_size for metric in result.task_metrics)
+    positions = [
+        metric.avg_citation_position
+        for metric in result.task_metrics
+        if metric.target_cited_count > 0 and metric.avg_citation_position is not None
+    ]
+    best_position = min(positions) if positions else None
+    top_recommendation = best_position is not None and best_position <= 1.0
+
+    base: dict[str, object] = {
+        "source": "arXiv:2605.25517",
+        "workflow": "top_recommendation -> cited -> retrieval_path_or_content_brief -> retest",
+        "sample_size": sample_size,
+        "target_cited_count": cited_count,
+        "best_citation_position": best_position,
+        "rerun": "Rerun the benchmark after the fixes are shipped.",
+    }
+    if top_recommendation:
+        return {
+            **base,
+            "status": "top_recommendation",
+            "priority": "Monitor and retest",
+            "next_step": "You are the top recommendation. Keep monitoring drift and retest periodically.",
+            "fix_order": ["monitor", "retest", "trend_delta"],
+        }
+    if cited_count > 0:
+        return {
+            **base,
+            "status": "cited_not_top",
+            "priority": "Fix gatekeepers",
+            "next_step": (
+                "You are cited but not top. Fix topic match, price/detail, freshness, and top-list position first."
+            ),
+            "fix_order": ["topic_match", "price_or_product_detail", "freshness", "top_list_position"],
+        }
+    return {
+        **base,
+        "status": "not_cited",
+        "priority": "Fix retrieval first",
+        "next_step": (
+            "You are not cited. Fix crawlability, indexability, ranking, and query-page match before content polish."
+        ),
+        "fix_order": ["crawlability", "indexability", "ranking", "query_page_match"],
+    }
+
+
 def format_benchmark_text(result: BenchmarkRunResult) -> str:
     """Human-readable benchmark summary."""
+    plan = build_benchmark_decision_plan(result)
     lines = [
         f"GEO Benchmark: {result.benchmark_score}/100 ({result.band})",
         f"Domain: {result.domain} | Run #{result.run_id} | {result.run_at}",
@@ -77,12 +127,27 @@ def format_benchmark_text(result: BenchmarkRunResult) -> str:
                 pos = f", avg position {page.avg_position}" if page.avg_position is not None else ""
                 lines.append(f"  {rank}. {page.url} ({page.citation_count} citations{pos})")
 
+    lines.extend(
+        [
+            "",
+            "Benchmark decision plan:",
+            f"  Status: {plan['status']}",
+            f"  Priority: {plan['priority']}",
+            f"  Next: {plan['next_step']}",
+            f"  Fix order: {', '.join(str(item) for item in plan['fix_order'])}",
+            f"  Then: {plan['rerun']}",
+            f"  Source: {plan['source']}",
+        ]
+    )
+
     return "\n".join(lines)
 
 
 def format_benchmark_json(result: BenchmarkRunResult) -> str:
     """JSON serialization of benchmark result."""
-    return json.dumps(asdict(result), indent=2, default=str)
+    payload = asdict(result)
+    payload["decision_plan"] = build_benchmark_decision_plan(result)
+    return json.dumps(payload, indent=2, default=str)
 
 
 def format_negotiation_csv(report: NegotiationReportData) -> str:

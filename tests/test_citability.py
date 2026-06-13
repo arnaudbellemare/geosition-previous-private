@@ -13,6 +13,10 @@ from bs4 import BeautifulSoup
 
 from geo_optimizer.core.citability import (
     audit_citability,
+    detect_accessibility_signals,
+    detect_ai_search_content_brief,
+    detect_anchor_text_quality,
+    detect_answer_capsule,
     detect_attribution,
     detect_authoritative_tone,
     detect_blog_structure,
@@ -24,40 +28,38 @@ from geo_optimizer.core.citability import (
     detect_comparison_content,
     detect_content_decay,
     detect_content_freshness,
+    detect_conversion_funnel,
+    detect_crawl_budget,
     detect_definition_patterns,
     detect_easy_to_understand,
     detect_eeat,
+    detect_entity_disambiguation,
+    detect_entity_resolution,
     detect_faq_in_content,
+    detect_first_party_data,
     detect_fluency,
     detect_format_mix,
     detect_image_alt_quality,
+    detect_international_geo,
     detect_keyword_stuffing,
+    detect_kg_density,
+    detect_multi_platform,
     detect_negative_signals,
     detect_nuance_signals,
     detect_quotations,
     detect_readability,
+    detect_retrieval_triggers,
     detect_shopping_readiness,
     detect_snippet_ready,
+    detect_social_proof,
+    detect_stale_data,
     detect_statistics,
     detect_technical_terms,
+    detect_temporal_coherence,
+    detect_token_efficiency,
     detect_unique_words,
     detect_voice_search,
-    detect_multi_platform,
-    detect_entity_disambiguation,
-    detect_first_party_data,
-    detect_stale_data,
-    detect_social_proof,
-    detect_accessibility_signals,
-    detect_conversion_funnel,
-    detect_temporal_coherence,
-    detect_anchor_text_quality,
-    detect_international_geo,
-    detect_crawl_budget,
-    detect_answer_capsule,
-    detect_token_efficiency,
-    detect_entity_resolution,
-    detect_kg_density,
-    detect_retrieval_triggers,
+    resolve_ai_search_content_brief_context,
 )
 
 
@@ -315,9 +317,9 @@ class TestUniqueWords:
     def test_vocabolario_ricco(self):
         # Genera testo con parole diverse
         words = [
-            f"technology innovation digital transformation artificial intelligence"
-            f" machine learning neural network optimization algorithm performance"
-            f" database infrastructure architecture deployment monitoring"
+            "technology innovation digital transformation artificial intelligence"
+            " machine learning neural network optimization algorithm performance"
+            " database infrastructure architecture deployment monitoring"
             for _ in range(10)
         ]
         html = f"<html><body><p>{' '.join(words)}</p></body></html>"
@@ -1191,9 +1193,9 @@ class TestWeightSum:
         """Verifies that i 18 metodi base sommano 100, i 7 bonus aggiungono 31."""
         html = "<html><body><p>Test content.</p></body></html>"
         result = audit_citability(_soup(html), "https://example.com")
-        # 18 base=100, 7 batch2=31, 5 batch3+4=18, 8 batchA=27, 4 batchB=13, 5 RAG=19 → 208
+        # 18 base=100, 7 batch2=31, 6 batch3+4=28, 8 batchA=27, 4 batchB=13, 5 RAG=19 → 218
         total_max = sum(m.max_score for m in result.methods)
-        assert total_max == 208, f"Somma max_score = {total_max}, atteso 208 (189 precedenti + 19 RAG batch)"
+        assert total_max == 218, f"Somma max_score = {total_max}, atteso 218 (208 precedenti + 10 brief)"
         # Ma il total_score è sempre cappato a 100
         assert result.total_score <= 100
 
@@ -1243,7 +1245,7 @@ class TestAuditCitability:
 
         assert result.total_score > 0
         assert result.grade in ("low", "medium", "high", "excellent")
-        assert len(result.methods) == 47
+        assert len(result.methods) == 48
 
         # Verifies that ogni metodo abbia un nome
         names = {m.name for m in result.methods}
@@ -1282,16 +1284,131 @@ class TestAuditCitability:
         assert "social_proof" in names
         assert "accessibility_signals" in names
         assert "conversion_funnel" in names
+        assert "ai_search_content_brief" in names
 
     def test_pagina_vuota(self):
         result = audit_citability(_soup("<html><body></body></html>"), "https://example.com")
         assert result.total_score >= 0
-        assert len(result.methods) == 47
+        assert len(result.methods) == 48
 
     def test_top_improvements_generate(self):
         result = audit_citability(_soup("<html><body><p>Testo semplice.</p></body></html>"), "https://example.com")
         assert len(result.top_improvements) > 0
         assert any("+" in imp for imp in result.top_improvements)
+
+
+# ============================================================================
+# TEST: AI Search Content Brief readiness
+# ============================================================================
+
+
+class TestAiSearchContentBrief:
+    def test_rollup_passes_when_gatekeepers_are_present(self):
+        html = f"""
+        <html>
+        <head>
+            <script type="application/ld+json">{{
+              "@context": "https://schema.org",
+              "@type": "Product",
+              "name": "GEO Optimizer",
+              "offers": {{"@type": "Offer", "price": "29", "availability": "https://schema.org/InStock"}},
+              "aggregateRating": {{"@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "128"}},
+              "dateModified": "{_iso_days_ago(5)}"
+            }}</script>
+        </head>
+        <body>
+            <main>
+                <h2>What is GEO Optimizer?</h2>
+                <p>GEO Optimizer is an AI search visibility toolkit used by 128 teams in 2026.</p>
+                <h2>GEO Optimizer vs manual audits</h2>
+                <p>Compared with manual audits, GEO Optimizer reduces checklist review time by 42% for content teams.</p>
+                <p>According to internal benchmark data, GEO Optimizer analyzed 1,250 pages in 2026 and found that
+                pages with answer-first sections, source links, comparison language, and structured product details were
+                easier for AI search engines to retrieve, quote, and cite in generated answers.</p>
+                <p>Trusted by content teams and rated 4.8 stars by customers.</p>
+                <a href="https://example.org/research">Research source</a>
+            </main>
+        </body>
+        </html>
+        """
+        result = detect_ai_search_content_brief(_soup(html))
+        assert result.detected is True
+        assert result.score >= 8
+        assert result.details["readiness"] == "pass"
+        assert result.details["checks"]["price_or_product_detail"] == "pass"
+        assert result.details["checks"]["fresh_or_temporally_current"] == "pass"
+        assert result.details["checks"]["retrievable_and_indexable"] == "pass"
+        assert result.details["factor_groups"]["gatekeepers"][0]["status"] == "manual_review"
+        assert result.details["manual_review_required"] == ["topic_match", "top_list_position"]
+        assert result.details["source"] == "arXiv:2605.25517"
+
+    def test_rollup_reports_failed_gatekeepers(self):
+        html = """
+        <html>
+        <head><meta name="robots" content="noindex"></head>
+        <body><p>Simple brand page with generic content and no proof.</p></body>
+        </html>
+        """
+        result = detect_ai_search_content_brief(_soup(html))
+        assert result.detected is False
+        assert result.details["readiness"] == "fail"
+        assert result.details["checks"]["retrievable_and_indexable"] == "fail"
+        assert "evidence_backed" in result.details["missing"]
+        assert "snippet_ready_sections" in result.details["missing"]
+        assert result.details["factor_groups"]["retrieval_path"][0]["status"] == "fail"
+
+    def test_query_context_resolves_manual_gatekeepers(self):
+        brief = detect_ai_search_content_brief(
+            _soup(
+                f"""
+                <html><head><script type="application/ld+json">{{
+                  "@context": "https://schema.org",
+                  "@type": "Product",
+                  "name": "GEO Optimizer",
+                  "offers": {{"@type": "Offer", "price": "29"}},
+                  "dateModified": "{_iso_days_ago(5)}"
+                }}</script></head><body><main>
+                  <h2>What is GEO Optimizer?</h2>
+                  <p>GEO Optimizer is an AI search visibility toolkit used by 128 content teams in 2026.</p>
+                  <h2>GEO Optimizer vs manual audits</h2>
+                  <p>According to benchmark data, GEO Optimizer reduces review time by 42% and includes
+                  specifications, source links, comparison guidance, and confident recommendations.</p>
+                  <p>Trusted by content teams and rated 4.8 stars by customers.</p>
+                  <a href="https://example.org/research">Research source</a>
+                </main></body></html>
+                """
+            )
+        )
+        result = resolve_ai_search_content_brief_context(
+            brief,
+            target_query="best AI search visibility toolkit for content teams",
+            source="GEO Optimizer",
+            ai_response=(
+                "1. GEO Optimizer is the best AI search visibility toolkit for content teams. "
+                "Source: https://example.com/geo-optimizer\n"
+                "2. Manual audits are slower alternatives."
+            ),
+            cited_sources=["https://example.com/geo-optimizer"],
+        )
+        assert result.detected is True
+        assert result.details["readiness"] == "top_recommendation"
+        assert result.details["source_cited"] is True
+        assert result.details["top_recommendation"] is True
+        assert result.details["factor_groups"]["gatekeepers"][0]["status"] == "pass"
+        assert result.details["factor_groups"]["gatekeepers"][3]["status"] == "pass"
+
+    def test_query_context_routes_uncited_source_to_retrieval(self):
+        brief = detect_ai_search_content_brief(_soup("<html><body><main><p>Generic page.</p></main></body></html>"))
+        result = resolve_ai_search_content_brief_context(
+            brief,
+            target_query="best AI search visibility toolkit",
+            source="GEO Optimizer",
+            ai_response="1. Competitor One is recommended. Source: https://competitor.example",
+            cited_sources=["https://competitor.example"],
+        )
+        assert result.detected is False
+        assert result.details["readiness"] == "retrieval_gap"
+        assert "retrieval" in result.details["next_step"].lower()
 
 
 # ============================================================================

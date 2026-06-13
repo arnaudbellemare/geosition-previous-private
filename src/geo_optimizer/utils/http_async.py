@@ -14,20 +14,12 @@ Requires httpx as an optional dependency:
 from __future__ import annotations
 
 import asyncio
-import contextvars
 
 from geo_optimizer.models.config import HEADERS
-from geo_optimizer.utils.http import MAX_RESPONSE_SIZE
+from geo_optimizer.utils.http import MAX_RESPONSE_SIZE, _pinning_ctx, _pinning_local
 
 # Maximum number of redirects to follow manually
 _MAX_REDIRECTS = 10
-
-# Fix H-1: use contextvars instead of threading.local for async-safe DNS pinning.
-# threading.local is per-thread, NOT per-coroutine. In asyncio, multiple coroutines
-# share the same thread, so the last coroutine to set the pin before an await wins.
-# contextvars.ContextVar is per-task in asyncio, preventing cross-coroutine leaks.
-_pinning_ctx: contextvars.ContextVar[dict | None] = contextvars.ContextVar("_pinning_ctx", default=None)
-
 
 def is_httpx_available() -> bool:
     """Check whether httpx is installed."""
@@ -76,16 +68,16 @@ async def fetch_url_async(
         # Fix H-1: use contextvars for async-safe DNS pinning instead of threading.local
         from urllib.parse import urlparse as _urlparse
 
-        from geo_optimizer.utils.http import _pinning_local
-
-        _parsed = _urlparse(url)
-        _pinned_ip = pinned_ips[0] if pinned_ips else None
-        if _pinned_ip:
-            _target_port = _parsed.port or (443 if _parsed.scheme == "https" else 80)
-            pin_data = {"host": _parsed.hostname, "ip": _pinned_ip, "port": _target_port}
-            # Set both: threading.local for the patched getaddrinfo, contextvar for safety
+        def _set_pin(active_url: str, active_ips: list[str]):
+            pinned_ip = active_ips[0] if active_ips else None
+            if not pinned_ip:
+                _pinning_local.pin = None
+                return _pinning_ctx.set(None)
+            parsed = _urlparse(active_url)
+            target_port = parsed.port or (443 if parsed.scheme == "https" else 80)
+            pin_data = {"host": parsed.hostname, "ip": pinned_ip, "port": target_port}
             _pinning_local.pin = pin_data
-            _pinning_ctx.set(pin_data)
+            return _pinning_ctx.set(pin_data)
 
         if own_client:
             client = httpx.AsyncClient(
@@ -96,8 +88,14 @@ async def fetch_url_async(
 
         # Manual redirect with anti-SSRF revalidation on each hop
         current_url = url
+        current_ips = pinned_ips
         for _ in range(_MAX_REDIRECTS):
-            r = await client.get(current_url)
+            token = _set_pin(current_url, current_ips)
+            try:
+                r = await client.get(current_url)
+            finally:
+                _pinning_ctx.reset(token)
+                _pinning_local.pin = None
 
             # Non-redirect response: verify size and return
             if r.status_code not in (301, 302, 303, 307, 308):
@@ -134,11 +132,12 @@ async def fetch_url_async(
 
                 location = urljoin(current_url, location)
 
-            ok_redir, reason_redir, _redir_ips = resolve_and_validate_url(location)
+            ok_redir, reason_redir, redir_ips = resolve_and_validate_url(location)
             if not ok_redir:
                 return None, f"Redirect to unsafe URL: {reason_redir}"
 
             current_url = location
+            current_ips = redir_ips
 
         return None, f"Too many redirects (max: {_MAX_REDIRECTS})"
 
@@ -151,7 +150,6 @@ async def fetch_url_async(
     finally:
         # Fix H-1: clear both pin stores
         _pinning_local.pin = None
-        _pinning_ctx.set(None)
         if own_client and client:
             await client.aclose()
 

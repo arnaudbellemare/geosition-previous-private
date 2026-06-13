@@ -103,7 +103,7 @@
   </script>
 </head>
 <body>
-  <div class="topbar">Sign in with your work email, verify your domain, then unlock standings, citations, and benchmarks · <a href="/platform/register">Get started →</a></div>
+  <div class="topbar">Start with your domain. Then create a workspace, verify ownership, benchmark competitors, and track citation value · <a href="#start-domain">Check domain →</a></div>
 
   <nav class="site-nav">
     <div class="container">
@@ -130,9 +130,13 @@
     <div class="container hero-grid">
       <div>
         <div class="eyebrow"><span class="spark">✦</span> Infrastructure for content in the AI era</div>
-        <h1>The benchmark terminal for AI citation intelligence</h1>
+        <h1>Enter your domain. See where AI answers use your content.</h1>
+        <p class="hero-action-copy">
+          GEOSITION turns your website into an AI visibility workspace: benchmark prompts, compare competitors,
+          run GEO/SEO/CRO audits, and track whether content usage is becoming more valuable over time.
+        </p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="/platform/register">Open the terminal <span aria-hidden="true">→</span></a>
+          <a class="btn btn-primary btn-lg" href="#start-domain">Start with domain <span aria-hidden="true">→</span></a>
           <a class="btn btn-ghost btn-lg" href="#how">Browse the feed</a>
         </div>
         <div class="hero-trust" aria-label="Platform coverage">
@@ -142,9 +146,21 @@
           <span class="hero-trust-sep" aria-hidden="true"></span>
           <span class="hero-trust-proof">Lighthouse verified</span>
         </div>
-        <div class="domain-bar">
+        <div class="domain-start" id="start-domain">
+          <div class="domain-start-head">
+            <span>Step 1</span>
+            <strong>What website should GEOSITION track?</strong>
+          </div>
+          <div class="domain-bar">
           <input id="domain-input" type="text" placeholder="yourcompany.com" aria-label="Your domain" autocomplete="off" spellcheck="false" />
-          <button type="button" id="domain-submit">Register domain</button>
+            <button type="button" id="domain-submit">Continue</button>
+          </div>
+          <ol class="domain-flow" aria-label="Setup flow">
+            <li><span>1</span>Enter domain</li>
+            <li><span>2</span>Create account</li>
+            <li><span>3</span>Verify ownership</li>
+            <li><span>4</span>Benchmark and track value</li>
+          </ol>
         </div>
         <div class="hero-lede">
           <p class="lede-kicker">AI visibility</p>
@@ -609,7 +625,7 @@
           <div class="stack-row">
             <span class="stack-index">02</span>
             <strong>Geo AEO Tracker</strong>
-            <span>Browser collection for recurring prompt runs.</span>
+            <span>Local-first browser collection for recurring prompt runs.</span>
           </div>
           <div class="stack-row">
             <span class="stack-index">03</span>
@@ -636,7 +652,7 @@
       <div class="section-head center sans pricing-head">
         <div class="section-label">Pricing</div>
         <h2>Simple pricing for AI citation intelligence</h2>
-        <p>Start free, benchmark your domain, and upgrade when your team needs scheduled collection and managed exports.</p>
+        <p>Start free, benchmark your domain, and join hosted early access when your team needs scheduled collection and managed exports.</p>
       </div>
       <div class="pricing-toggle" role="group" aria-label="Billing frequency">
         <button class="active" type="button" data-pricing-frequency="monthly" aria-pressed="true">Monthly</button>
@@ -677,11 +693,11 @@
         <article class="price-card">
           <div class="price-card-head">
             <h3>Hosted</h3>
-            <p>Managed collection, exports, and storage for teams.</p>
+            <p>Early-access managed collection, exports, and storage for teams.</p>
             <div class="price"><span class="price-value" data-monthly-value="Soon" data-yearly-value="Soon">Soon</span><span class="price-period">/ teams</span></div>
           </div>
           <ul class="price-features">
-            <li><span class="check-icon" aria-hidden="true"></span>Scheduled benchmark collection</li>
+            <li><span class="check-icon" aria-hidden="true"></span>Worker-gated benchmark collection</li>
             <li><span class="check-icon" aria-hidden="true"></span>Team seats &amp; shared exports</li>
             <li><span class="check-icon" aria-hidden="true"></span>Managed storage &amp; monitoring</li>
           </ul>

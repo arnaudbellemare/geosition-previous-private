@@ -28,6 +28,7 @@ from geo_optimizer.saas.domain_verify import (
     verify_domain,
 )
 from geo_optimizer.saas.models import PlatformDashboard
+from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, metric_objects
 
 
 class PlatformService:
@@ -241,9 +242,75 @@ class PlatformService:
             prompts=self.store.list_prompts(org.org_id),
             recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
             recent_runs=self.store.list_runs(org.org_id),
+            recent_weekly_reports=self.store.list_weekly_evidence_runs(org.org_id, domain=primary),
             index_summary=self.store.index_summary(org.org_id, domain=primary),
             primary_verified_domain=primary,
         )
+
+    def list_weekly_reports(self, token: str, *, domain: str = "", limit: int = 12) -> list[dict]:
+        """List durable weekly evidence reports for a verified domain."""
+        user, org = self.require_session(token)
+        del user
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing weekly reports.")
+        self._require_verified(org.org_id, normalized)
+        return [asdict(report) for report in self.store.list_weekly_evidence_runs(org.org_id, domain=normalized, limit=limit)]
+
+    def latest_weekly_report(self, token: str, *, domain: str = "") -> dict | None:
+        """Return the latest weekly evidence report for a verified domain."""
+        user, org = self.require_session(token)
+        del user
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing weekly reports.")
+        self._require_verified(org.org_id, normalized)
+        report = self.store.get_latest_weekly_evidence_run(org.org_id, domain=normalized)
+        return asdict(report) if report else None
+
+    def run_weekly_evidence_report(
+        self,
+        token: str,
+        *,
+        domain: str,
+        answers_payload: dict | list | None = None,
+        lighthouse_provider: str = "pagespeed",
+    ) -> dict:
+        """Run and persist a weekly GEO/SEO/CRO evidence report."""
+        user, org = self.require_session(token)
+        del user
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+        competitors = [competitor.domain for competitor in self.store.list_competitors(org.org_id)]
+
+        from geo_optimizer.storage.paths import resolve_benchmark_db_path
+
+        bench_db = os.environ.get("GEO_BENCHMARK_DB")
+        benchmark_store = BenchmarkStore(Path(bench_db) if bench_db else resolve_benchmark_db_path())
+        report = build_weekly_evidence_report(
+            normalized,
+            answers_payload=answers_payload,
+            competitors=competitors,
+            lighthouse_provider=lighthouse_provider,
+            benchmark_store=benchmark_store,
+        )
+        record = self.store.create_weekly_evidence_run(
+            org.org_id,
+            domain=normalized,
+            period_start=str(report["period_start"]),
+            period_end=str(report["period_end"]),
+            status="completed",
+            score=int(report["score"]),
+            band=str(report["band"]),
+            metrics=metric_objects(list(report.get("metrics", []))),
+            summary=str(report["summary"]),
+            action_plan=dict(report.get("action_plan", {})),
+            generated_at=str(report["generated_at"]),
+        )
+        report["report"] = asdict(record)
+        return report
 
     def add_website_domain(self, token: str, domain: str) -> dict:
         """Register website domain; must align with workspace email domain."""

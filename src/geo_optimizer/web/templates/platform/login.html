@@ -36,6 +36,16 @@
     </div>
   </div>
   <script__NONCE_ATTR__>
+    async function readApiResponse(res) {
+      const text = await res.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        return { detail: text || res.statusText || 'Request failed' };
+      }
+    }
+
     const form = document.getElementById('login-form');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -45,7 +55,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (!res.ok) { document.getElementById('err').textContent = data.detail || 'Login failed'; return; }
       location.href = '/platform/dashboard';
     });

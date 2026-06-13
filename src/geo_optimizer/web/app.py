@@ -1617,7 +1617,7 @@ async def llms_txt():
     llms = (
         "# GEOSITION\n\n"
         "> Open-source toolkit to audit, fix, and optimize any website for AI search engine visibility.\n"
-        "> Scores 0-100 across 8 categories and 47 research-backed methods.\n"
+        "> Scores 0-100 across 8 categories and 48 research-backed methods.\n"
         "> Based on Princeton KDD 2024 and AutoGEO ICLR 2026 peer-reviewed research.\n"
         "> MIT License. Free for commercial and personal use.\n\n"
         "## What GEOSITION Does\n\n"
@@ -1660,7 +1660,7 @@ async def llms_txt():
         "- [Scoring Rubric](https://arnaudbellemare.github.io/geosition/scoring-rubric/): All 8 categories explained\n"
         "- [MCP Server](https://arnaudbellemare.github.io/geosition/mcp-server/): AI agent integration\n"
         "- [CI/CD](https://arnaudbellemare.github.io/geosition/ci-cd/): GitHub Actions integration\n"
-        "- [GEO Methods](https://arnaudbellemare.github.io/geosition/geo-methods/): 47 research-backed methods\n\n"
+        "- [GEO Methods](https://arnaudbellemare.github.io/geosition/geo-methods/): 48 research-backed methods\n\n"
         "## Reference\n\n"
         "- [AI Bots Reference](https://arnaudbellemare.github.io/geosition/ai-bots-reference/): 27 AI crawlers documented\n"
         "- [Troubleshooting](https://arnaudbellemare.github.io/geosition/troubleshooting/): Common issues\n"
@@ -1694,7 +1694,7 @@ async def ai_summary():
     """Site summary for AI systems."""
     return {
         "name": "GEOSITION",
-        "description": "Open-source toolkit to audit and optimize websites for AI search engine visibility. Scores 0-100 based on 47 research-backed methods.",
+        "description": "Open-source toolkit to audit and optimize websites for AI search engine visibility. Scores 0-100 based on 48 research-backed methods.",
         "url": "https://geosition-web.onrender.com",
         "lastModified": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
@@ -1707,7 +1707,7 @@ async def ai_faq():
         "faqs": [
             {
                 "question": "What is GEOSITION?",
-                "answer": "An open-source toolkit that audits websites for AI search visibility, scoring 0-100 based on 47 research-backed methods.",
+                "answer": "An open-source toolkit that audits websites for AI search visibility, scoring 0-100 based on 48 research-backed methods.",
             },
             {
                 "question": "How is the score calculated?",

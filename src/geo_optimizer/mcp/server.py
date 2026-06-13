@@ -4,11 +4,12 @@ MCP Server for GEOSITION.
 Exposes core functionality as MCP tools usable from
 Claude Code, Cursor, Windsurf and any MCP client.
 
-Available tools (12):
+Available tools (13):
     geo_audit            — Full GEO audit (score 0-100)
     geo_fix              — Generate automatic fixes (robots, llms, schema, meta)
     geo_llms_generate    — Generate llms.txt content from sitemap
-    geo_citability       — Citability score (47 research-backed methods)
+    geo_citability       — Citability score (48 research-backed methods)
+    geo_ai_search_context — Resolve query-aware AI-search brief factors
     geo_schema_validate  — Validate JSON-LD schema
     geo_compare          — Compare GEO scores across multiple sites
     geo_gap_analysis     — Interpret competitive gaps and suggest priorities
@@ -21,7 +22,7 @@ Available tools (12):
 Available resources:
     geo://ai-bots            — List of tracked AI bots
     geo://score-bands        — GEO score bands
-    geo://methods            — 47 citability methods with impact data (dynamic)
+    geo://methods            — 48 citability methods with impact data (dynamic)
     geo://changelog          — Latest changes
     geo://ai-discovery-spec  — AI discovery endpoint specification
 
@@ -200,9 +201,9 @@ def geo_llms_generate(url: str) -> str:
 
 @mcp.tool()
 def geo_citability(url: str) -> str:
-    """Analyze content citability using 47 methods (Princeton GEO + AutoGEO + content analysis).
+    """Analyze content citability using 48 methods (Princeton GEO + AutoGEO + content analysis).
 
-    Evaluates page content with 47 methods from Princeton KDD 2024,
+    Evaluates page content with 48 methods from Princeton KDD 2024,
     AutoGEO ICLR 2026, SE Ranking 2025, and Growth Marshal 2026.
 
     Returns score 0-100 with per-method detail and suggestions.
@@ -237,7 +238,63 @@ def geo_citability(url: str) -> str:
         return json.dumps({"error": "Internal error during operation", "url": url})
 
 
-# ─── Tool 5: geo_schema_validate ─────────────────────────────────────────────
+# ─── Tool 5: geo_ai_search_context ───────────────────────────────────────────
+
+
+@mcp.tool()
+def geo_ai_search_context(
+    target_query: str,
+    source: str,
+    ai_response: str,
+    cited_sources_json: str = "[]",
+    content_brief_json: str = "{}",
+) -> str:
+    """Resolve query-aware AI-search content brief factors.
+
+    This no-network helper fills the factors that static HTML cannot know:
+    topic match, whether the source was cited, and whether it was the top
+    recommendation/list position in an AI answer.
+
+    Args:
+        target_query: Query sent to the answer engine.
+        source: Brand, domain, or source name to check.
+        ai_response: Answer-engine response text.
+        cited_sources_json: Optional JSON list of cited URLs/source names.
+        content_brief_json: Optional JSON object from the ai_search_content_brief method.
+    """
+    from geo_optimizer.core.citability import resolve_ai_search_content_brief_context
+    from geo_optimizer.models.results import MethodScore
+
+    try:
+        cited_sources = json.loads(cited_sources_json or "[]")
+        if not isinstance(cited_sources, list):
+            return json.dumps({"error": "cited_sources_json must be a JSON list"})
+        content_brief = json.loads(content_brief_json or "{}")
+        if not isinstance(content_brief, dict):
+            return json.dumps({"error": "content_brief_json must be a JSON object"})
+        details = content_brief.get("details", content_brief)
+        if not isinstance(details, dict):
+            details = {}
+
+        brief = MethodScore(
+            name="ai_search_content_brief",
+            label="AI Search Content Brief",
+            details=details,
+        )
+        result = resolve_ai_search_content_brief_context(
+            brief,
+            target_query=target_query,
+            source=source,
+            ai_response=ai_response,
+            cited_sources=[str(item) for item in cited_sources],
+        )
+        return _to_json(result)
+    except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as e:
+        logger.error("Error in geo_ai_search_context: %s", e)
+        return json.dumps({"error": "Internal error resolving AI-search context"})
+
+
+# ─── Tool 6: geo_schema_validate ─────────────────────────────────────────────
 
 
 @mcp.tool()
@@ -601,7 +658,7 @@ def get_score_bands() -> str:
 
 @mcp.resource("geo://methods")
 def get_citability_methods() -> str:
-    """All 47 citability methods with measured impact (fix #1: generated dynamically from the engine)."""
+    """All 48 citability methods with measured impact (fix #1: generated dynamically from the engine)."""
     from bs4 import BeautifulSoup
 
     from geo_optimizer.core.citability import audit_citability

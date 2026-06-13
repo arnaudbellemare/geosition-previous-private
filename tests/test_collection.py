@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from geo_optimizer.core.collection.normalize import (
-    batch_to_benchmark_answers,
-    batch_to_dict,
     batch_from_dict,
+    batch_to_benchmark_answers,
     load_canonical_batch,
     write_canonical_batch,
 )
+from geo_optimizer.core.collection.store import CollectionArtifactStore
 from geo_optimizer.core.collection.tracker_bridge import (
     from_brightdata_scrape,
     from_bulk_analysis_item,
@@ -126,3 +125,19 @@ def test_grounding_bridge():
     answer = from_grounding_result(raw)
     assert answer.collection_mode == "api"
     assert answer.citations[0].url == "https://a.example"
+
+
+def test_collection_artifact_store_sanitizes_prompt_id_paths(tmp_path):
+    store = CollectionArtifactStore(base_dir=tmp_path, org_slug="test")
+
+    rel = store.save_raw(
+        "../run",
+        provider="manual/../../x",
+        prompt_id="../../escape",
+        payload={"ok": True},
+    )
+
+    saved = tmp_path / rel
+    assert saved.is_file()
+    assert saved.resolve().is_relative_to(tmp_path.resolve())
+    assert ".." not in Path(rel).parts

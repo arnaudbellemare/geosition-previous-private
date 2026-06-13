@@ -23,6 +23,8 @@ from geo_optimizer.saas.models import (
     PlatformUser,
     SessionInfo,
     VerifiedDomain,
+    WeeklyEvidenceMetric,
+    WeeklyEvidenceRun,
 )
 from geo_optimizer.saas.store import _normalize_domain, _slugify
 
@@ -37,6 +39,7 @@ _TABLE_PROMPTS = "geo_org_prompts"
 _TABLE_BENCHMARKS = "geo_org_benchmark_runs"
 _TABLE_RUNS = "geo_platform_runs"
 _TABLE_AGENT_USAGE = "geo_agent_usage_events"
+_TABLE_WEEKLY_EVIDENCE = "geo_weekly_evidence_runs"
 
 
 def _now_iso() -> str:
@@ -453,6 +456,93 @@ class SupabasePlatformStore:
         rows = self._request("GET", _TABLE_RUNS, params=params)
         return [self._row_run(row) for row in rows]
 
+    def create_weekly_evidence_run(
+        self,
+        org_id: int,
+        *,
+        domain: str,
+        period_start: str,
+        period_end: str,
+        status: str = "completed",
+        score: int | None = None,
+        band: str = "",
+        metrics: list[WeeklyEvidenceMetric] | None = None,
+        artifact_json_uri: str = "",
+        artifact_html_uri: str = "",
+        summary: str = "",
+        action_plan: dict[str, object] | None = None,
+        generated_at: str = "",
+    ) -> WeeklyEvidenceRun:
+        generated = generated_at or _now_iso()
+        rows = self._request(
+            "POST",
+            _TABLE_WEEKLY_EVIDENCE,
+            json_body={
+                "org_id": org_id,
+                "domain": _normalize_domain(domain),
+                "period_start": period_start,
+                "period_end": period_end,
+                "status": status,
+                "score": score,
+                "band": band,
+                "metrics_json": [self._metric_to_dict(metric) for metric in (metrics or [])],
+                "action_plan_json": action_plan or {},
+                "artifact_json_uri": artifact_json_uri,
+                "artifact_html_uri": artifact_html_uri,
+                "summary": summary[:2000],
+                "generated_at": generated,
+            },
+        )
+        return self._row_weekly_evidence_run(rows[0])
+
+    def complete_weekly_evidence_run(
+        self,
+        report_id: int,
+        org_id: int,
+        *,
+        status: str = "completed",
+        score: int | None = None,
+        band: str = "",
+        metrics: list[WeeklyEvidenceMetric] | None = None,
+        artifact_json_uri: str = "",
+        artifact_html_uri: str = "",
+        summary: str = "",
+        action_plan: dict[str, object] | None = None,
+    ) -> WeeklyEvidenceRun | None:
+        rows = self._request(
+            "PATCH",
+            _TABLE_WEEKLY_EVIDENCE,
+            params={"id": f"eq.{report_id}", "org_id": f"eq.{org_id}"},
+            json_body={
+                "status": status,
+                "score": score,
+                "band": band,
+                "metrics_json": [self._metric_to_dict(metric) for metric in (metrics or [])],
+                "action_plan_json": action_plan or {},
+                "artifact_json_uri": artifact_json_uri,
+                "artifact_html_uri": artifact_html_uri,
+                "summary": summary[:2000],
+            },
+        )
+        return self._row_weekly_evidence_run(rows[0]) if rows else None
+
+    def list_weekly_evidence_runs(
+        self,
+        org_id: int,
+        *,
+        domain: str = "",
+        limit: int = 12,
+    ) -> list[WeeklyEvidenceRun]:
+        params = {"org_id": f"eq.{org_id}", "order": "generated_at.desc,id.desc", "limit": str(limit)}
+        if domain:
+            params["domain"] = f"eq.{_normalize_domain(domain)}"
+        rows = self._request("GET", _TABLE_WEEKLY_EVIDENCE, params=params)
+        return [self._row_weekly_evidence_run(row) for row in rows]
+
+    def get_latest_weekly_evidence_run(self, org_id: int, *, domain: str = "") -> WeeklyEvidenceRun | None:
+        rows = self.list_weekly_evidence_runs(org_id, domain=domain, limit=1)
+        return rows[0] if rows else None
+
     def record_agent_usage_event(
         self,
         org_id: int,
@@ -623,6 +713,50 @@ class SupabasePlatformStore:
             completed_at=row.get("completed_at"),
         )
 
+    def _row_weekly_evidence_run(self, row: dict) -> WeeklyEvidenceRun:
+        metrics_raw = row.get("metrics_json") or []
+        if isinstance(metrics_raw, str):
+            try:
+                metrics_raw = json.loads(metrics_raw)
+            except ValueError:
+                metrics_raw = []
+        action_plan = row.get("action_plan_json") or {}
+        if isinstance(action_plan, str):
+            try:
+                action_plan = json.loads(action_plan)
+            except ValueError:
+                action_plan = {}
+        metrics = [
+            WeeklyEvidenceMetric(
+                key=str(item.get("key", "")),
+                label=str(item.get("label", "")),
+                value=str(item.get("value", "")),
+                previous_value=str(item.get("previous_value", "")),
+                delta=str(item.get("delta", "")),
+                unit=str(item.get("unit", "")),
+                status=str(item.get("status", "unknown")),
+                evidence_ref=str(item.get("evidence_ref", "")),
+            )
+            for item in metrics_raw
+            if isinstance(item, dict)
+        ]
+        return WeeklyEvidenceRun(
+            report_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            domain=row["domain"],
+            period_start=row["period_start"],
+            period_end=row["period_end"],
+            status=row.get("status", "completed"),
+            generated_at=row.get("generated_at", ""),
+            score=int(row["score"]) if row.get("score") is not None else None,
+            band=row.get("band", ""),
+            metrics=metrics,
+            artifact_json_uri=row.get("artifact_json_uri", ""),
+            artifact_html_uri=row.get("artifact_html_uri", ""),
+            summary=row.get("summary", ""),
+            action_plan=action_plan if isinstance(action_plan, dict) else {},
+        )
+
     def _row_agent_usage_event(self, row: dict) -> AgentUsageEvent:
         evidence: dict[str, object] = {}
         try:
@@ -651,6 +785,19 @@ class SupabasePlatformStore:
             evidence=evidence,
             created_at=str(row.get("created_at", "")),
         )
+
+    @staticmethod
+    def _metric_to_dict(metric: WeeklyEvidenceMetric) -> dict[str, object]:
+        return {
+            "key": metric.key,
+            "label": metric.label,
+            "value": metric.value,
+            "previous_value": metric.previous_value,
+            "delta": metric.delta,
+            "unit": metric.unit,
+            "status": metric.status,
+            "evidence_ref": metric.evidence_ref,
+        }
 
     @staticmethod
     def _count_by(events: list[AgentUsageEvent], attr: str, *, limit: int = 8) -> dict[str, int]:

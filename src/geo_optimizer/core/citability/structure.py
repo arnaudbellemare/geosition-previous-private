@@ -10,9 +10,10 @@ from __future__ import annotations
 import functools
 import json
 import re
+from datetime import datetime, timezone
 
+from geo_optimizer.core.citability._helpers import _extract_dates_from_soup, _get_clean_text
 from geo_optimizer.models.results import MethodScore
-from geo_optimizer.core.citability._helpers import _get_clean_text
 
 # ─── Shared regex used across multiple functions ──────────────────────────────
 
@@ -46,6 +47,207 @@ _SNIPPET_DEF_RE = re.compile(
     r"|è|sono|si\s+riferisce\s+a|significa)\b",
     re.IGNORECASE,
 )
+
+_PRICE_RE = re.compile(
+    r"(?:[$€£]\s?\d+(?:[.,]\d+)*(?:\s?/\s?(?:mo|month|yr|year))?)"
+    r"|\b(?:price|pricing|costs?|starts? at|from|plans?|tarif|tarification)\b.{0,48}\b\d+",
+    re.IGNORECASE,
+)
+
+_VALUE_RE = re.compile(
+    r"\b(?:helps?|for|built for|designed for|so you can|you get|unlock|save|increase|reduce|improve|"
+    r"customers?|reviews?|case stud(?:y|ies)|testimonial|trusted by|rated|stars?)\b",
+    re.IGNORECASE,
+)
+
+_SPEC_RE = re.compile(
+    r"\b(?:specifications?|technical|api|schema|json-ld|sla|uptime|latency|gb|mb|ms|seconds?|version|"
+    r"features?|supported|integration|compliance|soc\s?2|gdpr)\b",
+    re.IGNORECASE,
+)
+
+_CONFIDENT_RE = re.compile(
+    r"\b(?:is|are|will|must|does|provides|delivers|supports|includes|prevents|improves|reduces|"
+    r"wins?|beats?|ranks?|cites?)\b",
+    re.IGNORECASE,
+)
+
+_HEDGE_BRIEF_RE = re.compile(
+    r"\b(?:might|may|could|possibly|probably|generally|often|usually|seems?|appears?|"
+    r"we think|we believe|in many cases)\b",
+    re.IGNORECASE,
+)
+
+_EVIDENCE_RE = re.compile(
+    r"\b(?:according to|study|research|survey|data|report|trial|benchmark|tested|measured|found that|"
+    r"source|citation|evidence|methodology)\b",
+    re.IGNORECASE,
+)
+
+_CONTRADICTION_RE = re.compile(
+    r"\b(?:contradicts?|conflicting|inconsistent|on the contrary|cannot both|but not|except when)\b",
+    re.IGNORECASE,
+)
+
+_SOCIAL_PROOF_RE = re.compile(
+    r"\b(?:testimonial|review|rated|stars?|trusted by|customers?|case stud(?:y|ies)|"
+    r"used by|adopted by|recommended by)\b",
+    re.IGNORECASE,
+)
+
+_INDEXABLE_RE = re.compile(r"\b(?:noindex|nofollow)\b", re.IGNORECASE)
+
+def _iter_jsonld_items(soup) -> list[dict]:
+    """Return JSON-LD dict items, including nested @graph entries."""
+    items: list[dict] = []
+    pending: list[object] = []
+
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        pending.extend(data if isinstance(data, list) else [data])
+
+    while pending:
+        item = pending.pop(0)
+        if not isinstance(item, dict):
+            continue
+        items.append(item)
+        graph = item.get("@graph")
+        if isinstance(graph, list):
+            pending.extend(graph)
+
+    return items
+
+
+def _jsonld_types(item: dict) -> list[str]:
+    """Normalize JSON-LD @type values to a list of strings."""
+    schema_type = item.get("@type", "")
+    if isinstance(schema_type, list):
+        return [str(value) for value in schema_type]
+    return [str(schema_type)] if schema_type else []
+
+
+def _has_product_price_schema(items: list[dict]) -> bool:
+    """Detect Product schema with offer pricing."""
+    for item in items:
+        if "Product" not in _jsonld_types(item):
+            continue
+        offers = item.get("offers") or item.get("offer") or {}
+        if isinstance(offers, list):
+            offers = offers[0] if offers else {}
+        if isinstance(offers, dict) and bool(offers.get("price") or offers.get("lowPrice")):
+            return True
+    return False
+
+
+def _has_rating_schema(items: list[dict]) -> bool:
+    """Detect aggregate rating/review schema used as social proof."""
+    for item in items:
+        if item.get("aggregateRating") or item.get("review"):
+            return True
+        if any(schema_type in ("AggregateRating", "Review") for schema_type in _jsonld_types(item)):
+            return True
+    return False
+
+
+def _schema_has_dates(items: list[dict]) -> bool:
+    """Detect content date fields in JSON-LD."""
+    return any(bool(item.get("dateModified") or item.get("datePublished")) for item in items)
+
+
+def _has_indexable_meta(soup) -> bool:
+    """Return True when robots meta tags do not block indexing."""
+    robots_meta = soup.find_all("meta", attrs={"name": re.compile(r"robots", re.I)})
+    return not any(_INDEXABLE_RE.search(meta.get("content", "")) for meta in robots_meta)
+
+
+def _pass_fail(value: bool) -> str:
+    """Normalize a readiness boolean to a stable status string."""
+    return "pass" if value else "fail"
+
+
+def _manual_status(value: bool | None) -> str:
+    """Normalize a query-aware factor that may still need external context."""
+    if value is None:
+        return "manual_review"
+    return _pass_fail(value)
+
+
+def _factor(name: str, status: str, detail: str, evidence: object | None = None) -> dict[str, object]:
+    """Build a stable content-brief factor payload."""
+    payload: dict[str, object] = {"name": name, "status": status, "detail": detail}
+    if evidence is not None:
+        payload["evidence"] = evidence
+    return payload
+
+
+def _brief_details(details: object) -> dict:
+    """Return MethodScore details as a plain dict for downstream composition."""
+    if isinstance(details, dict):
+        return details
+    extra = getattr(details, "extra", None)
+    return extra if isinstance(extra, dict) else {}
+
+
+def _tokens(text: str) -> set[str]:
+    """Extract significant lowercase tokens for query/source matching."""
+    stop = {
+        "about",
+        "after",
+        "and",
+        "are",
+        "best",
+        "for",
+        "from",
+        "how",
+        "into",
+        "the",
+        "this",
+        "top",
+        "what",
+        "when",
+        "where",
+        "which",
+        "with",
+        "your",
+    }
+    return {token for token in re.findall(r"[a-z0-9][a-z0-9-]{2,}", text.lower()) if token not in stop}
+
+
+def _extract_response_sources(ai_response: str) -> list[str]:
+    """Extract URL-like sources from an AI response."""
+    return re.findall(r"https?://[^\s)\]\"']+", ai_response)
+
+
+def _contains_source(text: str, source: str) -> bool:
+    """Case-insensitive source/brand containment check."""
+    source_norm = source.strip().lower()
+    if not source_norm:
+        return False
+    return source_norm in text.lower()
+
+
+def _first_ranked_candidate(ai_response: str) -> str:
+    """Return the first ranked/bulleted answer line, falling back to the opening text."""
+    for line in ai_response.splitlines():
+        cleaned = line.strip()
+        if not cleaned:
+            continue
+        if re.match(r"^(?:1[\).:-]|\#1\b|[-*•])\s*", cleaned):
+            return cleaned
+    return ai_response.strip()[:500]
+
+
+def _topic_match(target_query: str, text: str) -> tuple[bool | None, float]:
+    """Estimate whether response context overlaps the target query."""
+    query_terms = _tokens(target_query)
+    if not query_terms:
+        return None, 0.0
+    text_terms = _tokens(text)
+    overlap = len(query_terms & text_terms) / max(len(query_terms), 1)
+    return overlap >= 0.5, round(overlap, 2)
 
 
 # ─── 10. Answer-First Structure (+25%) — AutoGEO ICLR 2026 ───────────────────
@@ -455,6 +657,346 @@ def detect_chunk_quotability(soup) -> MethodScore:
             "candidate_paragraphs": candidate_count,
             "quotable_paragraphs": quotable_count,
             "ratio": round(ratio, 2),
+        },
+    )
+
+
+# ─── AI-era Content Brief Readiness ──────────────────────────────────────────
+
+
+def detect_ai_search_content_brief(soup, clean_text: str | None = None) -> MethodScore:
+    """Roll up AI-era content-brief gatekeepers into one readiness view.
+
+    This check intentionally reuses the same evidence families as the individual
+    citability methods, then groups them the way the 2026 answer-engine workflow
+    does: gatekeepers first, differentiators second, formatting last. Topic
+    match and top recommendation/list position require query + AI-answer context,
+    so static HTML audits expose them as manual-review factors.
+    """
+    body_text = clean_text or _get_clean_text(soup)
+    words = re.findall(r"\b[\w'-]+\b", body_text.lower())
+    word_count = len(words)
+    jsonld_items = _iter_jsonld_items(soup)
+    dates = _extract_dates_from_soup(soup)
+
+    headings = soup.find_all(["h2", "h3", "h4"])
+    answer_first_sections = 0
+    snippet_sections = 0
+    question_headings = 0
+    comparison_headings = 0
+    for heading in headings:
+        heading_text = heading.get_text(" ", strip=True)
+        next_p = heading.find_next("p")
+        if not next_p:
+            continue
+        p_text = next_p.get_text(" ", strip=True)
+        first_150 = p_text[:150]
+        if _FACT_RE.search(first_150):
+            answer_first_sections += 1
+        if heading_text.endswith("?"):
+            question_headings += 1
+            if 5 <= len(p_text.split()) <= 60:
+                snippet_sections += 1
+        elif _SNIPPET_DEF_RE.search(first_150):
+            snippet_sections += 1
+        if re.search(r"\b(?:vs\.?|versus|compare|comparison|alternatives?|pros?\s+(?:and|&)\s+cons?)\b", heading_text, re.I):
+            comparison_headings += 1
+
+    quotable_paragraphs = 0
+    evidence_paragraphs = 0
+    for paragraph in soup.find_all("p"):
+        text = paragraph.get_text(" ", strip=True)
+        paragraph_words = len(text.split())
+        if 50 <= paragraph_words <= 150 and _CITABLE_FACT_NUMERIC_RE.search(text):
+            quotable_paragraphs += 1
+        if _EVIDENCE_RE.search(text) or paragraph.find("a", href=True):
+            evidence_paragraphs += 1
+
+    confident_markers = len(_CONFIDENT_RE.findall(body_text))
+    hedge_markers = len(_HEDGE_BRIEF_RE.findall(body_text))
+    confident_language = confident_markers >= max(2, hedge_markers + 1)
+    contradiction_markers = len(_CONTRADICTION_RE.findall(body_text))
+    technical_specs = bool(_SPEC_RE.search(body_text) or soup.find("table") or soup.find(["code", "pre"]))
+
+    repeated_terms = 0
+    stuffing_detected = False
+    if word_count >= 50:
+        stop_words = {
+            "about",
+            "after",
+            "again",
+            "also",
+            "because",
+            "between",
+            "content",
+            "from",
+            "have",
+            "into",
+            "that",
+            "their",
+            "there",
+            "this",
+            "with",
+            "your",
+        }
+        counts = {}
+        for word in words:
+            if len(word) < 4 or word in stop_words:
+                continue
+            counts[word] = counts.get(word, 0) + 1
+        repeated_terms = sum(1 for count in counts.values() if count / word_count > 0.05 and count >= 8)
+        stuffing_detected = repeated_terms >= 2
+
+    price_schema = _has_product_price_schema(jsonld_items)
+    price_text = bool(_PRICE_RE.search(body_text))
+    fresh_date = bool(dates["dateModified"] or dates["datePublished"] or _schema_has_dates(jsonld_items))
+    current_year = datetime.now(tz=timezone.utc).year
+    current_year_reference = bool(re.search(rf"\b{current_year}\b", body_text))
+    comparison_text = bool(
+        comparison_headings
+        or re.search(r"\b(?:vs\.?|versus|compare|comparison|alternatives?|pros?\s+(?:and|&)\s+cons?)\b", body_text, re.I)
+    )
+    value_proposition = bool(_VALUE_RE.search(body_text))
+    social_proof_schema = _has_rating_schema(jsonld_items)
+    social_proof = bool(_SOCIAL_PROOF_RE.search(body_text) or social_proof_schema)
+    crawlable = _has_indexable_meta(soup)
+    retrieval_structure = bool(
+        soup.find(["main", "article"])
+        or len(headings) >= 2
+        or re.search(r"\b(?:research shows|best practice|how to|what is|why does)\b", body_text, re.I)
+    )
+    formatting_structure = bool(len(headings) >= 2 or soup.find(["ul", "ol", "table"]))
+
+    checks = {
+        "price_or_product_detail": price_schema or price_text,
+        "fresh_or_temporally_current": fresh_date or current_year_reference,
+        "technical_specifications": technical_specs,
+        "comparison_ready": comparison_text,
+        "confident_language": confident_language,
+        "evidence_backed": evidence_paragraphs >= 1 or bool(_EVIDENCE_RE.search(body_text)),
+        "no_internal_contradictions": contradiction_markers == 0,
+        "social_proof_present": social_proof,
+        "value_proposition": value_proposition,
+        "answer_first_sections": answer_first_sections >= 1,
+        "snippet_ready_sections": snippet_sections >= 1,
+        "quotable_chunks": quotable_paragraphs >= 1,
+        "no_keyword_stuffing": not stuffing_detected,
+        "retrievable_and_indexable": crawlable and retrieval_structure,
+        "formatting_structure": formatting_structure,
+    }
+    passed = sum(1 for value in checks.values() if value)
+    total = len(checks)
+    missing = [name for name, value in checks.items() if not value]
+    static_gatekeepers_pass = checks["price_or_product_detail"] and checks["fresh_or_temporally_current"]
+    readiness = (
+        "pass"
+        if passed >= 10 and static_gatekeepers_pass and checks["no_keyword_stuffing"] and checks["retrievable_and_indexable"]
+        else "fail"
+    )
+    full_readiness = "manual_review" if readiness == "pass" else "fail"
+
+    factor_groups = {
+        "gatekeepers": [
+            _factor(
+                "topic_match",
+                "manual_review",
+                "Requires the target query/topic and AI response context; static HTML cannot prove perfect topic match.",
+            ),
+            _factor(
+                "explicit_price_info",
+                _pass_fail(checks["price_or_product_detail"]),
+                "Product/service price is present in Product schema or visible pricing text.",
+                {"has_product_price_schema": price_schema, "has_price_text": price_text},
+            ),
+            _factor(
+                "recent_timestamp",
+                _pass_fail(checks["fresh_or_temporally_current"]),
+                "Recent date signal or current-year reference is present.",
+                {
+                    "date_modified": dates["dateModified"],
+                    "date_published": dates["datePublished"],
+                    "has_current_year_reference": current_year_reference,
+                },
+            ),
+            _factor(
+                "top_list_position",
+                "manual_review",
+                "Requires querying the answer engine and checking whether this source/brand is ranked first.",
+            ),
+        ],
+        "differentiators": [
+            _factor(
+                "technical_specifications",
+                _pass_fail(checks["technical_specifications"]),
+                "Specs, feature tables, technical terms, or code-like detail are present.",
+            ),
+            _factor(
+                "comparisons",
+                _pass_fail(checks["comparison_ready"]),
+                "Comparison, alternatives, vs, or pros/cons language is present.",
+                {"comparison_headings": comparison_headings},
+            ),
+            _factor(
+                "confident_language",
+                _pass_fail(checks["confident_language"]),
+                "Assertive claims outnumber hedging markers.",
+                {"confident_markers": confident_markers, "hedge_markers": hedge_markers},
+            ),
+            _factor(
+                "evidence_backed_claims",
+                _pass_fail(checks["evidence_backed"]),
+                "Claims are supported by sources, data, research, methodology, or outbound evidence links.",
+                {"evidence_paragraphs": evidence_paragraphs},
+            ),
+            _factor(
+                "no_internal_contradictions",
+                _pass_fail(checks["no_internal_contradictions"]),
+                "No contradiction/conflict markers were detected in the page text.",
+                {"contradiction_markers": contradiction_markers},
+            ),
+            _factor(
+                "value_proposition_and_social_proof",
+                _pass_fail(checks["value_proposition"] and checks["social_proof_present"]),
+                "Value proposition and trust/social proof signals are present.",
+                {"has_value_proposition": value_proposition, "has_social_proof": social_proof},
+            ),
+        ],
+        "low_priority": [
+            _factor(
+                "formatting_structure_only",
+                _pass_fail(checks["formatting_structure"]),
+                "Headings, lists, or tables help readability, but formatting alone is low impact.",
+            )
+        ],
+        "retrieval_path": [
+            _factor(
+                "retrievable_and_indexable",
+                _pass_fail(checks["retrievable_and_indexable"]),
+                "Page appears indexable and has enough semantic structure for retrieval.",
+                {"indexable": crawlable, "retrieval_structure": retrieval_structure},
+            )
+        ],
+    }
+
+    return MethodScore(
+        name="ai_search_content_brief",
+        label="AI Search Content Brief",
+        detected=readiness == "pass",
+        score=min(passed, 10),
+        max_score=10,
+        impact="readiness",
+        details={
+            "readiness": readiness,
+            "full_readiness": full_readiness,
+            "passed": passed,
+            "total": total,
+            "checks": {name: _pass_fail(value) for name, value in checks.items()},
+            "factor_groups": factor_groups,
+            "manual_review_required": ["topic_match", "top_list_position"],
+            "missing": missing,
+            "answer_first_sections": answer_first_sections,
+            "snippet_ready_sections": snippet_sections,
+            "question_headings": question_headings,
+            "comparison_headings": comparison_headings,
+            "quotable_paragraphs": quotable_paragraphs,
+            "evidence_paragraphs": evidence_paragraphs,
+            "confident_markers": confident_markers,
+            "hedge_markers": hedge_markers,
+            "contradiction_markers": contradiction_markers,
+            "has_product_price_schema": price_schema,
+            "has_price_text": price_text,
+            "has_date_signal": fresh_date,
+            "has_current_year_reference": current_year_reference,
+            "has_social_proof_schema": social_proof_schema,
+            "has_value_proposition": value_proposition,
+            "repeated_terms": repeated_terms,
+            "indexable": crawlable,
+            "retrieval_structure": retrieval_structure,
+            "source": "arXiv:2605.25517",
+        },
+    )
+
+
+def resolve_ai_search_content_brief_context(
+    brief: MethodScore,
+    *,
+    target_query: str,
+    source: str,
+    ai_response: str,
+    cited_sources: list[str] | None = None,
+) -> MethodScore:
+    """Resolve query-aware AI-search brief factors from answer-engine context.
+
+    Static page analysis cannot know whether a page perfectly matches the
+    user's query or appears first in an AI answer. This second-stage resolver
+    accepts the AI response/citation context and fills those factors without
+    performing any network access or model calls.
+    """
+    explicit_sources = [item for item in (cited_sources or []) if item]
+    response_sources = _extract_response_sources(ai_response)
+    all_sources = explicit_sources + [item for item in response_sources if item not in explicit_sources]
+
+    source_text = " ".join(all_sources)
+    source_cited = _contains_source(source_text, source) or _contains_source(ai_response, source)
+    first_candidate = _first_ranked_candidate(ai_response)
+    top_recommendation = _contains_source(first_candidate, source)
+    topic_match, topic_overlap = _topic_match(target_query, ai_response)
+
+    brief_data = _brief_details(brief.details)
+    factor_groups = dict(brief_data.get("factor_groups", {}))
+    gatekeepers = list(factor_groups.get("gatekeepers", []))
+    updated_gatekeepers = []
+    for factor in gatekeepers:
+        if not isinstance(factor, dict):
+            updated_gatekeepers.append(factor)
+            continue
+        factor = dict(factor)
+        if factor.get("name") == "topic_match":
+            factor["status"] = _manual_status(topic_match)
+            factor["evidence"] = {
+                "target_query": target_query,
+                "query_overlap": topic_overlap,
+            }
+        elif factor.get("name") == "top_list_position":
+            factor["status"] = _pass_fail(top_recommendation)
+            factor["evidence"] = {
+                "first_candidate": first_candidate,
+                "source": source,
+            }
+        updated_gatekeepers.append(factor)
+    factor_groups["gatekeepers"] = updated_gatekeepers
+
+    if not source_cited:
+        readiness = "retrieval_gap"
+        next_step = "Focus on retrieval: improve traditional SEO, ranking, and crawl/indexability before content-factor tuning."
+    elif top_recommendation and topic_match is not False:
+        readiness = "top_recommendation"
+        next_step = "High GEO visibility reached; re-test periodically and track factor deltas."
+    else:
+        readiness = "content_gap"
+        next_step = "Fix failed gatekeepers and differentiators, then re-query the answer engine."
+
+    return MethodScore(
+        name="ai_search_query_readiness",
+        label="AI Search Query Readiness",
+        detected=readiness == "top_recommendation",
+        score=3 if readiness == "top_recommendation" else 1 if source_cited else 0,
+        max_score=3,
+        impact="query-aware readiness",
+        details={
+            "readiness": readiness,
+            "target_query": target_query,
+            "source": source,
+            "source_cited": source_cited,
+            "top_recommendation": top_recommendation,
+            "topic_match": topic_match,
+            "topic_overlap": topic_overlap,
+            "first_candidate": first_candidate,
+            "cited_sources": all_sources,
+            "factor_groups": factor_groups,
+            "next_step": next_step,
+            "source_brief_readiness": brief_data.get("readiness"),
+            "source_brief_missing": brief_data.get("missing", []),
         },
     )
 

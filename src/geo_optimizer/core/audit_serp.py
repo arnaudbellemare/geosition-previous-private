@@ -226,16 +226,16 @@ def _search_google(keyword: str) -> list[dict]:
     def _resolve_bing_url(href: str) -> str:
         if "bing.com/ck/a" not in href:
             return href
-        parsed = urllib.parse.urlparse(href)
-        qs = urllib.parse.parse_qs(parsed.query)
-        # The real URL is encoded in the path after unquoting
-        # Try to extract it from the URL directly
+        from geo_optimizer.utils.http import fetch_url
+
         try:
-            r = requests.head(href, headers=_HEADERS, timeout=5, allow_redirects=True)
+            r, err = fetch_url(href, timeout=5, max_size=256 * 1024)
+            if err or r is None:
+                return ""
             final = r.url
             if "bing.com" not in final:
                 return final
-        except requests.exceptions.RequestException:
+        except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError):
             pass
         return ""
 
@@ -270,19 +270,15 @@ def _search_google(keyword: str) -> list[dict]:
 
 def _analyze_competitor(rank: int, url: str, title: str, description: str) -> SerpCompetitor:
     """Fetch a competitor URL and extract SEO signals."""
-    import requests
     from bs4 import BeautifulSoup
 
     comp = SerpCompetitor(rank=rank, url=url, title=title, description=description)
 
     try:
-        r = requests.get(
-            url,
-            headers=_HEADERS,
-            timeout=10,
-            allow_redirects=True,
-        )
-        if r.status_code != 200:
+        from geo_optimizer.utils.http import fetch_url
+
+        r, err = fetch_url(url, timeout=10)
+        if err or r is None or r.status_code != 200:
             return comp
 
         soup = BeautifulSoup(r.text, "html.parser")

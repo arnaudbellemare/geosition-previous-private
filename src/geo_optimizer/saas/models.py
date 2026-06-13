@@ -72,6 +72,40 @@ class OrgBenchmarkLink:
 
 
 @dataclass
+class WeeklyEvidenceMetric:
+    """One normalized metric in a weekly company evidence report."""
+
+    key: str = ""
+    label: str = ""
+    value: str = ""
+    previous_value: str = ""
+    delta: str = ""
+    unit: str = ""
+    status: str = "unknown"
+    evidence_ref: str = ""
+
+
+@dataclass
+class WeeklyEvidenceRun:
+    """Durable weekly GEO/SEO/CRO evidence report for one verified domain."""
+
+    report_id: int = 0
+    org_id: int = 0
+    domain: str = ""
+    period_start: str = ""
+    period_end: str = ""
+    status: str = "completed"
+    generated_at: str = ""
+    score: int | None = None
+    band: str = ""
+    metrics: list[WeeklyEvidenceMetric] = field(default_factory=list)
+    artifact_json_uri: str = ""
+    artifact_html_uri: str = ""
+    summary: str = ""
+    action_plan: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass
 class PlatformRun:
     """Durable platform job/run record for audits, benchmarks, and future collection work."""
 
@@ -149,5 +183,6 @@ class PlatformDashboard:
     prompts: list[OrgPrompt] = field(default_factory=list)
     recent_benchmarks: list[OrgBenchmarkLink] = field(default_factory=list)
     recent_runs: list[PlatformRun] = field(default_factory=list)
+    recent_weekly_reports: list[WeeklyEvidenceRun] = field(default_factory=list)
     index_summary: IndexTelemetrySummary = field(default_factory=IndexTelemetrySummary)
     primary_verified_domain: str = ""

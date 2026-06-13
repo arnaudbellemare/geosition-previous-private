@@ -152,6 +152,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/test_integration.py" = ["E402"]
+"src/geo_optimizer/cli/geosition_cmd.py" = ["UP006", "UP035", "UP045"]
 
 [tool.mypy]
 python_version = "3.9"

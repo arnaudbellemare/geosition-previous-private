@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import secrets
 import time
@@ -18,6 +19,7 @@ from geo_optimizer.saas.domain_verify import dns_verify_hostname, https_verify_u
 from geo_optimizer.saas.service import PlatformService
 
 router = APIRouter(tags=["platform"])
+_logger = logging.getLogger(__name__)
 _TEMPLATES = Path(__file__).parent / "templates" / "platform"
 _PLATFORM_ASSETS = _TEMPLATES / "assets"
 _service: PlatformService | None = None
@@ -37,6 +39,18 @@ def _get_service() -> PlatformService:
     if _service is None:
         _service = PlatformService()
     return _service
+
+
+def _platform_service_http_error(exc: RuntimeError) -> HTTPException:
+    message = str(exc)
+    if "Vercel platform auth requires durable Supabase storage" in message:
+        detail = (
+            "Platform storage is not configured. Set SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL and "
+            "SUPABASE_SERVICE_ROLE_KEY in Vercel."
+        )
+    else:
+        detail = "Platform storage is unavailable. Check the server database configuration and try again."
+    return HTTPException(status_code=503, detail=detail)
 
 
 # Larger body limit for answers upload (parent app middleware allows 4KB globally)
@@ -114,6 +128,12 @@ class RetrievalProbeBody(BaseModel):
 class SerpCheckBody(BaseModel):
     domain: str
     keyword: str
+
+
+class WeeklyReportBody(BaseModel):
+    domain: str
+    answers: Optional[object] = None  # noqa: UP045 - Pydantic evaluates request models on Python 3.9.
+    lighthouse_provider: str = "none"
 
 
 class HostedCollectionBody(BaseModel):
@@ -238,6 +258,20 @@ def _run_list_item(run) -> str:
         '<li class="platform-run-row">'
         f"<span><strong>{_html(run.kind.title())}</strong> · {_html(run.domain)}</span>"
         f'<span class="run-status run-status-{_html(run.status)}">{_html(run.status)}</span>'
+        f"<span>{_html(score)}</span>"
+        f"<small>{_html(detail)}</small>"
+        "</li>"
+    )
+
+
+def _weekly_report_item(report) -> str:
+    """Render a concise weekly report row for the dashboard."""
+    score = "--" if report.score is None else f"{report.score}/100"
+    detail = report.summary or report.status
+    return (
+        '<li class="platform-run-row">'
+        f"<span><strong>Weekly evidence</strong> · {_html(report.domain)}</span>"
+        f'<span class="run-status run-status-{_html(report.status)}">{_html(report.status)}</span>'
         f"<span>{_html(score)}</span>"
         f"<small>{_html(detail)}</small>"
         "</li>"
@@ -460,6 +494,8 @@ def require_token(request: Request) -> str:
         _get_service().require_session(token)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
     return token
 
 
@@ -570,6 +606,12 @@ async def platform_dashboard_page(request: Request):
     if not runs_html:
         runs_html = "<li>No platform runs yet.</li>"
     html = html.replace("{{RUNS}}", runs_html)
+    weekly_reports_html = ""
+    for report in dash.recent_weekly_reports:
+        weekly_reports_html += _weekly_report_item(report)
+    if not weekly_reports_html:
+        weekly_reports_html = "<li>No weekly evidence reports yet.</li>"
+    html = html.replace("{{WEEKLY_REPORTS}}", weekly_reports_html)
     summary = dash.index_summary
     html = html.replace("{{INDEX_EVENTS}}", _html(summary.total_events))
     html = html.replace("{{INDEX_CITATION_RATE}}", _html(f"{summary.citation_rate:.0%}"))
@@ -603,17 +645,28 @@ async def platform_index_page(request: Request):
 async def api_register(body: RegisterBody, request: Request):
     _enforce_platform_rate_limit(request, bucket="auth")
     try:
-        payload = _get_service().register(email=body.email, password=body.password, org_name=body.org_name)
+        service = _get_service()
+        payload = service.register(email=body.email, password=body.password, org_name=body.org_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
+    except Exception as exc:
+        _logger.exception("Platform registration failed")
+        raise HTTPException(status_code=500, detail="Registration failed. Try again soon.") from exc
     if body.domain.strip():
         try:
-            payload["domain_verification"] = _get_service().add_website_domain(
+            payload["domain_verification"] = service.add_website_domain(
                 payload["session"]["token"],
                 body.domain,
             )
         except ValueError as exc:
             payload["domain_error"] = str(exc)
+        except RuntimeError as exc:
+            raise _platform_service_http_error(exc) from exc
+        except Exception as exc:
+            _logger.exception("Platform domain registration failed")
+            raise HTTPException(status_code=500, detail="Domain registration failed. Try again soon.") from exc
     response = JSONResponse(payload)
     _set_session_cookies(response, request, payload["session"]["token"])
     return response
@@ -629,15 +682,26 @@ async def api_login(body: LoginBody, request: Request):
         return response
     except ValueError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
+    except Exception as exc:
+        _logger.exception("Platform login failed")
+        raise HTTPException(status_code=500, detail="Login failed. Try again soon.") from exc
 
 
 @router.post("/api/v1/auth/forgot-password")
 async def api_forgot_password(body: ForgotPasswordBody, request: Request):
     _enforce_platform_rate_limit(request, bucket="auth")
-    return _get_service().request_password_reset(
-        email=body.email,
-        base_url=str(request.base_url),
-    )
+    try:
+        return _get_service().request_password_reset(
+            email=body.email,
+            base_url=str(request.base_url),
+        )
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
+    except Exception as exc:
+        _logger.exception("Platform password reset request failed")
+        raise HTTPException(status_code=500, detail="Password reset request failed. Try again soon.") from exc
 
 
 @router.post("/api/v1/auth/reset-password")
@@ -647,6 +711,11 @@ async def api_reset_password(body: ResetPasswordBody, request: Request):
         return _get_service().reset_password(token=body.token, password=body.password)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
+    except Exception as exc:
+        _logger.exception("Platform password reset failed")
+        raise HTTPException(status_code=500, detail="Password reset failed. Try again soon.") from exc
 
 
 @router.post("/api/v1/auth/logout")
@@ -689,6 +758,7 @@ async def api_dashboard(token: str = Depends(require_token)):
         "prompts": [asdict(p) for p in dash.prompts],
         "recent_benchmarks": [asdict(b) for b in dash.recent_benchmarks],
         "recent_runs": [asdict(r) for r in dash.recent_runs],
+        "recent_weekly_reports": [asdict(r) for r in dash.recent_weekly_reports],
         "index_summary": asdict(dash.index_summary),
     }
 
@@ -696,6 +766,42 @@ async def api_dashboard(token: str = Depends(require_token)):
 @router.get("/api/v1/runs")
 async def api_platform_runs(kind: str = "", token: str = Depends(require_token)):
     return _get_service().list_runs(token, kind=kind.strip().lower())
+
+
+@router.get("/api/v1/reports/weekly")
+async def api_weekly_reports(domain: str = "", limit: int = 12, token: str = Depends(require_token)):
+    try:
+        return {"reports": _get_service().list_weekly_reports(token, domain=domain, limit=limit)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/api/v1/reports/weekly/latest")
+async def api_weekly_report_latest(domain: str = "", token: str = Depends(require_token)):
+    try:
+        report = _get_service().latest_weekly_report(token, domain=domain)
+        return {"report": report}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/reports/weekly/run")
+async def api_weekly_report_run(body: WeeklyReportBody, token: str = Depends(require_expensive_write_token)):
+    provider = body.lighthouse_provider.strip().lower() or "none"
+    if provider not in {"pagespeed", "cli", "none"}:
+        raise HTTPException(status_code=400, detail="lighthouse_provider must be pagespeed, cli, or none")
+    answers = body.answers if isinstance(body.answers, (dict, list)) else None
+    try:
+        return _get_service().run_weekly_evidence_report(
+            token,
+            domain=body.domain,
+            answers_payload=answers,
+            lighthouse_provider=provider,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @router.post("/api/v1/domains")

@@ -1,6 +1,7 @@
 # GEOSITION Platform (SaaS MVP)
 
-Multi-tenant workspace: work-email signup, domain verification, GEO audit, and AI benchmark runs.
+Multi-tenant workspace: work-email signup, domain verification, GEO audit, AI benchmark runs, and GEOSITION
+Index telemetry for observed AI answer usage.
 
 ## Storage tiers
 
@@ -58,7 +59,6 @@ GEOSITION_SMTP_SSL=0
 Without webhook or SMTP delivery, local development still shows a one-time reset URL on the page. Hosted Vercel
 deployments do not expose development reset links.
 
-
 ## Gestion Velora example
 
 See **`examples/gestionvelora/README.md`** — workspace `info@gestionvelora.com`, site `www.gestionvelora.com`.
@@ -88,7 +88,58 @@ Open:
 4. **Verify** via DNS TXT on `_geo-verify.yourcompany.com` or HTTPS `/.well-known/geo-verify.txt`.
 5. Add **competitors** and **prompts**.
 6. Paste **answers.json** (from `geo benchmark collect` or geo-aeo-tracker export) and **Run benchmark**.
-7. Optional: **Run audit** for on-site GEO score.
+7. Review **GEOSITION Index** usage events created from the benchmark, or record observed AI answers manually.
+8. Optional: **Run audit** for on-site GEO score.
+
+## Hosted collection after verification
+
+Hosted deployments can queue answer collection automatically after DNS/HTTPS verification:
+
+```bash
+export GEOSITION_AUTO_COLLECTION_ON_VERIFY=1
+export PERPLEXITY_API_KEY=...
+export GEOSITION_WORKER_TOKEN=...
+# optional:
+export GEMINI_API_KEY=...
+export GEOSITION_COLLECTION_PROVIDERS=perplexity,gemini
+```
+
+When enabled, successful domain verification creates a queued `collection` platform run. If provider credentials are
+available, a hosted worker can collect starter prompts, run the benchmark, and write benchmark-derived Index events. If
+no provider credentials are configured, the run completes with `no_provider_credentials` so the dashboard can show the
+next setup step instead of pretending telemetry exists.
+
+API:
+
+- `GET /api/v1/collection/status?domain=example.com` — provider readiness and latest collection runs.
+- `POST /api/v1/collection/start` — manually queue hosted collection for a verified domain.
+- `POST /api/v1/collection/run` — execute the next queued hosted collection from a worker context. Requires
+  `X-GEOSITION-Worker-Token: $GEOSITION_WORKER_TOKEN`; normal browser/session users can only queue work.
+
+## GEOSITION Index telemetry
+
+The Index layer is the content-owner usage ledger. It records how a verified domain is surfaced, cited, or
+recommended in AI answers, then rolls those observations into citation rate, top recommendation rate, agent coverage,
+top queries, top pages, and estimated value units.
+
+Each event stores:
+
+- `source_type`: `manual_ai_answer`, `benchmark`, `crawler_log`, `retrieval_probe`, `serp_check`, or `partner_api`
+- agent/provider, query, answer excerpt, cited URL, citation rank
+- surfaced/cited/top-recommendation booleans
+- confidence, evidence metadata, and estimated value units
+
+Current feeds:
+
+- `/platform` benchmark runs automatically create `benchmark` events.
+- Hosted collection can be queued automatically after verification when providers are configured; a worker-token-gated
+  hosted worker then collects answers, runs the benchmark, and creates `benchmark` events.
+- `/api/v1/index/events` records manually observed AI answers for verified domains.
+- `/api/v1/index/summary` returns the content-owner dashboard contract.
+- `/platform/index/check?domain=example.com` provides the public domain preview/claim funnel.
+
+Value units are an internal attribution estimate, not a payout or legal valuation. They are the stable bridge toward
+retrieval probes, data partnerships, and future compensation experiments.
 
 ## API (Bearer session token)
 
@@ -104,6 +155,9 @@ Open:
 | POST | `/api/v1/prompts` | Add tracking prompt |
 | POST | `/api/v1/audit` | GEO audit (verified domain) |
 | POST | `/api/v1/benchmark/run` | Benchmark from answers JSON |
+| GET | `/api/v1/index/preview` | Public Index preview for a domain |
+| GET | `/api/v1/index/summary` | Verified-domain agent usage summary |
+| POST | `/api/v1/index/events` | Record observed AI answer usage |
 
 Session token: response `session.token` or cookie `geo_session`.
 

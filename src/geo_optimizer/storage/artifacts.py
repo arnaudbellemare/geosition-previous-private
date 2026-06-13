@@ -6,7 +6,6 @@ import json
 import os
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional
 
 from geo_optimizer.storage.paths import resolve_collection_home, s3_object_key
 
@@ -51,11 +50,24 @@ class LocalArtifactStore(ArtifactStore):
     def __init__(self, base_dir: Path | None = None):
         self.base_dir = base_dir or resolve_collection_home()
 
+    def _resolve_under_base(self, key: str) -> Path:
+        """Resolve a storage key and ensure it stays under the artifact root."""
+        relative = Path(key)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Artifact key must be a relative path inside the artifact store")
+        path = (self.base_dir / relative).resolve()
+        base = self.base_dir.resolve()
+        try:
+            path.relative_to(base)
+        except ValueError as exc:
+            raise ValueError("Artifact key escapes the artifact store") from exc
+        return path
+
     def _path_for_key(self, key: str, run_id: str = "") -> Path:
         if run_id:
-            path = self.base_dir / "raw" / run_id / Path(key).name
+            path = self._resolve_under_base(str(Path("raw") / run_id / Path(key).name))
         else:
-            path = self.base_dir / key
+            path = self._resolve_under_base(key)
         path.parent.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -65,15 +77,21 @@ class LocalArtifactStore(ArtifactStore):
         return f"file://{path.resolve()}"
 
     def save_text(self, key: str, text: str, *, content_type: str = "text/plain") -> str:
-        path = self.base_dir / key
+        path = self._path_for_key(key)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         return f"file://{path.resolve()}"
 
     def read_text(self, uri: str) -> str:
         if uri.startswith("file://"):
-            return Path(uri[7:]).read_text(encoding="utf-8")
-        path = self.base_dir / uri
+            path = Path(uri[7:]).resolve()
+            base = self.base_dir.resolve()
+            try:
+                path.relative_to(base)
+            except ValueError as exc:
+                raise ValueError("Artifact URI escapes the artifact store") from exc
+            return path.read_text(encoding="utf-8")
+        path = self._path_for_key(uri)
         return path.read_text(encoding="utf-8")
 
 
@@ -168,7 +186,7 @@ def get_artifact_store() -> ArtifactStore:
     return LocalArtifactStore()
 
 
-def get_optional_artifact_store() -> Optional[ArtifactStore]:
+def get_optional_artifact_store() -> ArtifactStore | None:
     """Return S3 store only when configured; None keeps local-only."""
     if os.environ.get("GEO_ARTIFACT_BACKEND", "").strip().lower() != "s3":
         return None

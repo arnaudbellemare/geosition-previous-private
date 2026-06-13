@@ -22,6 +22,7 @@
       <aside class="dash-sidebar">
         <div class="ws-brand" style="padding:0 0.85rem 0.85rem;border-bottom:1px solid var(--border);margin-bottom:0.5rem">{{ORG_NAME}}</div>
         <span class="ws-nav-item active">Workspace</span>
+        <a class="ws-nav-item" href="/platform/index">Index</a>
         <span class="ws-nav-item">Domains</span>
         <span class="ws-nav-item ws-nav-locked" data-requires-verify>Standings</span>
         <span class="ws-nav-item ws-nav-locked" data-requires-verify>Citations</span>
@@ -30,26 +31,43 @@
       <main class="dash-main">
         <div class="container">
           <section class="dash-panel dash-welcome">
+            <p class="auth-step">Step 3 of 4 · Verify domain</p>
             <h2>Your workspace is live</h2>
             <p class="msg">
-              Verify a domain that matches your work email (<strong>{{EMAIL_DOMAIN}}</strong>) to unlock competitors,
-              prompts, GEO audits, and benchmarks. No separate invite—early access is open while we roll out hosted
-              collection and billing.
+              Verify a domain that matches your work email (<strong>{{EMAIL_DOMAIN}}</strong>). Then benchmark prompts,
+              run GEO/SEO/CRO audits, compare competitors, and watch citation value change over time.
             </p>
+            <div class="onboarding-rail" aria-label="Workspace setup">
+              <span class="done">Domain entered</span>
+              <span class="done">Account created</span>
+              <span class="current">Verify ownership</span>
+              <span>Benchmark and track value</span>
+            </div>
           </section>
           <section class="dash-panel">
             <h2>Your website (email domain: {{EMAIL_DOMAIN}})</h2>
             <ul id="domains-list">{{DOMAINS}}</ul>
-            <div class="row">
-              <input id="domain-input" placeholder="www.gestionvelora.com" value="{{EMAIL_DOMAIN}}" />
-              <button id="add-domain" type="button">Add &amp; get verify instructions</button>
+            <div id="domain-status-note" class="domain-status-note" aria-live="polite">
+              <strong>What to do now</strong>
+              <ol>
+                <li>Choose DNS TXT or HTTPS file from the pending domain above.</li>
+                <li>Add that record or file in your website/DNS provider.</li>
+                <li>Click Check DNS or Check HTTPS file here. Once verified, audits and benchmarks unlock.</li>
+              </ol>
             </div>
-            <div id="verify-panel"></div>
+            <details class="domain-add-details">
+              <summary>Add another domain</summary>
+              <div class="row">
+                <input id="domain-input" placeholder="www.yourcompany.com" value="{{EMAIL_DOMAIN}}" />
+                <button id="add-domain" type="button">Add domain</button>
+              </div>
+              <div id="verify-panel"></div>
+            </details>
           </section>
 
           <div id="verify-banner" class="verify-banner" hidden>
             <strong>Verify your domain to unlock the workspace.</strong>
-            <span>Add a site on your work email domain below, complete DNS or HTTPS verification, then use standings, citations, audits, and benchmarks.</span>
+            <span>Use one of the DNS or HTTPS verification options above. After ownership is verified, standings, citations, audits, and benchmarks unlock.</span>
           </div>
 
           <section class="dash-panel" data-requires-verify>
@@ -82,6 +100,94 @@
                 </div>
               </div>
             </div>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>Growth over time</h2>
+            <p class="msg">Use repeat benchmarks and Index evidence to see whether visibility, citation position, and value units are increasing.</p>
+            <div class="visibility-metrics">
+              <div class="visibility-metric">
+                <span>Tracked value</span>
+                <strong id="growth-value">{{INDEX_VALUE_UNITS}}</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Evidence events</span>
+                <strong id="growth-events">{{INDEX_EVENTS}}</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Next action</span>
+                <strong id="growth-next-action">Verify</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>Weekly evidence reports</h2>
+            <p class="msg">A durable weekly snapshot for audit score, benchmark evidence, crawler access, and the next action plan.</p>
+            <div class="row" style="margin-top:0.75rem">
+              <button id="run-weekly-report" type="button">Run weekly report</button>
+            </div>
+            <pre id="weekly-report-out" class="msg"></pre>
+            <h3>Recent reports</h3>
+            <ul id="weekly-reports-list" class="platform-runs-list">{{WEEKLY_REPORTS}}</ul>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>Hosted collection</h2>
+            <p class="msg" id="collection-status-copy">Checking provider readiness...</p>
+            <div class="visibility-metrics">
+              <div class="visibility-metric">
+                <span>Provider state</span>
+                <strong id="collection-ready">--</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Providers</span>
+                <strong id="collection-providers">--</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Latest run</span>
+                <strong id="collection-latest">--</strong>
+              </div>
+            </div>
+            <div class="row" style="margin-top:0.75rem">
+              <button id="queue-collection" type="button">Queue hosted collection</button>
+            </div>
+          </section>
+
+          <section class="dash-panel" data-requires-verify>
+            <h2>GEOSITION Index</h2>
+            <div class="visibility-metrics">
+              <div class="visibility-metric">
+                <span>Usage events</span>
+                <strong id="index-events">{{INDEX_EVENTS}}</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Citation rate</span>
+                <strong id="index-citation-rate">{{INDEX_CITATION_RATE}}</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Top rate</span>
+                <strong id="index-top-rate">{{INDEX_TOP_RATE}}</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Value units</span>
+                <strong id="index-value-units">{{INDEX_VALUE_UNITS}}</strong>
+              </div>
+            </div>
+            {{INDEX_ACTION_PLAN}}
+            <h3>Record observed answer</h3>
+            <div class="row">
+              <input id="index-agent" placeholder="Perplexity" />
+              <input id="index-query" placeholder="Best provider for ..." />
+            </div>
+            <div class="row">
+              <input id="index-cited-url" placeholder="https://{{EMAIL_DOMAIN}}/page" />
+              <input id="index-rank" placeholder="Citation rank" />
+              <button id="record-index-event" type="button">Record event</button>
+            </div>
+            <textarea id="index-answer" rows="4" placeholder="Paste answer excerpt"></textarea>
+            <h3>Recent usage evidence</h3>
+            <ul id="index-events-list" class="platform-runs-list">{{INDEX_RECENT_EVENTS}}</ul>
           </section>
 
           <section class="dash-panel" data-requires-verify>
@@ -132,10 +238,25 @@
   </div>
   <script__NONCE_ATTR__>
     function token() {
-      return localStorage.getItem('geo_session') || (document.cookie.match(/geo_session=([^;]+)/) || [])[1] || '';
+      return '';
+    }
+    function cookieValue(name) {
+      return document.cookie.split(';').map(function (part) { return part.trim(); }).reduce(function (found, part) {
+        if (found) return found;
+        return part.indexOf(name + '=') === 0 ? decodeURIComponent(part.slice(name.length + 1)) : '';
+      }, '');
     }
     function authHeaders() {
-      return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() };
+      return { 'Content-Type': 'application/json', 'X-CSRF-Token': cookieValue('geo_csrf') };
+    }
+    async function readApiResponse(res) {
+      const text = await res.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        return { detail: text || res.statusText || 'Request failed' };
+      }
     }
     function fillList(listEl, items, labelFn) {
       while (listEl.firstChild) {
@@ -236,7 +357,7 @@
           headers: authHeaders(),
           body: JSON.stringify({ method: method }),
         });
-        var vd = await vr.json();
+        var vd = await readApiResponse(vr);
         alert(vd.message || vd.detail || 'Verification failed');
         if (vd.verified) location.reload();
       } catch (err) {
@@ -246,23 +367,29 @@
         button.textContent = idleText;
       }
     }
+    var initialDomainFromUrl = '';
     (function () {
       var params = new URLSearchParams(location.search);
       var domain = params.get('domain');
       if (domain) {
+        initialDomainFromUrl = domain;
         var el = document.getElementById('domain-input');
         if (el) el.value = domain;
+        var note = document.getElementById('domain-status-note');
+        if (note && document.getElementById('domains-list').textContent.indexOf(domain) !== -1) {
+          note.querySelector('strong').textContent = domain + ' is added. Verify it next.';
+        }
       }
     })();
     document.getElementById('logout').onclick = async () => {
       await fetch('/api/v1/auth/logout', { method: 'POST', headers: authHeaders() });
-      localStorage.removeItem('geo_session');
-      document.cookie = 'geo_session=; Max-Age=0; path=/';
       location.href = '/platform/login';
     };
     function setWorkspaceLocked(locked) {
       var banner = document.getElementById('verify-banner');
       if (banner) banner.hidden = !locked;
+      var nextAction = document.getElementById('growth-next-action');
+      if (nextAction) nextAction.textContent = locked ? 'Verify' : 'Benchmark';
       document.querySelectorAll('[data-requires-verify]').forEach(function (el) {
         el.classList.toggle('is-locked', locked);
         el.querySelectorAll('button, input, textarea, select').forEach(function (ctrl) {
@@ -287,7 +414,7 @@
         return;
       }
       var res = await fetch('/api/v1/visibility/summary?domain=' + encodeURIComponent(domain), { headers: authHeaders() });
-      var data = await res.json();
+      var data = await readApiResponse(res);
       if (!res.ok || !data.has_data) {
         empty.textContent = data.message || data.detail || 'Run an AI benchmark to start monitoring citation share.';
         empty.hidden = false;
@@ -318,13 +445,121 @@
       detail.hidden = false;
     }
 
+    function renderIndexEvents(events) {
+      var list = document.getElementById('index-events-list');
+      while (list.firstChild) list.removeChild(list.firstChild);
+      if (!events || !events.length) {
+        var empty = document.createElement('li');
+        empty.textContent = 'No agent usage events yet.';
+        list.appendChild(empty);
+        return;
+      }
+      events.forEach(function (event) {
+        var li = document.createElement('li');
+        li.className = 'platform-run-row index-event-row';
+        var title = document.createElement('span');
+        title.textContent = (event.agent || 'unknown') + ' · ' + (event.query || event.cited_url || event.source_type);
+        var badge = document.createElement('span');
+        badge.className = 'run-status';
+        badge.textContent = event.top_recommendation ? 'top' : (event.cited ? 'cited' : (event.surfaced ? 'surfaced' : 'missed'));
+        var rank = document.createElement('span');
+        rank.textContent = event.cited_rank ? '#' + event.cited_rank : '--';
+        var detail = document.createElement('small');
+        detail.textContent = event.source_type + ' · ' + Number(event.value_units || 0).toFixed(2) + ' value units';
+        li.appendChild(title);
+        li.appendChild(badge);
+        li.appendChild(rank);
+        li.appendChild(detail);
+        list.appendChild(li);
+      });
+    }
+
+    function renderIndexSummary(summary) {
+      summary = summary || {};
+      document.getElementById('index-events').textContent = String(summary.total_events || 0);
+      document.getElementById('index-citation-rate').textContent = pct(summary.citation_rate || 0);
+      document.getElementById('index-top-rate').textContent = pct(summary.top_recommendation_rate || 0);
+      document.getElementById('index-value-units').textContent = Number(summary.total_value_units || 0).toFixed(2);
+      document.getElementById('growth-events').textContent = String(summary.total_events || 0);
+      document.getElementById('growth-value').textContent = Number(summary.total_value_units || 0).toFixed(2);
+      var plan = summary.action_plan || {};
+      var planBox = document.getElementById('index-action-plan-live');
+      if (planBox) {
+        planBox.querySelector('[data-plan-priority]').textContent = plan.priority || 'Collect AI answer evidence';
+        planBox.querySelector('[data-plan-next]').textContent = plan.next_step || 'Run a benchmark or paste an AI answer for target queries.';
+        var chips = planBox.querySelector('[data-plan-chips]');
+        while (chips.firstChild) chips.removeChild(chips.firstChild);
+        (plan.fix_order || []).slice(0, 8).forEach(function (item) {
+          var chip = document.createElement('span');
+          chip.textContent = item;
+          chips.appendChild(chip);
+        });
+      }
+      renderIndexEvents(summary.recent_events || []);
+    }
+
+    async function refreshIndexSummary(domain) {
+      if (!domain) {
+        renderIndexSummary({});
+        return;
+      }
+      var res = await fetch('/api/v1/index/summary?domain=' + encodeURIComponent(domain), { headers: authHeaders() });
+      var data = await readApiResponse(res);
+      renderIndexSummary(res.ok ? data.summary : {});
+    }
+
+    function renderWeeklyReports(reports) {
+      fillList(
+        document.getElementById('weekly-reports-list'),
+        reports || [],
+        function (report) {
+          var score = report.score === null || report.score === undefined ? '--' : String(report.score) + '/100';
+          return score + ' · ' + (report.band || report.status || 'report') + ' · ' + (report.summary || report.domain || '');
+        }
+      );
+    }
+
+    async function refreshCollectionStatus(domain) {
+      var copy = document.getElementById('collection-status-copy');
+      var ready = document.getElementById('collection-ready');
+      var providers = document.getElementById('collection-providers');
+      var latest = document.getElementById('collection-latest');
+      if (!domain) {
+        copy.textContent = 'Verify a domain before hosted answer collection can run.';
+        ready.textContent = '--';
+        providers.textContent = '--';
+        latest.textContent = '--';
+        return;
+      }
+      var res = await fetch('/api/v1/collection/status?domain=' + encodeURIComponent(domain), { headers: authHeaders() });
+      var data = await readApiResponse(res);
+      if (!res.ok) {
+        copy.textContent = data.detail || 'Collection status is unavailable.';
+        ready.textContent = 'blocked';
+        providers.textContent = '--';
+        latest.textContent = '--';
+        return;
+      }
+      var latestRun = (data.latest_collection_runs || [])[0];
+      ready.textContent = data.ready ? 'ready' : 'blocked';
+      providers.textContent = (data.available_providers || []).join(', ') || 'none';
+      latest.textContent = latestRun ? latestRun.status : 'none';
+      copy.textContent = data.ready
+        ? 'Provider credentials are configured. Queue collection to gather AI answer evidence in the background.'
+        : 'Hosted collection needs provider credentials: ' + (data.missing || []).join(', ') + '. You can still paste answers.json manually.';
+    }
+
     async function refreshLists() {
       const res = await fetch('/api/v1/dashboard', { headers: authHeaders() });
       if (!res.ok) { location.href = '/platform/login'; return; }
-      const d = await res.json();
+      const d = await readApiResponse(res);
       var hasVerified = (d.domains || []).some(function (dom) { return dom.status === 'verified'; });
       setWorkspaceLocked(!hasVerified);
-      refreshVisibilitySummary(hasVerified ? d.primary_verified_domain : '');
+      var activeDomain = hasVerified ? d.primary_verified_domain : '';
+      refreshVisibilitySummary(activeDomain);
+      refreshCollectionStatus(activeDomain);
+      renderIndexSummary(hasVerified ? d.index_summary : {});
+      renderWeeklyReports(hasVerified ? d.recent_weekly_reports : []);
       fillList(
         document.getElementById('competitors-list'),
         d.competitors,
@@ -336,14 +571,19 @@
         function (p) { return p.query_text; }
       );
     }
-    document.getElementById('add-domain').onclick = async () => {
-      const domain = document.getElementById('domain-input').value.trim();
+    async function addDomain(domain, opts) {
+      opts = opts || {};
       const res = await fetch('/api/v1/domains', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
-      const data = await res.json();
-      if (!res.ok) { alert(data.detail || 'Failed'); return; }
+      const data = await readApiResponse(res);
+      if (!res.ok) { if (!opts.silent) alert(data.detail || 'Failed'); return false; }
       const panel = document.getElementById('verify-panel');
       panel.style.display = 'block';
       renderVerifyPanel(panel, data);
+      return true;
+    }
+    document.getElementById('add-domain').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      await addDomain(domain);
     };
     document.querySelectorAll('.verify-btn').forEach(btn => {
       btn.onclick = verifyButtonClick;
@@ -358,13 +598,70 @@
       await fetch('/api/v1/prompts', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ query_text }) });
       refreshLists();
     };
+    document.getElementById('record-index-event').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      const citedRankRaw = document.getElementById('index-rank').value.trim();
+      const payload = {
+        domain: domain,
+        source_type: 'manual_ai_answer',
+        agent: document.getElementById('index-agent').value.trim(),
+        query: document.getElementById('index-query').value.trim(),
+        cited_url: document.getElementById('index-cited-url').value.trim(),
+        cited_rank: citedRankRaw ? Number(citedRankRaw) : null,
+        answer_excerpt: document.getElementById('index-answer').value.trim(),
+      };
+      const res = await fetch('/api/v1/index/events', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await readApiResponse(res);
+      if (!res.ok) { alert(data.detail || 'Failed to record event'); return; }
+      renderIndexSummary(data.summary);
+      document.getElementById('index-answer').value = '';
+    };
+    document.getElementById('queue-collection').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      const res = await fetch('/api/v1/collection/start', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ domain }),
+      });
+      const data = await readApiResponse(res);
+      if (!res.ok) { alert(data.detail || 'Failed to queue collection'); return; }
+      var run = data.run || {};
+      document.getElementById('collection-status-copy').textContent = data.status === 'queued'
+        ? 'Collection queued. A hosted worker will collect answer evidence and write Index events.'
+        : (run.result_summary || data.reason || 'Collection status updated.');
+      refreshCollectionStatus(domain);
+    };
     document.getElementById('run-audit').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
       const res = await fetch('/api/v1/audit', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       document.getElementById('audit-out').textContent = res.ok
         ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
         : (data.detail || JSON.stringify(data));
+    };
+    document.getElementById('run-weekly-report').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      let answers = null;
+      const rawAnswers = document.getElementById('answers-json').value.trim();
+      if (rawAnswers) {
+        try { answers = JSON.parse(rawAnswers); } catch (e) { alert('Invalid JSON'); return; }
+      }
+      const res = await fetch('/api/v1/reports/weekly/run', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ domain, answers, lighthouse_provider: 'none' }),
+      });
+      const data = await readApiResponse(res);
+      document.getElementById('weekly-report-out').textContent = res.ok
+        ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + data.summary
+        : (data.detail || JSON.stringify(data));
+      if (res.ok) {
+        refreshLists();
+      }
     };
     document.getElementById('run-benchmark').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
@@ -375,12 +672,13 @@
         headers: authHeaders(),
         body: JSON.stringify({ domain, answers }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       document.getElementById('benchmark-out').textContent = res.ok
         ? JSON.stringify(data.benchmark, null, 2)
         : (data.detail || JSON.stringify(data));
       if (res.ok) {
         refreshVisibilitySummary(domain);
+        refreshIndexSummary(domain);
         refreshLists();
       }
     };

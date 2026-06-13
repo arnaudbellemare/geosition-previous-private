@@ -11,85 +11,86 @@ that every existing import continues to work unchanged:
 
 from __future__ import annotations
 
-# ─── Re-export model types ───────────────────────────────────────────────────
-from geo_optimizer.models.results import CitabilityResult, MethodScore  # noqa: F401
-
-# ─── Re-export from submodules ───────────────────────────────────────────────
-
-# sources.py
-from geo_optimizer.core.citability.sources import (  # noqa: F401
-    detect_cite_sources,
-    detect_quotations,
-    detect_statistics,
-    detect_attribution,
-    detect_social_proof,
-    detect_first_party_data,
-)
-
-# structure.py
-from geo_optimizer.core.citability.structure import (  # noqa: F401
-    detect_answer_first,
-    detect_passage_density,
-    detect_readability,
-    _count_syllables,
-    detect_faq_in_content,
-    detect_format_mix,
-    detect_snippet_ready,
-    detect_chunk_quotability,
-    detect_blog_structure,
-    detect_answer_capsule,
-)
-
-# signals.py
-from geo_optimizer.core.citability.signals import (  # noqa: F401
-    detect_fluency,
-    detect_technical_terms,
-    detect_authoritative_tone,
-    detect_easy_to_understand,
-    detect_unique_words,
-    detect_keyword_stuffing,
-    detect_definition_patterns,
-    detect_nuance_signals,
-    detect_citability_density,
-    detect_negative_signals,
-    detect_comparison_content,
-    detect_boilerplate_ratio,
-    detect_token_efficiency,
-)
-
-# freshness.py
-from geo_optimizer.core.citability.freshness import (  # noqa: F401
-    detect_content_freshness,
-    detect_content_decay,
-    detect_stale_data,
-    detect_temporal_coherence,
-    _compute_freshness_level,
-    _freshness_citability_score,
-    _parse_date_flexible,
-)
-
 # entity.py
 from geo_optimizer.core.citability.entity import (  # noqa: F401
+    detect_eeat,
     detect_entity_disambiguation,
     detect_entity_resolution,
     detect_kg_density,
     detect_retrieval_triggers,
-    detect_eeat,
+)
+
+# freshness.py
+from geo_optimizer.core.citability.freshness import (  # noqa: F401
+    _compute_freshness_level,
+    _freshness_citability_score,
+    _parse_date_flexible,
+    detect_content_decay,
+    detect_content_freshness,
+    detect_stale_data,
+    detect_temporal_coherence,
 )
 
 # platform.py
 from geo_optimizer.core.citability.platform import (  # noqa: F401
-    detect_shopping_readiness,
-    detect_chatgpt_shopping,
-    detect_voice_search,
-    detect_multi_platform,
-    detect_international_geo,
     detect_accessibility_signals,
+    detect_anchor_text_quality,
+    detect_chatgpt_shopping,
     detect_conversion_funnel,
     detect_crawl_budget,
-    detect_anchor_text_quality,
     detect_image_alt_quality,
+    detect_international_geo,
+    detect_multi_platform,
+    detect_shopping_readiness,
+    detect_voice_search,
 )
+
+# signals.py
+from geo_optimizer.core.citability.signals import (  # noqa: F401
+    detect_authoritative_tone,
+    detect_boilerplate_ratio,
+    detect_citability_density,
+    detect_comparison_content,
+    detect_definition_patterns,
+    detect_easy_to_understand,
+    detect_fluency,
+    detect_keyword_stuffing,
+    detect_negative_signals,
+    detect_nuance_signals,
+    detect_technical_terms,
+    detect_token_efficiency,
+    detect_unique_words,
+)
+
+# ─── Re-export from submodules ───────────────────────────────────────────────
+# sources.py
+from geo_optimizer.core.citability.sources import (  # noqa: F401
+    detect_attribution,
+    detect_cite_sources,
+    detect_first_party_data,
+    detect_quotations,
+    detect_social_proof,
+    detect_statistics,
+)
+
+# structure.py
+from geo_optimizer.core.citability.structure import (  # noqa: F401
+    _count_syllables,
+    detect_ai_search_content_brief,
+    detect_answer_capsule,
+    detect_answer_first,
+    detect_blog_structure,
+    detect_chunk_quotability,
+    detect_faq_in_content,
+    detect_format_mix,
+    detect_passage_density,
+    detect_readability,
+    detect_snippet_ready,
+    resolve_ai_search_content_brief_context,
+)
+
+# ─── Re-export model types ───────────────────────────────────────────────────
+from geo_optimizer.models.results import CitabilityResult, MethodScore  # noqa: F401
 
 # ─── Orchestrator constants ───────────────────────────────────────────────────
 
@@ -147,6 +148,7 @@ _IMPROVEMENT_SUGGESTIONS = {
     "entity_resolution": "Define entities at first use and add schema.org with name + description + sameAs (+10%)",
     "kg_density": "Add explicit relationship statements ('X is a Y', 'founded by Z') for knowledge graph extraction (+10%)",
     "retrieval_triggers": "Use RAG trigger phrases: 'research shows', 'best practice', 'how to', question headings (+10%)",
+    "ai_search_content_brief": "Pass the AI-era content brief: price/detail, freshness, comparisons, proof, answer-first, snippets, evidence, and indexability",
 }
 
 # Order by decreasing impact (excluding penalties)
@@ -175,6 +177,7 @@ _METHOD_ORDER = [
     "nuance_signals",
     "snippet_ready",
     "chunk_quotability",
+    "ai_search_content_brief",
     "blog_structure",
     "shopping_readiness",
     "chatgpt_shopping",
@@ -229,7 +232,7 @@ from geo_optimizer.core.citability._helpers import _get_clean_text  # noqa: E402
 
 
 def audit_citability(soup, base_url: str, soup_clean=None) -> CitabilityResult:
-    """Analyze content citability with 47 methods (Princeton GEO + AutoGEO + RAG readiness).
+    """Analyze content citability with 48 methods (Princeton GEO + AutoGEO + RAG readiness).
 
     Args:
         soup: BeautifulSoup of the HTML page.
@@ -274,6 +277,7 @@ def audit_citability(soup, base_url: str, soup_clean=None) -> CitabilityResult:
         # Quality Signals Batch 3+4 (bonus — capped at 100 total)
         detect_snippet_ready(soup),
         detect_chunk_quotability(soup),
+        detect_ai_search_content_brief(soup, clean_text=clean_text),
         detect_blog_structure(soup),
         detect_shopping_readiness(soup),
         detect_chatgpt_shopping(soup),
@@ -351,6 +355,8 @@ __all__ = [
     "detect_format_mix",
     "detect_snippet_ready",
     "detect_chunk_quotability",
+    "detect_ai_search_content_brief",
+    "resolve_ai_search_content_brief_context",
     "detect_blog_structure",
     "detect_answer_capsule",
     # signals

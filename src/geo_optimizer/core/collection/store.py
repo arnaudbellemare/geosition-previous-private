@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -11,6 +12,7 @@ from geo_optimizer.storage.paths import resolve_collection_home
 
 COLLECTION_HOME = resolve_collection_home()
 PARSER_VERSION = "1.0.0"
+_SAFE_SEGMENT_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _now_iso() -> str:
@@ -21,6 +23,12 @@ def new_collection_run_id() -> str:
     """Generate a unique collection run identifier."""
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     return f"{stamp}-{uuid4().hex[:8]}"
+
+
+def _safe_segment(value: str, *, fallback: str) -> str:
+    """Return a filesystem-safe single path segment."""
+    cleaned = _SAFE_SEGMENT_RE.sub("-", str(value or "")).strip(".-_")
+    return cleaned[:120] or fallback
 
 
 class CollectionArtifactStore:
@@ -40,7 +48,7 @@ class CollectionArtifactStore:
             self._remote = None
 
     def run_dir(self, run_id: str) -> Path:
-        path = self.base_dir / "raw" / run_id
+        path = self.base_dir / "raw" / _safe_segment(run_id, fallback="run")
         path.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -55,9 +63,12 @@ class CollectionArtifactStore:
     ) -> str:
         """Save raw payload; return relative path from collection home."""
         directory = self.run_dir(run_id)
-        safe_id = prompt_id or "prompt"
-        filename = f"{provider}_{safe_id}.{suffix}"
+        safe_provider = _safe_segment(provider, fallback="provider")
+        safe_id = _safe_segment(prompt_id, fallback="prompt")
+        safe_suffix = _safe_segment(suffix, fallback="txt")
+        filename = f"{safe_provider}_{safe_id}.{safe_suffix}"
         path = directory / filename
+        path.relative_to(directory)
         if suffix == "json":
             path.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
         else:
@@ -77,6 +88,9 @@ class CollectionArtifactStore:
     def save_rendered_html(self, run_id: str, provider: str, prompt_id: str, html: str) -> str:
         """Store rendered HTML evidence from browser lane."""
         directory = self.run_dir(run_id)
-        path = directory / f"{provider}_{prompt_id or 'prompt'}.html"
+        safe_provider = _safe_segment(provider, fallback="provider")
+        safe_id = _safe_segment(prompt_id, fallback="prompt")
+        path = directory / f"{safe_provider}_{safe_id}.html"
+        path.relative_to(directory)
         path.write_text(html, encoding="utf-8")
         return str(path.relative_to(self.base_dir))

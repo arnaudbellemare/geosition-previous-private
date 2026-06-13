@@ -70,9 +70,10 @@ Command installed to ${WRAPPER}
 ${PATH_NOTE}
 
 Try:
+  geosition init
   geosition start
-  geosition run yourdomain.com
-  geosition autopilot yourdomain.com
+  # open /platform, enter your domain, create account, verify DNS TXT
+  geosition worker start --answers-file answers.json
 
 You may need to restart your terminal first.
 EOF
