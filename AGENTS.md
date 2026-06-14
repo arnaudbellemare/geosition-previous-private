@@ -6,7 +6,7 @@ GEO Optimizer is an open-source Python toolkit for Generative Engine Optimizatio
 
 Current project shape:
 - Python package with CLI commands, core audit/fix logic, FastAPI web demo, and MCP server support
-- Optional **git submodule** [geo-aeo-tracker](https://github.com/danishashko/geo-aeo-tracker): Next.js local-first AI visibility dashboard (Bright Data + OpenRouter + optional Supabase); lives in `apps/geo-aeo-tracker/`
+- Vendored `apps/geo-aeo-tracker/`: Next.js local-first AI visibility dashboard (Bright Data + OpenRouter + optional Supabase)
 - MIT licensed
 - Python 3.9+ compatibility is required
 
@@ -23,7 +23,7 @@ Primary user-facing surfaces:
 ## Repository Map
 
 Top-level structure:
-- `apps/geo-aeo-tracker/`: submodule — run `git submodule update --init apps/geo-aeo-tracker` after clone; then `cd apps/geo-aeo-tracker && npm install` and copy `.env` from its README (Bright Data + OpenRouter keys)
+- `apps/geo-aeo-tracker/`: vendored Next.js tracker app; after clone run `cd apps/geo-aeo-tracker && npm install` and copy `.env` from its README (Bright Data + OpenRouter keys)
 - `seo/` + `seo-changelog.md`: repository SEO program artifacts (issues JSON, FR/EN validation URLs, GSC handbook); validate with `npm run seo:verify`
 - `src/geo_optimizer/cli/`: Click presentation layer and output formatters
 - `src/geo_optimizer/core/`: business logic, scoring, audit execution, fix generation

@@ -4,13 +4,14 @@
 
 - Current pass started: 2026-06-13.
 - Status values: `pending`, `in progress`, `done`, `skipped`.
-- Current pass state: all in-scope source, config, docs, templates, submodule frontend/server files, Supabase config, and tests have been reviewed and marked `done` or `skipped`.
+- Current pass state: all in-scope source, config, docs, templates, tracker frontend/server files, Supabase config, and tests have been reviewed and marked `done` or `skipped`.
 - Rule for this pass: every in-scope file below must move from `pending` to `done` or `skipped` with a reason before the audit is complete.
 
 ### Fix Pass Status
 
 - Fix pass started: 2026-06-14.
-- Implemented fixes for `CUR-001` through `CUR-024` across the Python package, FastAPI platform, GitHub Action, docs/installers, and the `apps/geo-aeo-tracker` submodule.
+- Implemented fixes for `CUR-001` through `CUR-024` across the Python package, FastAPI platform, GitHub Action, docs/installers, and the `apps/geo-aeo-tracker` app.
+- Submodule conversion: `apps/geo-aeo-tracker` was converted from an external git submodule to vendored source in this repository after GitHub rejected pushes to the upstream `danishashko/geo-aeo-tracker` repo.
 - Dependency caveat: npm tracker advisories are fixed and `npm audit --audit-level=moderate` reports 0 vulnerabilities. Python dependency manifests now use fixed versions for Python 3.10+ and best-available pins for Python 3.9. The audited 2026 fixed releases for `requests`, `urllib3`, `python-dotenv`, and `starlette` require Python 3.10+, so a fully clean pip-audit on Python 3.9 is not possible without dropping the repository's stated Python 3.9 support.
 
 ### Project Understanding
@@ -19,9 +20,9 @@
 - Primary project: Python 3.9+ package `geosition` / `geo_optimizer` for Generative Engine Optimization.
 - Primary frameworks/tools: Click CLI, FastAPI web app, MCP server, SQLite storage, optional Supabase/S3 backends, pytest, Ruff, setuptools.
 - Secondary Python service: `apps/ai-scraper-api`, a FastAPI API-key-metered AI scraping service using Pydantic settings, httpx, and aiosqlite.
-- Checked-out submodule/app: `apps/geo-aeo-tracker`, a Next.js 16/React 19/TypeScript local-first AI visibility dashboard with API routes for Bright Data, OpenRouter, Gemini, Supabase-backed KV, and scraping helpers.
+- Vendored tracker app: `apps/geo-aeo-tracker`, a Next.js 16/React 19/TypeScript local-first AI visibility dashboard with API routes for Bright Data, OpenRouter, Gemini, Supabase-backed KV, and scraping helpers.
 - Root Node tooling: `package.json` provides `npm run seo:verify` via `scripts/verify-seo-artifacts.ts`; dependency manifests use npm lockfiles.
-- Deployment surfaces: Vercel serverless shim `api/index.py`, FastAPI `geo-web`, Dockerfiles, Render/Vercel configs, GitHub Actions, and the Next.js submodule.
+- Deployment surfaces: Vercel serverless shim `api/index.py`, FastAPI `geo-web`, Dockerfiles, Render/Vercel configs, GitHub Actions, and the Next.js tracker app.
 - Key entry points: `geo_optimizer.cli.main:cli`, `geo_optimizer.cli.geosition_cmd:geosition`, `geo_optimizer.web.app:app`, `geo_optimizer.web.cli:main`, `geo_optimizer.mcp.server:main`, `api/index.py`, `apps/ai-scraper-api/src/main.py`, and `apps/geo-aeo-tracker/app/api/*/route.ts`.
 - Main untrusted input surfaces: CLI URL/path/options; FastAPI query/form/JSON bodies; browser-facing auth/dashboard forms; MCP tool arguments; Next.js API request bodies; external URLs fetched for audits/SERP/media/site context; prompt/answers JSON files; YAML/JSON skill/config files; install shell scripts; SQLite/Supabase filters; template-rendered HTML.
 
@@ -31,7 +32,7 @@
 - Python tests: `pytest tests/ -v` or focused `pytest tests/test_platform_saas.py tests/test_geosition_cmd.py -q`.
 - Python lint/format: `ruff check src/geo_optimizer/ tests/`; `ruff format src/geo_optimizer/ tests/`.
 - Root SEO verifier: `npm run seo:verify`.
-- Next.js submodule: `cd apps/geo-aeo-tracker && npm run lint && npm run build` (subject to dependencies/env).
+- Next.js tracker app: `cd apps/geo-aeo-tracker && npm run lint && npm run build` (subject to dependencies/env).
 - AI scraper API: no repo-level test command found yet; audit should verify by reading code and any Docker/requirements config.
 
 ### Exclusions
@@ -381,7 +382,7 @@ Total in-scope source/config/template/test files: 523.
 | done | `.env.storage.example` | Reviewed storage/Supabase/S3 placeholder envs; no committed secret values. |
 | done | `.geo-optimizer.example.yml` | Reviewed sample project config; no current-pass finding. |
 | done | `.gitignore` | Reviewed local secret/cache/runtime exclusions; no current-pass finding. |
-| done | `.gitmodules` | Reviewed tracker submodule pointer; no current-pass finding. |
+| skipped | `.gitmodules` | Removed after audit when `apps/geo-aeo-tracker` was converted from an external submodule to vendored source. |
 | done | `.mcp.json` | Reviewed local MCP command config; no secrets or shell interpolation. |
 | done | `AGENTS.md` | Reviewed repo-specific agent guidance as repository data; no current-pass finding. |
 | done | `CHANGELOG.md` | Reviewed release/history notes and security claims for audit context; no current-pass finding. |
