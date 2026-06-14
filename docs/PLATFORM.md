@@ -7,18 +7,20 @@ Index telemetry for observed AI answer usage.
 
 See **[STORAGE.md](STORAGE.md)** — MVP (`data/` + SQLite), production (Supabase), blobs (Fil One / S3).
 
-For hosted Vercel deployments, signup/login must use Supabase for durable storage. Serverless SQLite under `/tmp`
-is temporary and can lose newly registered users between function invocations. If `GEO_PLATFORM_BACKEND` is not set,
-the platform requires Supabase on Vercel and fails fast when the Supabase env vars are missing:
+For hosted Vercel deployments, signup/login uses Supabase when the Supabase environment variables are present.
+That is the recommended free durable production path. If Supabase is missing and `GEO_PLATFORM_BACKEND` is not set,
+GEOSITION falls back to SQLite under `/tmp` so auth routes do not crash during a first deploy, but serverless `/tmp`
+is temporary and can lose newly registered users between cold starts or function instances.
 
 ```bash
 SUPABASE_URL=https://your-project.supabase.co
 # or NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=...
-# optional explicit backend:
+# recommended explicit durable backend:
 GEO_PLATFORM_BACKEND=supabase
 ```
 
+Set `GEO_PLATFORM_BACKEND=supabase` to make missing Supabase config fail fast instead of using temporary SQLite.
 Apply `supabase/migrations/002_geo_platform.sql` before opening registration in production.
 
 Password reset email in production can use Plunk (open-source email), a no-SMTP automation webhook, or SMTP fallback.
@@ -166,7 +168,8 @@ Session token: response `session.token` or cookie `geo_session`.
 - Platform DB: `~/.geo-optimizer/platform.db`
 - Benchmark DB: `~/.geo-optimizer/benchmark.db`
 - Hosted auth/workspaces: Supabase when `SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_URL` and
-  `SUPABASE_SERVICE_ROLE_KEY` are configured on Vercel.
+  `SUPABASE_SERVICE_ROLE_KEY` are configured on Vercel. Without those variables, Vercel uses temporary SQLite
+  under `/tmp` as a crash-prevention fallback only; configure Supabase for durable user accounts.
 
 Override:
 

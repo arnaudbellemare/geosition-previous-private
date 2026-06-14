@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Union
@@ -13,6 +14,7 @@ if TYPE_CHECKING:
     from geo_optimizer.saas.supabase_store import SupabasePlatformStore
 
 PlatformStoreLike = Union["PlatformStore", "SupabasePlatformStore"]
+_LOGGER = logging.getLogger(__name__)
 
 
 def _truthy_env(name: str) -> bool:
@@ -30,13 +32,14 @@ def get_platform_store(db_path: Path | None = None):
     configured_backend = os.environ.get("GEO_PLATFORM_BACKEND", "").strip().lower()
     backend = configured_backend or "sqlite"
     if not configured_backend and _truthy_env("VERCEL"):
-        if not _supabase_configured():
-            raise RuntimeError(
-                "Vercel platform auth requires durable Supabase storage. Set SUPABASE_URL "
-                "or NEXT_PUBLIC_SUPABASE_URL plus SUPABASE_SERVICE_ROLE_KEY, or explicitly "
-                "set GEO_PLATFORM_BACKEND=sqlite for non-production testing."
+        if _supabase_configured():
+            backend = "supabase"
+        else:
+            _LOGGER.warning(
+                "Vercel platform storage is using SQLite under /tmp because Supabase is not configured. "
+                "Signup/login will work, but data can be lost on serverless cold starts. Set SUPABASE_URL "
+                "or NEXT_PUBLIC_SUPABASE_URL plus SUPABASE_SERVICE_ROLE_KEY for durable production auth.",
             )
-        backend = "supabase"
     if backend == "supabase":
         from geo_optimizer.saas.supabase_store import SupabasePlatformStore
 

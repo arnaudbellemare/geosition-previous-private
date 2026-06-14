@@ -648,6 +648,64 @@ def test_platform_api_register_login(tmp_path, monkeypatch):
     assert me.json()["organization"]["email_domain"] == "brandco.test"
 
 
+def test_platform_api_register_login_on_vercel_without_supabase_uses_sqlite_fallback(tmp_path, monkeypatch):
+    """A missing Supabase env must not turn auth into a production 503."""
+    monkeypatch.delenv("GEO_PLATFORM_BACKEND", raising=False)
+    monkeypatch.delenv("GEO_PLATFORM_DB", raising=False)
+    monkeypatch.delenv("GEO_DATA_DIR", raising=False)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("NEXT_PUBLIC_SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.delenv("GEOSITION_PLUNK_API_KEY", raising=False)
+    monkeypatch.delenv("PLUNK_API_KEY", raising=False)
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "https://mail.example.test/reset")
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "hook-secret")
+    monkeypatch.setenv("GEOSITION_PASSWORD_RESET_FROM", "support@geosition.test")
+    monkeypatch.setenv("GEOSITION_PUBLIC_BASE_URL", "https://geositionai.com")
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = None
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    registered = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@vercelco.test", "password": "password123", "org_name": "VercelCo"},
+    )
+    assert registered.status_code == 200
+    assert registered.json()["user"]["email"] == "lead@vercelco.test"
+
+    with patch("geo_optimizer.saas.service.requests.post") as post:
+        post.return_value.status_code = 202
+        post.return_value.text = ""
+        reset = client.post(
+            "/api/v1/auth/forgot-password",
+            json={"email": "lead@vercelco.test"},
+        )
+
+    assert reset.status_code == 200
+    assert reset.json()["delivery"] == "webhook"
+    assert "reset_url" not in reset.json()
+    body = post.call_args.kwargs["json"]
+    assert body["to"] == "lead@vercelco.test"
+    assert body["reset_url"].startswith("https://geositionai.com/platform/reset-password?token=")
+
+    logout = client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": client.cookies.get("geo_csrf")})
+    assert logout.status_code == 200
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "lead@vercelco.test", "password": "password123"},
+    )
+    assert login.status_code == 200
+    assert login.json()["organization"]["email_domain"] == "vercelco.test"
+
+
 def test_platform_api_domain_verification_flow_supports_dns_and_https(tmp_path, monkeypatch):
     """Dashboard API returns both verification methods and unlocks after a successful check."""
     db = tmp_path / "platform.db"
