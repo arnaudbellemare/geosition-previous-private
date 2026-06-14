@@ -97,7 +97,6 @@ Repository = "https://github.com/arnaudbellemare/geosition"
 Issues = "https://github.com/arnaudbellemare/geosition/issues"
 
 [project.scripts]
-app = "geo_optimizer.web.app:app"
 geo = "geo_optimizer.cli.main:cli"
 aiv = "geo_optimizer.cli.main:cli"
 ai-visibility-audit = "geo_optimizer.cli.main:cli"

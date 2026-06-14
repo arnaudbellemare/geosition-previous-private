@@ -911,6 +911,13 @@ Total in-scope source/config/template/test files: 523.
   - `git diff --check`: passed.
   - `npm --prefix apps/geo-aeo-tracker audit --audit-level=moderate`: found 0 vulnerabilities.
   - `npm --prefix apps/geo-aeo-tracker run build`: passed. Next.js still warns that multiple lockfiles make workspace-root inference ambiguous; this is a build warning, not a failed check.
+- Install and command-flow revalidation:
+  - Reviewed the fresh-user flow from `pip install geosition` through `geo`, `geosition`, `geo-web`, `geo-mcp`, `install.sh`, `update.sh`, and `scripts/install-geosition.sh`.
+  - Removed the broken generic `app` console script, which pointed at the FastAPI ASGI object instead of a CLI entrypoint.
+  - Updated installer guidance to use the current `geosition[web]` package source and the one-shot first-run worker command: `geosition worker start --once --answers-file answers.json`.
+  - Updated `geo-mcp` to fail with a clear optional-extra message when `mcp` is not installed: `pip install 'geosition[mcp]'`.
+  - Added regression coverage in `tests/test_geosition_cmd.py`.
+  - Verification: `pytest tests/ -q` now reports 1552 passed, 2 skipped; focused `pytest tests/test_geosition_cmd.py tests/test_mcp.py -q` reports 6 passed, 1 skipped; `ruff check src/geo_optimizer/ tests/`, `compileall`, `bash -n install.sh scripts/install-geosition.sh update.sh`, and `git diff --check` passed.
 - Secret-pattern sweep: checked tracked env-like files and common API-key/private-key patterns. No committed live credential was found; hits were placeholders, environment variable names, docs, and tests.
 - Raw network sweep: rechecked direct `requests.*`, `fetch(...)`, and `urllib.request.urlopen` call sites. User-controlled competitor/media flows remain covered by hardened fetch helpers; remaining fixed-target stats/search/provider calls are either already represented in tracker route findings or not elevated to a separate security finding.
 

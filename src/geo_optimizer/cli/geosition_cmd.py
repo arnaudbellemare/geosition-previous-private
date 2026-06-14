@@ -424,7 +424,7 @@ def init_command(host: str, port: int, force: bool) -> None:
     click.echo("Next:")
     click.echo("  geosition start")
     click.echo("  # after domain verification and answers collection:")
-    click.echo("  geosition worker start --answers-file answers.json")
+    click.echo("  geosition worker start --once --answers-file answers.json")
 
 
 @geosition.command()

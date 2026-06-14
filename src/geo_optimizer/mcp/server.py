@@ -35,14 +35,42 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from dataclasses import asdict
 from urllib.parse import urlparse
 
-from mcp.server.fastmcp import FastMCP
+_MCP_IMPORT_ERROR: ModuleNotFoundError | None = None
+
+try:
+    from mcp.server.fastmcp import FastMCP
+except ModuleNotFoundError as exc:
+    if exc.name != "mcp":
+        raise
+    _MCP_IMPORT_ERROR = exc
+    FastMCP = None  # type: ignore[assignment]
+
+
+class _MissingMCP:
+    """No-op decorator shell used only to emit a helpful CLI error."""
+
+    def tool(self):
+        def _decorator(func):
+            return func
+
+        return _decorator
+
+    def resource(self, *_args, **_kwargs):
+        def _decorator(func):
+            return func
+
+        return _decorator
+
+    def run(self, *args, **kwargs):
+        raise RuntimeError("mcp SDK is not installed")
 
 logger = logging.getLogger(__name__)
 
-mcp = FastMCP("geo-optimizer")
+mcp = FastMCP("geo-optimizer") if FastMCP is not None else _MissingMCP()
 
 
 # ─── Serialization helper ────────────────────────────────────────────────────
@@ -755,6 +783,9 @@ def get_ai_discovery_spec() -> str:
 
 def main() -> None:
     """Entry point for the MCP server (stdio transport)."""
+    if _MCP_IMPORT_ERROR is not None:
+        sys.stderr.write("geo-mcp requires the optional MCP SDK. Install it with: pip install 'geosition[mcp]'\n")
+        raise SystemExit(1)
     mcp.run(transport="stdio")
 
 

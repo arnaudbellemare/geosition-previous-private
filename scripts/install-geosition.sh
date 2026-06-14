@@ -6,7 +6,7 @@ APP_DIR="${APP_HOME}/app"
 VENV_DIR="${APP_DIR}/venv"
 BIN_DIR="${HOME}/.local/bin"
 WRAPPER="${BIN_DIR}/geosition"
-INSTALL_SOURCE="${GEOSITION_INSTALL_SOURCE:-geo-optimizer-skill[web]}"
+INSTALL_SOURCE="${GEOSITION_INSTALL_SOURCE:-geosition[web]}"
 
 log() {
   printf '▮▮▮▮ %s\n' "$1"
@@ -73,7 +73,7 @@ Try:
   geosition init
   geosition start
   # open /platform, enter your domain, create account, verify DNS TXT
-  geosition worker start --answers-file answers.json
+  geosition worker start --once --answers-file answers.json
 
 You may need to restart your terminal first.
 EOF

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from click.testing import CliRunner
 
@@ -22,6 +23,8 @@ def test_geosition_init_creates_local_config(tmp_path, monkeypatch):
     payload = json.loads(config_path.read_text(encoding="utf-8"))
     assert payload["platform"]["url"] == "http://127.0.0.1:9090/platform"
     assert "geosition start" in payload["next_commands"]
+    assert "geosition worker start --once --answers-file answers.json" in payload["next_commands"]
+    assert "geosition worker start --once --answers-file answers.json" in result.output
     assert (tmp_path / "home" / "runs").is_dir()
     assert (tmp_path / "home" / "telemetry").is_dir()
 
@@ -94,3 +97,35 @@ def test_geosition_weekly_report_rejects_unsafe_url(tmp_path, monkeypatch):
 
     assert result.exit_code != 0
     assert "Unsafe URL" in result.output
+
+
+def test_install_scripts_point_to_current_package_and_one_shot_worker():
+    """Install guidance should match the current PyPI package and first-run worker behavior."""
+    root = Path(__file__).resolve().parents[1]
+    install_sh = (root / "install.sh").read_text(encoding="utf-8")
+    isolated_install_sh = (root / "scripts" / "install-geosition.sh").read_text(encoding="utf-8")
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
+
+    assert 'app = "geo_optimizer.web.app:app"' not in pyproject
+    assert "geo-optimizer-skill" not in install_sh
+    assert "geo-optimizer-skill" not in isolated_install_sh
+    assert "geosition[web]" in isolated_install_sh
+    assert "geosition worker start --once --answers-file answers.json" in install_sh
+    assert "geosition worker start --once --answers-file answers.json" in isolated_install_sh
+
+
+def test_geo_mcp_without_optional_dependency_explains_extra(capsys):
+    """A base install exposes geo-mcp, so missing optional deps need a helpful error."""
+    import geo_optimizer.mcp.server as server
+
+    if server._MCP_IMPORT_ERROR is None:
+        return
+
+    try:
+        server.main()
+    except SystemExit as exc:
+        assert exc.code == 1
+    else:
+        raise AssertionError("geo-mcp should exit when mcp SDK is missing")
+
+    assert "pip install 'geosition[mcp]'" in capsys.readouterr().err
