@@ -8,11 +8,15 @@ answer capsule detection.
 from __future__ import annotations
 
 import functools
-import json
 import re
 from datetime import datetime, timezone
 
-from geo_optimizer.core.citability._helpers import _extract_dates_from_soup, _get_clean_text
+from geo_optimizer.core.citability._helpers import (
+    _extract_dates_from_soup,
+    _get_clean_text,
+    _iter_jsonld_items,
+    _jsonld_types,
+)
 from geo_optimizer.models.results import MethodScore
 
 # ─── Shared regex used across multiple functions ──────────────────────────────
@@ -96,38 +100,6 @@ _SOCIAL_PROOF_RE = re.compile(
 )
 
 _INDEXABLE_RE = re.compile(r"\b(?:noindex|nofollow)\b", re.IGNORECASE)
-
-def _iter_jsonld_items(soup) -> list[dict]:
-    """Return JSON-LD dict items, including nested @graph entries."""
-    items: list[dict] = []
-    pending: list[object] = []
-
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-        except (json.JSONDecodeError, TypeError):
-            continue
-        pending.extend(data if isinstance(data, list) else [data])
-
-    while pending:
-        item = pending.pop(0)
-        if not isinstance(item, dict):
-            continue
-        items.append(item)
-        graph = item.get("@graph")
-        if isinstance(graph, list):
-            pending.extend(graph)
-
-    return items
-
-
-def _jsonld_types(item: dict) -> list[str]:
-    """Normalize JSON-LD @type values to a list of strings."""
-    schema_type = item.get("@type", "")
-    if isinstance(schema_type, list):
-        return [str(value) for value in schema_type]
-    return [str(schema_type)] if schema_type else []
-
 
 def _has_product_price_schema(items: list[dict]) -> bool:
     """Detect Product schema with offer pricing."""
@@ -1012,20 +984,9 @@ def detect_blog_structure(soup) -> MethodScore:
     """
     # Look for Article or BlogPosting schema in JSON-LD
     article_schema = None
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if isinstance(item, dict):
-                    schema_type = item.get("@type", "")
-                    types = schema_type if isinstance(schema_type, list) else [schema_type]
-                    if any(t in ("Article", "BlogPosting", "NewsArticle") for t in types):
-                        article_schema = item
-                        break
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if article_schema:
+    for item in _iter_jsonld_items(soup):
+        if any(t in ("Article", "BlogPosting", "NewsArticle") for t in _jsonld_types(item)):
+            article_schema = item
             break
 
     # If no Article/BlogPosting schema, score 0 without penalty

@@ -105,6 +105,9 @@ class SupabasePlatformStore:
         rows = self._request("GET", _TABLE_USERS, params={"id": f"eq.{user_id}", "limit": "1"})
         return self._row_user(rows[0]) if rows else None
 
+    def delete_user(self, user_id: int) -> None:
+        self._request("DELETE", _TABLE_USERS, params={"id": f"eq.{user_id}"}, prefer="return=minimal")
+
     def get_password_hash(self, user_id: int) -> str | None:
         rows = self._request(
             "GET",
@@ -160,20 +163,38 @@ class SupabasePlatformStore:
         )
 
     def create_organization(self, *, name: str, email_domain: str, owner_user_id: int) -> Organization:
-        slug = _slugify(email_domain)
-        rows = self._request(
-            "POST",
-            _TABLE_ORGS,
-            json_body={"name": name, "email_domain": email_domain, "slug": slug},
-        )
-        row = rows[0]
+        slug_base = _slugify(email_domain)
+        row = None
+        last_error: RuntimeError | None = None
+        for suffix in range(25):
+            slug = slug_base if suffix == 0 else f"{slug_base}-{suffix}"
+            try:
+                rows = self._request(
+                    "POST",
+                    _TABLE_ORGS,
+                    json_body={"name": name, "email_domain": email_domain, "slug": slug},
+                )
+                row = rows[0]
+                break
+            except RuntimeError as exc:
+                last_error = exc
+                message = str(exc).lower()
+                if "duplicate" not in message and "23505" not in message:
+                    raise
+        if row is None:
+            raise last_error or RuntimeError("Could not create unique organization slug")
+
         org_id = int(row["id"])
-        self._request(
-            "POST",
-            _TABLE_MEMBERSHIPS,
-            json_body={"user_id": owner_user_id, "org_id": org_id, "role": "owner"},
-            prefer="return=minimal",
-        )
+        try:
+            self._request(
+                "POST",
+                _TABLE_MEMBERSHIPS,
+                json_body={"user_id": owner_user_id, "org_id": org_id, "role": "owner"},
+                prefer="return=minimal",
+            )
+        except RuntimeError:
+            self._request("DELETE", _TABLE_ORGS, params={"id": f"eq.{org_id}"}, prefer="return=minimal")
+            raise
         return Organization(
             org_id=org_id,
             name=row["name"],

@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import json
 import re
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin, urlparse
 
@@ -82,10 +81,9 @@ def audit_links(soup, base_url: str, check_external: bool = False) -> LinksResul
             if clean not in seen_internal:
                 seen_internal.add(clean)
                 internal_urls.append((clean, anchor_text))
-        elif check_external and parsed.scheme in ("http", "https"):
-            if clean not in seen_external:
-                seen_external.add(clean)
-                external_urls.append((clean, anchor_text))
+        elif check_external and parsed.scheme in ("http", "https") and clean not in seen_external:
+            seen_external.add(clean)
+            external_urls.append((clean, anchor_text))
 
     total = len(internal_urls)
     sample = internal_urls[:_MAX_LINKS_TO_CHECK]
@@ -297,7 +295,6 @@ def _build_vercel_redirects(redirects: list[LinkIssue], base_url: str) -> str:
     if not redirects:
         return ""
 
-    parsed_base = urlparse(base_url)
     entries = []
 
     for issue in redirects:

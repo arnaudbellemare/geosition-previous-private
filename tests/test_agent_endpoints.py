@@ -12,12 +12,11 @@ from click.testing import CliRunner
 from geo_optimizer.cli.agent_cmd import agent_cmd
 from geo_optimizer.core.agent_endpoints import (
     AgentReadinessResult,
-    run_agent_endpoint_generator,
-    _extract_site_name,
     _extract_description,
+    _extract_site_name,
     _site_offers_agent_services,
+    run_agent_endpoint_generator,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -301,8 +300,9 @@ class TestGeneratedContent:
         assert webmcp is None
 
     def test_potential_action_snippet_is_valid_json_ld(self):
-        from geo_optimizer.models.results import AiDiscoveryResult
         import re
+
+        from geo_optimizer.models.results import AiDiscoveryResult
         with (
             patch("geo_optimizer.core.agent_endpoints.fetch_url",
                   return_value=(_mock_response(200, SAMPLE_HTML), None)),
@@ -327,7 +327,6 @@ class TestGeneratedContent:
 
 class TestAgentCLI:
     def _run(self, args, side_effect_files=None):
-        from geo_optimizer.models.results import AiDiscoveryResult
         runner = CliRunner()
 
         mock_result = AgentReadinessResult(
@@ -348,10 +347,11 @@ class TestAgentCLI:
             AgentFile("WebMCP HTML snippet", "<!-- snippet -->", "Add to layout"),
         ]
 
-        with patch("geo_optimizer.cli.agent_cmd.validate_public_url", return_value=(True, None)):
-            with patch("geo_optimizer.cli.agent_cmd.run_agent_endpoint_generator",
-                       return_value=mock_result):
-                return runner.invoke(agent_cmd, args)
+        with (
+            patch("geo_optimizer.cli.agent_cmd.validate_public_url", return_value=(True, None)),
+            patch("geo_optimizer.cli.agent_cmd.run_agent_endpoint_generator", return_value=mock_result),
+        ):
+            return runner.invoke(agent_cmd, args)
 
     def test_preview_mode_shows_preview_header(self):
         result = self._run(["--url", "https://acme.com"])
@@ -363,7 +363,6 @@ class TestAgentCLI:
         assert "--apply" in result.output
 
     def test_apply_mode_writes_files(self, tmp_path):
-        from geo_optimizer.models.results import AiDiscoveryResult
         from geo_optimizer.core.agent_endpoints import AgentFile
         runner = CliRunner()
 
@@ -379,13 +378,12 @@ class TestAgentCLI:
 
         with runner.isolated_filesystem():
             with patch("geo_optimizer.cli.agent_cmd.validate_public_url",
-                       return_value=(True, None)):
-                with patch("geo_optimizer.cli.agent_cmd.run_agent_endpoint_generator",
-                           return_value=mock_result):
-                    result = runner.invoke(
-                        agent_cmd,
-                        ["--url", "https://acme.com", "--apply", "--output-dir", "out"]
-                    )
+                       return_value=(True, None)), patch("geo_optimizer.cli.agent_cmd.run_agent_endpoint_generator",
+                       return_value=mock_result):
+                result = runner.invoke(
+                    agent_cmd,
+                    ["--url", "https://acme.com", "--apply", "--output-dir", "out"]
+                )
 
             assert result.exit_code == 0
             assert (runner.isolated_filesystem.__self__ if hasattr(runner, '_') else True)

@@ -18,10 +18,10 @@ from geo_optimizer.core.benchmark.runner import (
     load_benchmark_run_result,
     run_domain_benchmark,
 )
-from geo_optimizer.core.monitor import normalize_monitor_domain
 from geo_optimizer.core.benchmark.schedule import due_schedules, mark_schedule_run
 from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.collection.normalize import batch_to_benchmark_answers, load_canonical_batch
+from geo_optimizer.core.monitor import normalize_monitor_domain
 from geo_optimizer.models.config import BENCHMARK_SCHEDULES
 
 

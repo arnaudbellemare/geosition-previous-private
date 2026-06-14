@@ -57,8 +57,8 @@ def analyze_link_graph_from_html_map(
     """Analizza un grafo interno dato un mapping URL->HTML (testabile offline)."""
     normalized_urls = [_normalize_url(u) for u in urls]
     url_set = set(normalized_urls)
-    in_degree = {u: 0 for u in normalized_urls}
-    out_degree = {u: 0 for u in normalized_urls}
+    in_degree = dict.fromkeys(normalized_urls, 0)
+    out_degree = dict.fromkeys(normalized_urls, 0)
     edges: set[tuple[str, str]] = set()
 
     for original_url in urls:

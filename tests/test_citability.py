@@ -1297,6 +1297,49 @@ class TestAuditCitability:
         assert any("+" in imp for imp in result.top_improvements)
 
 
+def test_graph_jsonld_supported_by_platform_detectors():
+    html = """
+    <html><head>
+      <link rel="alternate" hreflang="en" href="https://example.com/en">
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Product",
+            "name": "Acme Bench",
+            "image": "https://example.com/p.png",
+            "brand": "Acme",
+            "offers": {"@type": "Offer", "price": "29", "availability": "https://schema.org/InStock"},
+            "aggregateRating": {"@type": "AggregateRating", "reviewCount": "42", "ratingValue": "4.8"}
+          },
+          {
+            "@type": "Organization",
+            "sameAs": [
+              "https://github.com/acme",
+              "https://www.linkedin.com/company/acme",
+              "https://youtube.com/acme"
+            ]
+          },
+          {"@type": "WebPage", "speakable": {"@type": "SpeakableSpecification"}, "inLanguage": "en"}
+        ]
+      }
+      </script>
+    </head><body>
+      <h2>What is Acme?</h2><p>Acme is a benchmark tool.</p>
+      <h2>How does Acme work?</h2><p>It runs weekly reports.</p>
+      <blockquote><footer>Jane Doe</footer>Great service.</blockquote>
+    </body></html>
+    """
+    soup = _soup(html)
+
+    assert detect_shopping_readiness(soup).details["has_product_schema"] is True
+    assert detect_chatgpt_shopping(soup).details["has_product_schema"] is True
+    assert detect_social_proof(soup).details["has_aggregate_rating"] is True
+    assert detect_multi_platform(soup).detected is True
+    assert detect_international_geo(soup).details["schema_inLanguage"] == "en"
+
+
 # ============================================================================
 # TEST: AI Search Content Brief readiness
 # ============================================================================

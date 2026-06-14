@@ -361,7 +361,7 @@ class CsvBacklinkProvider:
         self.path = Path(path)
 
     @classmethod
-    def from_env(cls) -> "CsvBacklinkProvider | None":
+    def from_env(cls) -> CsvBacklinkProvider | None:
         """Build provider from GEO_BACKLINK_CSV when configured."""
         path = os.environ.get("GEO_BACKLINK_CSV")
         return cls(path) if path else None

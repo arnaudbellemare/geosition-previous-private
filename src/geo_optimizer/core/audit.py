@@ -52,6 +52,7 @@ from geo_optimizer.models.config import (  # noqa: F401 (VALUABLE_SCHEMAS re-exp
     VALUABLE_SCHEMAS,
 )
 from geo_optimizer.models.results import (
+    AEOResult,
     AiDiscoveryResult,
     AuditResult,
     BrandEntityResult,
@@ -62,8 +63,8 @@ from geo_optimizer.models.results import (
     ConversionResult,
     FreshnessResult,
     IndexabilityResult,
+    IndexNowResult,
     JsRenderingResult,
-    LinkIssue,
     LinksResult,
     LlmsTxtResult,
     MetaResult,
@@ -73,6 +74,7 @@ from geo_optimizer.models.results import (
     RobotsResult,
     SchemaResult,
     SignalsResult,
+    SXOResult,
     TrackingResult,
     VerticalAuditResult,
     WebMcpResult,
@@ -463,7 +465,6 @@ def _build_audit_result(
     effective_freshness = freshness if freshness is not None else FreshnessResult()
 
     # IndexNow / AEO / SXO
-    from geo_optimizer.models.results import IndexNowResult, AEOResult, SXOResult
     effective_indexnow = indexnow if indexnow is not None else IndexNowResult()
     effective_aeo = aeo if aeo is not None else AEOResult()
     effective_sxo = sxo if sxo is not None else SXOResult()
@@ -1015,7 +1016,7 @@ async def run_full_audit_async(
     robots = _audit_robots_from_response(r_robots, bots=effective_bots)
 
     # Sub-audit llms.txt (uses pre-fetched response)
-    llms = _audit_llms_from_response(r_llms, r_full=r_llms_full)
+    llms = _audit_llms_from_response(r_llms, r_full=r_llms_full, base_url=base_url)
 
     # Sub-audits that work on the DOM (no additional fetch required)
     schema = audit_schema(soup, base_url)
@@ -1079,6 +1080,40 @@ async def run_full_audit_async(
         market_locale=market_locale,
     )
 
+    # Keep async/batch parity with the synchronous full audit path.
+    from geo_optimizer.core.audit_links import audit_links
+
+    links_result = await asyncio.to_thread(audit_links, soup, base_url, False)
+
+    from geo_optimizer.core.audit_indexability import audit_indexability
+
+    indexability_result = audit_indexability(
+        soup=soup,
+        response_headers=resp_headers_async,
+        robots_allowed=robots.citation_bots_ok,
+    )
+
+    from geo_optimizer.core.audit_freshness import audit_freshness
+
+    freshness_result = audit_freshness(
+        soup=soup,
+        soup_clean=soup_clean,
+        response_headers=resp_headers_async,
+        schema_result=schema,
+    )
+
+    from geo_optimizer.core.audit_indexnow import audit_indexnow
+
+    indexnow_result = audit_indexnow(soup=soup, base_url=base_url, response_headers=resp_headers_async)
+
+    from geo_optimizer.core.audit_aeo import audit_aeo
+
+    aeo_result = audit_aeo(soup=soup, schema_result=schema, brand_entity_result=brand_entity_result)
+
+    from geo_optimizer.core.audit_sxo import audit_sxo
+
+    sxo_result = audit_sxo(soup=soup, url=base_url)
+
     # Fix #97 + #104: use _build_audit_result for shared logic and plugin integration
     result = _build_audit_result(
         base_url=base_url,
@@ -1101,6 +1136,12 @@ async def run_full_audit_async(
         prompt_injection=prompt_injection_result,
         trust_stack=trust_stack_result,
         vertical_profile=vertical_profile_result,
+        links=links_result,
+        indexability=indexability_result,
+        freshness=freshness_result,
+        indexnow=indexnow_result,
+        aeo=aeo_result,
+        sxo=sxo_result,
     )
     result.audit_duration_ms = int((time.perf_counter() - _t0) * 1000)
     if result.audit_duration_ms > AUDIT_TIMEOUT_SECONDS * 1000:

@@ -8,8 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from geo_optimizer.core.registry import AuditCheck, CheckRegistry, CheckResult
-
+from geo_optimizer.core.registry import CheckRegistry, CheckResult
 
 # ─── Fixture: valid check implementing the Protocol ─────────────────────────
 
@@ -142,11 +141,6 @@ def test_load_entry_points_con_plugin_valido():
     # Creates an entry point mock that returns _MockCheck
     mock_ep = MagicMock()
     mock_ep.load.return_value = _MockCheck
-
-    # Patch sys.version_info for the Python >= 3.10 branch
-    import sys
-
-    original_version = sys.version_info
 
     with patch("geo_optimizer.core.registry.sys") as mock_sys:
         mock_sys.version_info = (3, 10, 0)

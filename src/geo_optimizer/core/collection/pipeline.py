@@ -8,8 +8,6 @@ from pathlib import Path
 from geo_optimizer.core.collection.adapters import get_adapter
 from geo_optimizer.core.collection.normalize import (
     batch_from_dict,
-    batch_to_dict,
-    load_canonical_batch,
     write_canonical_batch,
 )
 from geo_optimizer.core.collection.store import CollectionArtifactStore, new_collection_run_id
@@ -50,7 +48,6 @@ def load_prompt_specs(path: Path) -> list[PromptSpec]:
 
 def _save_raw_for_adapter(adapter, request, store, run_id) -> tuple[CollectedAnswer, dict | None]:
     """Collect answer and persist raw payload when adapter supports it."""
-    from geo_optimizer.core.collection.protocol import CollectionRequest
 
     if hasattr(adapter, "collect_with_raw"):
         answer, raw = adapter.collect_with_raw(request)

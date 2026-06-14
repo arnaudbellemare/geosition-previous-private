@@ -36,31 +36,22 @@ curl -sSL https://raw.githubusercontent.com/arnaudbellemare/geosition/main/insta
 ```
 
 This script:
-1. Clones the repo to `~/geosition`
-2. Creates a Python virtual environment at `~/geosition/.venv`
-3. Installs dependencies (`requests`, `beautifulsoup4`, `lxml`) into the venv
-4. Creates a `./geo` wrapper script that activates the venv automatically before running any script
+1. Checks that Python 3 is available
+2. Runs `python3 -m pip install --upgrade geosition`
+3. Verifies the `geo` CLI with `geo --version`
 
-You never need to activate the venv manually — `./geo` handles it.
-
-> **Custom install path?** The `--dir` flag cannot be used with `curl | bash` (the flag is intercepted by `bash`, not the script). Download first, then pass the flag:
-> ```bash
-> curl -sSL https://raw.githubusercontent.com/arnaudbellemare/geosition/main/install.sh -o install.sh
-> bash install.sh --dir /custom/path
-> ```
+No repository clone or wrapper script is created by the installer.
 
 **Manual alternative** (if you prefer to inspect first):
 
 ```bash
-git clone https://github.com/arnaudbellemare/geosition.git ~/geosition
-cd ~/geosition
-bash install.sh
+python3 -m pip install --upgrade geosition
 ```
 
 **Update anytime:**
 
 ```bash
-bash ~/geosition/update.sh
+python3 -m pip install --upgrade geosition
 ```
 
 ---
@@ -68,7 +59,6 @@ bash ~/geosition/update.sh
 ## 3. Your First Audit
 
 ```bash
-cd ~/geosition
 geo audit --url https://yoursite.com
 ```
 
@@ -141,7 +131,7 @@ Follow this priority order — each step has the highest ROI before moving to th
 ## 6. Update
 
 ```bash
-bash ~/geosition/update.sh
+python3 -m pip install --upgrade geosition
 ```
 
-Pulls the latest commits, updates dependencies, and keeps your `./geo` wrapper intact.
+Installs the latest published package and updates dependencies resolved by pip.

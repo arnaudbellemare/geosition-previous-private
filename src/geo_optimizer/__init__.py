@@ -28,10 +28,10 @@ __version__ = "4.9.0"
 
 # ─── Public API ──────────────────────────────────────────────────────────────
 
-from geo_optimizer.core.audit import run_full_audit as audit
-from geo_optimizer.core.audit import run_full_audit_async as audit_async
-from geo_optimizer.core.registry import AuditCheck, CheckRegistry, CheckResult
-from geo_optimizer.models.results import (
+from geo_optimizer.core.audit import run_full_audit as audit  # noqa: E402
+from geo_optimizer.core.audit import run_full_audit_async as audit_async  # noqa: E402
+from geo_optimizer.core.registry import AuditCheck, CheckRegistry, CheckResult  # noqa: E402
+from geo_optimizer.models.results import (  # noqa: E402
     AuditResult,
     CitabilityResult,
     ContentResult,

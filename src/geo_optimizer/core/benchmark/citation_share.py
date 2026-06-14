@@ -3,20 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from urllib.parse import urlparse
 
+from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.models.results.benchmark import (
     CitationSnapshotRecord,
     CompetitorMentionRecord,
     TaskCitationMetrics,
 )
-
-
-def _normalize_domain(domain: str) -> str:
-    raw = domain.strip().lower()
-    if raw.startswith(("http://", "https://")):
-        return (urlparse(raw).hostname or raw).lower()
-    return raw.split("/")[0]
 
 
 def compute_task_citation_metrics(
@@ -27,8 +20,8 @@ def compute_task_citation_metrics(
     competitor_domains: list[str],
 ) -> list[TaskCitationMetrics]:
     """Compute citation share metrics grouped by task and provider."""
-    target = _normalize_domain(target_domain)
-    competitors = [_normalize_domain(item) for item in competitor_domains]
+    target = normalize_benchmark_domain(target_domain)
+    competitors = [normalize_benchmark_domain(item) for item in competitor_domains]
     grouped: dict[tuple[str, str], list[CitationSnapshotRecord]] = defaultdict(list)
     for snapshot in snapshots:
         provider = snapshot.provider or "unknown"
@@ -41,21 +34,21 @@ def compute_task_citation_metrics(
         positions: list[int] = []
         url_freq: dict[str, int] = defaultdict(int)
         brand_mentions = 0
-        competitor_counts: dict[str, int] = {domain: 0 for domain in competitors}
+        competitor_counts: dict[str, int] = dict.fromkeys(competitors, 0)
         beside = 0
         instead = 0
 
         for snapshot in group:
             cited_domains = []
             for url in snapshot.cited_urls:
-                host = (urlparse(url).hostname or "").lower()
+                host = normalize_benchmark_domain(url)
                 if host:
                     cited_domains.append(host)
                     url_freq[url] += 1
 
             snapshot_mentions = mentions_by_snapshot.get(snapshot.snapshot_id, [])
             target_record = next(
-                (m for m in snapshot_mentions if m.competitor_domain == target),
+                (m for m in snapshot_mentions if normalize_benchmark_domain(m.competitor_domain) == target),
                 None,
             )
             if target_record and target_record.cited:
@@ -66,9 +59,9 @@ def compute_task_citation_metrics(
                 brand_mentions += 1
 
             competitor_cited = [
-                m.competitor_domain
+                normalize_benchmark_domain(m.competitor_domain)
                 for m in snapshot_mentions
-                if m.competitor_domain in competitors and m.cited
+                if normalize_benchmark_domain(m.competitor_domain) in competitors and m.cited
             ]
             for domain in competitor_cited:
                 competitor_counts[domain] = competitor_counts.get(domain, 0) + 1

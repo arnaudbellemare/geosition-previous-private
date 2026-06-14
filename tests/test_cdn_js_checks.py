@@ -4,12 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-import pytest
 from bs4 import BeautifulSoup
 
 from geo_optimizer.core.audit import audit_cdn_ai_crawler, audit_js_rendering
-from geo_optimizer.models.results import CdnAiCrawlerResult, JsRenderingResult
-
 
 # ─── JS Rendering Check (#226) ──────────────────────────────────────────────
 

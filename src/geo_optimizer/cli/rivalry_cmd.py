@@ -17,10 +17,9 @@ from pathlib import Path
 
 import click
 
+from geo_optimizer.core.action_intelligence import CATEGORY_MAX as _CATEGORY_MAX
 
 _CATEGORY_ORDER = ["robots", "llms", "schema", "meta", "content", "signals", "ai_discovery", "brand_entity"]
-
-from geo_optimizer.core.action_intelligence import CATEGORY_MAX as _CATEGORY_MAX
 
 
 def _derive_weights(geo: float, trust: float, citation: float) -> dict[str, float]:
@@ -216,7 +215,7 @@ def _render_terminal_report(
     click.echo("")
     click.echo(f"Winner: {panel['winner']}")
     click.echo(
-        f"Composite scores: "
+        "Composite scores: "
         + " | ".join(f"{n}={v}" for n, v in cs.items())
     )
     click.echo(

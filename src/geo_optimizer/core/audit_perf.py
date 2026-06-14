@@ -68,7 +68,7 @@ def audit_perf(soup, raw_html: str = "", base_url: str = "") -> PerfResult:
                     severity="warning",
                     element=snippet,
                     fix="Add explicit width and height attributes to avoid CLS: "
-                    f'<img src="..." width="800" height="600" ...>',
+                    '<img src="..." width="800" height="600" ...>',
                 )
             )
 

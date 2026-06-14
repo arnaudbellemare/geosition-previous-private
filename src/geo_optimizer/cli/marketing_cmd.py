@@ -79,6 +79,7 @@ def marketing(url_arg: str | None, url_opt: str | None, rival_url: str | None, v
 
     # ── Run marketing analysis ────────────────────────────────────────────────
     from bs4 import BeautifulSoup
+
     from geo_optimizer.utils.http import fetch_url
 
     click.echo("⏳ Running marketing analysis…", err=True)
@@ -205,9 +206,9 @@ def _print_terminal_plain(url, result, marketing_result, rival_url, rival_result
 
 
 def _print_terminal_rich(con, url, result, marketing_result, rival_url, rival_result, rival_marketing):
+    from rich import box
     from rich.panel import Panel
     from rich.table import Table
-    from rich import box
 
     geo_score = result.score
     mkt_score = marketing_result.marketing_score
@@ -496,7 +497,7 @@ def _build_markdown(url, result, marketing_result, rival_url, rival_result, riva
         lines.append(f"- {'✓' if presence.has_definition_block else '✗'} Definition block in first 300 words"
                      + (f': "{presence.definition_snippet[:80]}…"' if presence.definition_snippet else ""))
         if presence.has_attributed_stats:
-            lines.append(f"- ✓ Attributed statistics present"
+            lines.append("- ✓ Attributed statistics present"
                          + (f" ({presence.unattributed_stat_count} unattributed also found)" if presence.unattributed_stat_count else ""))
         elif presence.unattributed_stat_count:
             lines.append(f"- ✗ {presence.unattributed_stat_count} unattributed statistic(s) — add source citations")

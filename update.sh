@@ -15,7 +15,7 @@ echo ""
 CURRENT=$(geo --version 2>/dev/null || echo "not installed")
 echo "   Current: $CURRENT"
 
-pip install --upgrade geo-optimizer-skill
+python3 -m pip install --upgrade geosition
 ok "Updated to latest version"
 
 NEW=$(geo --version 2>/dev/null)

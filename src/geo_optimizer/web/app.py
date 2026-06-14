@@ -29,6 +29,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from geo_optimizer import __version__
 from geo_optimizer.web.platform_routes import router as platform_router
@@ -154,6 +155,10 @@ if _platform_assets_dir.is_dir():
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
+
+_ALLOWED_HOSTS = [host.strip() for host in os.environ.get("GEOSITION_ALLOWED_HOSTS", "").split(",") if host.strip()]
+if _ALLOWED_HOSTS:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS)
 
 # CORS: configurable via ALLOWED_ORIGINS env var (fix #183)
 # Default "*" for public demo. In production set ALLOWED_ORIGINS=https://yourdomain.com

@@ -18,7 +18,6 @@ No SERP API required — all signals are inferred from the URL and HTML.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
 
 from geo_optimizer.models.results import SXOResult
 

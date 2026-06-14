@@ -4,18 +4,18 @@ first-party data detection functions."""
 from __future__ import annotations
 
 import re
-from collections import Counter
 from urllib.parse import urlparse
 
-from geo_optimizer.models.results import MethodScore
 from geo_optimizer.core.citability._helpers import (
-    _AUTHORITATIVE_TLDS,
     _AUTHORITATIVE_DOMAINS,
+    _AUTHORITATIVE_TLDS,
+    _AUTHORITY_RE,
     _QUOTE_ATTRIBUTION_RE,
     _STAT_RE,
-    _AUTHORITY_RE,
     _get_clean_text,
+    _iter_jsonld_items,
 )
+from geo_optimizer.models.results import MethodScore
 
 # ─── 1. Cite Sources (+27%) ──────────────────────────────────────────────────
 
@@ -207,8 +207,6 @@ def detect_attribution(soup, clean_text: str | None = None) -> MethodScore:
 
 def detect_social_proof(soup, clean_text: str | None = None) -> MethodScore:
     """Detect social proof signals: testimonials, ratings, trust badges."""
-    import json
-
     score = 0
 
     # 1. Testimonial: class="testimonial", blockquote with attribution, "as seen in"
@@ -239,18 +237,14 @@ def detect_social_proof(soup, clean_text: str | None = None) -> MethodScore:
 
     # 2. AggregateRating in schema with reviewCount > 10
     has_rating = False
-    for script in soup.find_all("script", type="application/ld+json"):
+    for item in _iter_jsonld_items(soup):
         try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if isinstance(item, dict):
-                    rating = item.get("aggregateRating", {})
-                    if isinstance(rating, dict):
-                        review_count = int(rating.get("reviewCount", 0))
-                        if review_count > 10:
-                            has_rating = True
-        except (json.JSONDecodeError, TypeError, ValueError):
+            rating = item.get("aggregateRating", {})
+            if isinstance(rating, dict):
+                review_count = int(rating.get("reviewCount", 0))
+                if review_count > 10:
+                    has_rating = True
+        except (TypeError, ValueError):
             continue
 
     if has_rating:

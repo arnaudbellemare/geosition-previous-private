@@ -24,7 +24,6 @@ from urllib.parse import urlparse
 from geo_optimizer.core.audit_ai_discovery import audit_ai_discovery
 from geo_optimizer.utils.http import fetch_url
 
-
 # ---------------------------------------------------------------------------
 # Result types
 # ---------------------------------------------------------------------------

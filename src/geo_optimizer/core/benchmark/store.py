@@ -6,8 +6,8 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
 
+from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.core.benchmark.monitoring import build_citation_share_summary
 from geo_optimizer.models.config import DEFAULT_BENCHMARK_RETENTION_DAYS
 from geo_optimizer.models.results.benchmark import (
@@ -26,13 +26,6 @@ from geo_optimizer.storage.paths import resolve_benchmark_db_path
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _normalize_domain(domain: str) -> str:
-    raw = domain.strip().lower()
-    if raw.startswith(("http://", "https://")):
-        return (urlparse(raw).hostname or raw).lower()
-    return raw.split("/")[0]
 
 
 class BenchmarkStore:
@@ -164,7 +157,7 @@ class BenchmarkStore:
         persona: str = "",
     ) -> TrackedPromptRecord:
         """Insert a tracked prompt for a domain."""
-        domain = _normalize_domain(target_domain)
+        domain = normalize_benchmark_domain(target_domain)
         created_at = _now_iso()
         with self._connect() as conn:
             cursor = conn.execute(
@@ -188,7 +181,7 @@ class BenchmarkStore:
 
     def list_tracked_prompts(self, target_domain: str) -> list[TrackedPromptRecord]:
         """List prompts registered for a domain."""
-        domain = _normalize_domain(target_domain)
+        domain = normalize_benchmark_domain(target_domain)
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT * FROM tracked_prompts WHERE target_domain = ? ORDER BY id ASC",
@@ -353,7 +346,7 @@ class BenchmarkStore:
         run_at: str | None = None,
     ) -> BenchmarkRunRecord:
         """Persist aggregate benchmark run."""
-        normalized = _normalize_domain(domain)
+        normalized = normalize_benchmark_domain(domain)
         timestamp = run_at or _now_iso()
         breakdown_payload = {
             "citation_share": breakdown.citation_share,
@@ -505,7 +498,7 @@ class BenchmarkStore:
 
     def list_benchmark_runs(self, domain: str, limit: int = 20) -> list[BenchmarkRunRecord]:
         """List recent runs for a domain."""
-        normalized = _normalize_domain(domain)
+        normalized = normalize_benchmark_domain(domain)
         with self._connect() as conn:
             rows = conn.execute(
                 """
@@ -547,7 +540,7 @@ class BenchmarkStore:
 
     def get_schedule(self, domain: str) -> BenchmarkScheduleRecord | None:
         """Fetch schedule for a domain if present."""
-        normalized = _normalize_domain(domain)
+        normalized = normalize_benchmark_domain(domain)
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT * FROM benchmark_schedules WHERE domain = ?",
@@ -573,7 +566,7 @@ class BenchmarkStore:
         next_run_at: str | None,
     ) -> BenchmarkScheduleRecord | None:
         """Update last/next run timestamps for a schedule."""
-        normalized = _normalize_domain(domain)
+        normalized = normalize_benchmark_domain(domain)
         with self._connect() as conn:
             conn.execute(
                 """
@@ -594,8 +587,8 @@ class BenchmarkStore:
         enabled: bool = True,
     ) -> BenchmarkScheduleRecord:
         """Create or update a benchmark schedule for a domain."""
-        normalized = _normalize_domain(domain)
-        competitors_json = json.dumps([_normalize_domain(item) for item in competitor_domains])
+        normalized = normalize_benchmark_domain(domain)
+        competitors_json = json.dumps([normalize_benchmark_domain(item) for item in competitor_domains])
         with self._connect() as conn:
             existing = conn.execute(
                 "SELECT id FROM benchmark_schedules WHERE domain = ?",

@@ -12,8 +12,8 @@ from geo_optimizer.core.citability import (
     detect_anchor_text_quality,
     detect_eeat,
     detect_entity_resolution,
-    detect_kg_density,
     detect_keyword_stuffing,
+    detect_kg_density,
 )
 from geo_optimizer.models.results import ContentWorkflowResult, KeywordDensityItem
 from geo_optimizer.utils.http import fetch_url

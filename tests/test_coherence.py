@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 from geo_optimizer.core.coherence_analyzer import analyze_coherence
 from geo_optimizer.core.term_extractor import extract_page_terms
-from geo_optimizer.models.results import CoherenceIssue, PageTermExtract
+from geo_optimizer.models.results import PageTermExtract
 
 
 def _soup(html: str) -> BeautifulSoup:

@@ -53,6 +53,11 @@ def _platform_service_http_error(exc: RuntimeError) -> HTTPException:
     return HTTPException(status_code=503, detail=detail)
 
 
+def _platform_internal_error(message: str, exc: Exception) -> HTTPException:
+    _logger.exception(message)
+    return HTTPException(status_code=500, detail=f"{message}. Try again soon.")
+
+
 # Larger body limit for answers upload (parent app middleware allows 4KB globally)
 _PLATFORM_MAX_BODY = 2 * 1024 * 1024
 
@@ -801,7 +806,7 @@ async def api_weekly_report_run(body: WeeklyReportBody, token: str = Depends(req
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise _platform_internal_error("Weekly report run failed", exc) from exc
 
 
 @router.post("/api/v1/domains")
@@ -903,7 +908,7 @@ async def api_collection_start(body: HostedCollectionBody, token: str = Depends(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise _platform_internal_error("Hosted collection queue failed", exc) from exc
 
 
 @router.post("/api/v1/collection/run")
@@ -916,7 +921,7 @@ async def api_collection_run(body: HostedCollectionBody, _worker_token: str = De
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise _platform_internal_error("Hosted collection run failed", exc) from exc
 
 
 @router.post("/api/v1/index/retrieval/probe")
@@ -934,7 +939,7 @@ async def api_index_serp_check(body: SerpCheckBody, token: str = Depends(require
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise _platform_internal_error("SERP check failed", exc) from exc
 
 
 @router.get("/api/v1/index/benchmark-harness")
@@ -984,4 +989,4 @@ async def api_benchmark_run(request: Request, token: str = Depends(require_expen
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise _platform_internal_error("Benchmark run failed", exc) from exc

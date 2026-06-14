@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from geo_optimizer.models.results import MarketingAction
+from geo_optimizer.models.results import (
+    AIPresenceResult,
+    ContentStrategyResult,
+    CopywritingResult,
+    MarketingAction,
+)
+
 
 def _build_marketing_actions(
     copy_result: CopywritingResult,
@@ -427,4 +433,3 @@ def _compute_strategy_score(
         "cases": (has_case_studies, 5),
     }
     return sum(w for detected, w in weights.values() if detected)
-

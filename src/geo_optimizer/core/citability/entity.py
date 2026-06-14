@@ -9,8 +9,8 @@ from __future__ import annotations
 import json
 import re
 
-from geo_optimizer.models.results import MethodScore
 from geo_optimizer.core.citability._helpers import _get_clean_text
+from geo_optimizer.models.results import MethodScore
 
 # ─── Shared regex for entity/KG/retrieval ────────────────────────────────────
 

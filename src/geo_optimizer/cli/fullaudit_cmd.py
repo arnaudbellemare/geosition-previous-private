@@ -20,10 +20,10 @@ from __future__ import annotations
 import io
 import os
 from datetime import datetime, timezone
-from urllib.parse import urlparse
 
 import click
 
+from geo_optimizer.core.scoring import get_score_band
 from geo_optimizer.utils.seo_program_note import MARKDOWN_SEO_SECTION, REPO_SEO_PROGRAM_FOOTER
 
 # ─── Score helpers ────────────────────────────────────────────────────────────
@@ -63,18 +63,14 @@ _DIGITS = {
 
 
 def _score_color(score: int) -> str:
-    if score >= 80: return _COLORS["excellent"]
-    if score >= 60: return _COLORS["good"]
-    if score >= 30: return _COLORS["foundation"]
-    return _COLORS["critical"]
+    return _COLORS.get(get_score_band(score), _COLORS["critical"])
 
 
 def _band(score: int) -> tuple[str, str]:
     """Return (band_key, label) for a 0-100 score."""
-    if score >= 80: return "excellent", "excellent"
-    if score >= 60: return "good",      "good"
-    if score >= 30: return "foundation","moderate"
-    return "critical", "needs work"
+    band_key = get_score_band(score)
+    label = "moderate" if band_key == "foundation" else "needs work" if band_key == "critical" else band_key
+    return band_key, label
 
 
 def _micro_bar(score: int, max_score: int = 100, width: int = 22):
@@ -435,7 +431,7 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         def _score_block(label: str, score: int, color: str, cfg: dict) -> Text:
             block = Text(justify="center")
             block.append(f"\n{label}\n", style=f"bold {_COLORS['dim']}")
-            for row_idx, row in enumerate(_big_number_lines(score, color)):
+            for row in _big_number_lines(score, color):
                 block.append_text(row)
                 block.append("\n")
             block.append("\n")
@@ -471,8 +467,10 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
 
             def _delta(y, r):
                 d = y - r
-                if d > 0: return Text(f"+{d}", style=_COLORS["excellent"])
-                if d < 0: return Text(str(d), style=_COLORS["critical"])
+                if d > 0:
+                    return Text(f"+{d}", style=_COLORS["excellent"])
+                if d < 0:
+                    return Text(str(d), style=_COLORS["critical"])
                 return Text("=", style=_COLORS["dim"])
 
             rt.add_row("GEO (AI Visibility)", str(geo_score), str(rival_result.score),
@@ -503,11 +501,23 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
     try:
         from geo_optimizer.cli.scoring_helpers import (
             brand_entity_score as _be_score,
+        )
+        from geo_optimizer.cli.scoring_helpers import (
             content_score as _c_score,
+        )
+        from geo_optimizer.cli.scoring_helpers import (
             llms_score as _l_score,
+        )
+        from geo_optimizer.cli.scoring_helpers import (
             meta_score as _m_score,
+        )
+        from geo_optimizer.cli.scoring_helpers import (
             robots_score as _r_score,
+        )
+        from geo_optimizer.cli.scoring_helpers import (
             schema_score as _s_score,
+        )
+        from geo_optimizer.cli.scoring_helpers import (
             signals_score as _sig_score,
         )
         from geo_optimizer.core.scoring import _score_ai_discovery
@@ -542,7 +552,8 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
 
         geo_legend = Text()
         for i, (name, score, max_s) in enumerate(geo_cats):
-            if i > 0: geo_legend.append("  ")
+            if i > 0:
+                geo_legend.append("  ")
             color = seg_colors[i % len(seg_colors)]
             geo_legend.append("━━", style=f"bold {color}")
             geo_legend.append(f" {name} ", style="dim")
@@ -558,7 +569,8 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
             ("Perf",      result.perf.perf_score,             100, _COLORS["brand_3"]),
         ]
         for i, (name, score, max_s, color) in enumerate(mkt_cats):
-            if i > 0: mkt_legend.append("  ")
+            if i > 0:
+                mkt_legend.append("  ")
             mkt_legend.append("━━", style=f"bold {color}")
             mkt_legend.append(f" {name} ", style="dim")
             mkt_legend.append(f"{score}", style=f"bold {color}")
@@ -662,10 +674,10 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
                     row1.append(f"[{a.priority}]", style=f"bold {w_color}")
                     row1.append(f"  {a.title}", style="bold white")
                     row2 = Text()
-                    row2.append(f"      impact=", style=_COLORS["dim"])
+                    row2.append("      impact=", style=_COLORS["dim"])
                     row2.append(a.impact, style=f"bold {imp_color}")
                     row2.append(f"  effort={a.effort}", style=_COLORS["dim"])
-                    row2.append(f"  skill=", style=_COLORS["dim"])
+                    row2.append("  skill=", style=_COLORS["dim"])
                     row2.append(a.skill, style=_COLORS["accent"])
                     if a.estimated_lift:
                         row2.append(f"  {a.estimated_lift}", style=_COLORS["excellent"])
@@ -788,7 +800,9 @@ def _copy_card(copy):
     t.add_column(ratio=1)
 
     bar = _micro_bar(copy.copy_score)
-    if bar: t.add_row(bar); t.add_row(Text())
+    if bar:
+        t.add_row(bar)
+        t.add_row(Text())
 
     def _row(ok, label):
         icon = "✓" if ok else "✗"
@@ -844,7 +858,9 @@ def _strategy_card(strat):
     t.add_column(ratio=1)
 
     bar = _micro_bar(strat.content_score)
-    if bar: t.add_row(bar); t.add_row(Text())
+    if bar:
+        t.add_row(bar)
+        t.add_row(Text())
 
     checks = [
         (strat.has_blog,
@@ -892,7 +908,9 @@ def _presence_card(presence):
     t.add_column(ratio=1)
 
     bar = _micro_bar(presence.presence_score)
-    if bar: t.add_row(bar); t.add_row(Text())
+    if bar:
+        t.add_row(bar)
+        t.add_row(Text())
 
     # robots.txt
     if presence.robots_txt_fetched:
@@ -997,11 +1015,11 @@ def _cro_perf_card(result):
     # Perf column
     perf_parts = [_micro_bar(perf.perf_score) or Text(f"{perf.perf_score}/100")]
     perf_parts.append(Text())
-    for label, val, bad in [
-        ("Render-blocking scripts", perf.render_blocking_scripts, True),
-        ("Render-blocking styles",  perf.render_blocking_styles,  True),
-        ("Images missing dimensions", perf.images_missing_dimensions, True),
-        ("Images missing lazy-load",  perf.images_missing_lazy,   True),
+    for label, val in [
+        ("Render-blocking scripts", perf.render_blocking_scripts),
+        ("Render-blocking styles",  perf.render_blocking_styles),
+        ("Images missing dimensions", perf.images_missing_dimensions),
+        ("Images missing lazy-load",  perf.images_missing_lazy),
     ]:
         ok = val == 0
         line = Text("  ")
@@ -1127,7 +1145,7 @@ def _serp_card(serp):
                     style=_COLORS["critical"] if bad else _COLORS["foundation"])
         line.append(f"{count}/{total} competitors use {label}", style=_COLORS["dim"])
         if bad:
-            line.append(f"  ← you need this", style=f"italic {_COLORS['critical']}")
+            line.append("  ← you need this", style=f"italic {_COLORS['critical']}")
         t.add_row(line)
 
     t.add_row(Text())
@@ -1224,11 +1242,23 @@ def _links_card(links):
 def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     from geo_optimizer.cli.scoring_helpers import (
         brand_entity_score as _be_score,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
         content_score as _c_score,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
         llms_score as _l_score,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
         meta_score as _m_score,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
         robots_score as _r_score,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
         schema_score as _s_score,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
         signals_score as _sig_score,
     )
     from geo_optimizer.core.scoring import _score_ai_discovery
@@ -1311,7 +1341,7 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
         click.echo(f"  {name:<12}  {score:>5}  {max_s:>4}  {cat_bar}  {status}")
 
     if result.recommendations:
-        click.echo(f"\n  Recommendations:")
+        click.echo("\n  Recommendations:")
         for rec in result.recommendations[:5]:
             click.echo(f"    • {rec}")
 
@@ -1434,9 +1464,8 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
                 f"{c.h2_count:>4}  {'✓' if c.has_schema else '✗':>7}  {'✓' if c.has_faq else '✗':>4}"
             )
         if serp.location_page_suggestions:
-            click.echo(f"\n  📍 Location pages to create:")
+            click.echo("\n  📍 Location pages to create:")
             for i, slug in enumerate(serp.location_page_suggestions[:12]):
-                end = "  " if (i + 1) % 3 != 0 else "\n  "
                 click.echo(f"    {slug}", nl=(i + 1) % 4 == 0)
             click.echo()
 
@@ -1550,8 +1579,25 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
     # GEO breakdown
     lines += ["## GEO — AI Visibility", "", f"Score: **{result.score}/100**", ""]
     from geo_optimizer.cli.scoring_helpers import (
-        brand_entity_score as _be, content_score as _c, llms_score as _l,
-        meta_score as _m, robots_score as _r, schema_score as _s, signals_score as _sig,
+        brand_entity_score as _be,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
+        content_score as _c,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
+        llms_score as _l,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
+        meta_score as _m,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
+        robots_score as _r,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
+        schema_score as _s,
+    )
+    from geo_optimizer.cli.scoring_helpers import (
+        signals_score as _sig,
     )
     from geo_optimizer.core.scoring import _score_ai_discovery
     geo_cats = [
@@ -1600,10 +1646,12 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
     lines.append(f"- {h2_icon} {h2_label}")
     if copy.issues:
         lines += ["", "**Issues:**"]
-        for i in copy.issues: lines.append(f"- {i}")
+        for i in copy.issues:
+            lines.append(f"- {i}")
     if copy.suggestions:
         lines += ["", "**Suggestions:**"]
-        for s in copy.suggestions: lines.append(f"- {s}")
+        for s in copy.suggestions:
+            lines.append(f"- {s}")
     lines.append("")
 
     # Images
@@ -1622,10 +1670,12 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
         ]
     if img.issues:
         lines += ["", "**Issues:**"]
-        for i in img.issues: lines.append(f"- {i}")
+        for i in img.issues:
+            lines.append(f"- {i}")
     if img.suggestions:
         lines += ["", "**Suggestions:**"]
-        for s in img.suggestions: lines.append(f"- {s}")
+        for s in img.suggestions:
+            lines.append(f"- {s}")
     lines.append("")
 
     # Content Strategy
@@ -1665,10 +1715,12 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
         lines.append("- ✗ No industry association memberships (trust signals + free backlinks)")
     if strat.issues:
         lines += ["", "**Issues:**"]
-        for i in strat.issues: lines.append(f"- {i}")
+        for i in strat.issues:
+            lines.append(f"- {i}")
     if strat.suggestions:
         lines += ["", "**Suggestions:**"]
-        for s in strat.suggestions: lines.append(f"- {s}")
+        for s in strat.suggestions:
+            lines.append(f"- {s}")
     lines.append("")
 
     # AI Presence
@@ -1684,7 +1736,7 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
     lines.append(f"- {'✓' if pres.has_definition_block else '✗'} Definition block in first 300 words"
                  + (f': "{pres.definition_snippet[:80]}…"' if pres.definition_snippet else ""))
     if pres.has_attributed_stats:
-        lines.append(f"- ✓ Attributed statistics"
+        lines.append("- ✓ Attributed statistics"
                      + (f" ({pres.unattributed_stat_count} unattributed also found)" if pres.unattributed_stat_count else ""))
     elif pres.unattributed_stat_count:
         lines.append(f"- ✗ {pres.unattributed_stat_count} unattributed stat(s) — add source citations")
@@ -1697,10 +1749,12 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
         lines.append("- ✓ Author/Person schema with sameAs")
     if pres.issues:
         lines += ["", "**Issues:**"]
-        for i in pres.issues: lines.append(f"- {i}")
+        for i in pres.issues:
+            lines.append(f"- {i}")
     if pres.suggestions:
         lines += ["", "**Suggestions:**"]
-        for s in pres.suggestions: lines.append(f"- {s}")
+        for s in pres.suggestions:
+            lines.append(f"- {s}")
     lines.append("")
 
     # Media
@@ -1724,7 +1778,7 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
     serp = mkt.serp
     if serp.checked and serp.competitors:
         lines += [
-            f"## Google First-Page Competitor Analysis",
+            "## Google First-Page Competitor Analysis",
             "",
             f"**Keyword**: {serp.keyword}",
             f"**Your word count**: {serp.your_word_count}  |  "
@@ -1762,7 +1816,8 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
         lines.append(f"- {'✓' if s.detected else '✗'} {s.label}")
     if conv.priority_fixes:
         lines += ["", "**Priority fixes:**"]
-        for f in conv.priority_fixes: lines.append(f"- {f}")
+        for f in conv.priority_fixes:
+            lines.append(f"- {f}")
     lines.append("")
 
     # Performance

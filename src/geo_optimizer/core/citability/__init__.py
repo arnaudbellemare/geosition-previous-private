@@ -151,6 +151,13 @@ _IMPROVEMENT_SUGGESTIONS = {
     "ai_search_content_brief": "Pass the AI-era content brief: price/detail, freshness, comparisons, proof, answer-first, snippets, evidence, and indexability",
 }
 
+_NEGATIVE_METHODS = frozenset({
+    "keyword_stuffing",
+    "no_negative_signals",
+    "no_content_decay",
+    "no_stale_data",
+})
+
 # Order by decreasing impact (excluding penalties)
 _METHOD_ORDER = [
     "quotation_addition",
@@ -310,18 +317,14 @@ def audit_citability(soup, base_url: str, soup_clean=None) -> CitabilityResult:
     # Top 3 improvements: undetected methods, ordered by impact
     improvements = []
     for method_name in _METHOD_ORDER:
-        if method_name == "keyword_stuffing":
-            continue
         method = next((m for m in methods if m.name == method_name), None)
-        if method and not method.detected and method_name in _IMPROVEMENT_SUGGESTIONS:
+        if not method or method_name not in _IMPROVEMENT_SUGGESTIONS:
+            continue
+        needs_improvement = method.detected if method_name in _NEGATIVE_METHODS else not method.detected
+        if needs_improvement:
             improvements.append(_IMPROVEMENT_SUGGESTIONS[method_name])
         if len(improvements) >= 3:
             break
-
-    # Add stuffing warning if detected
-    stuffing = next((m for m in methods if m.name == "keyword_stuffing"), None)
-    if stuffing and stuffing.detected:
-        improvements.insert(0, _IMPROVEMENT_SUGGESTIONS["keyword_stuffing"])
 
     return CitabilityResult(
         methods=methods,

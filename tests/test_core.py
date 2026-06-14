@@ -840,6 +840,27 @@ class TestValidateJsonld:
         is_valid, error = validate_jsonld(schema, "faqpage")
         assert is_valid is True
 
+    def test_graph_bundle_valid(self):
+        schema = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {"@type": "WebSite", "url": "https://example.com", "name": "Example"},
+                {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Q?"}]},
+            ],
+        }
+        is_valid, error = validate_jsonld(schema, "website")
+        assert is_valid is True
+        assert error is None
+
+    def test_top_level_array_valid(self):
+        schema = [
+            {"@context": "https://schema.org", "@type": "WebSite", "url": "https://example.com", "name": "Example"},
+            {"@context": "https://schema.org", "@type": "Organization", "name": "Example", "url": "https://example.com"},
+        ]
+        is_valid, error = validate_jsonld(schema, "organization")
+        assert is_valid is True
+        assert error is None
+
     def test_strict_invalid_url(self):
         schema = {
             "@context": "https://schema.org",
@@ -865,12 +886,12 @@ class TestValidateJsonld:
     def test_not_a_dict(self):
         is_valid, error = validate_jsonld("string")
         assert is_valid is False
-        assert "must be a dict" in error
+        assert "must be a dict or list" in error
 
     def test_not_a_dict_list(self):
         is_valid, error = validate_jsonld([1, 2, 3])
         assert is_valid is False
-        assert "must be a dict" in error
+        assert "@type" in error
 
     def test_context_as_invalid_type(self):
         schema = {"@context": 42, "@type": "WebSite"}

@@ -107,8 +107,6 @@ runs:
         echo "score=${SCORE}" >> "$GITHUB_OUTPUT"
         echo "band=${BAND}" >> "$GITHUB_OUTPUT"
         echo "::notice::GEO Score: ${SCORE}/100 (${BAND})"
-        # Pulizia file temporaneo
-        rm -f geo-score-tmp.json
 
     # 6. Upload SARIF (solo se formato sarif)
     - name: Upload SARIF results
@@ -153,3 +151,9 @@ runs:
           echo "::error::Found ${WARNINGS} warnings (fail-on-warning is enabled)"
           exit 1
         fi
+
+    # 9. Cleanup temporary JSON
+    - name: Cleanup temporary JSON
+      if: always()
+      shell: bash
+      run: rm -f geo-score-tmp.json

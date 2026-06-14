@@ -4,7 +4,7 @@
 #
 # Usage:
 #   curl -sSL https://raw.githubusercontent.com/arnaudbellemare/geosition/main/install.sh | bash
-#   pip install geo-optimizer-skill
+#   python3 -m pip install --upgrade geosition
 
 set -e
 
@@ -27,9 +27,9 @@ ok "Python found: $PYTHON_VER"
 
 # Installa da PyPI
 echo ""
-echo "\U0001f4e6 Installing geo-optimizer-skill from PyPI..."
-pip install geo-optimizer-skill
-ok "geo-optimizer-skill installed"
+echo "\U0001f4e6 Installing geosition from PyPI..."
+python3 -m pip install --upgrade geosition
+ok "geosition installed"
 
 # Verifica
 echo ""

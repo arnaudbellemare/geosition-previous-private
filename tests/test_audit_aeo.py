@@ -1,6 +1,9 @@
 """Tests for audit_aeo module."""
+
 from bs4 import BeautifulSoup
+
 from geo_optimizer.core.audit_aeo import audit_aeo
+from geo_optimizer.models.results import SchemaResult
 
 
 def _soup(html: str) -> BeautifulSoup:
@@ -56,7 +59,6 @@ def test_question_headings_detected():
 
 
 def test_faq_schema_detected():
-    import json
     faq_schema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -74,6 +76,39 @@ def test_faq_schema_detected():
     result = audit_aeo(soup, schema_result=FakeSchema())
     assert result.has_faq_schema is True
     assert result.faq_schema_item_count == 2
+
+
+def test_faq_schema_detected_from_real_schema_result_raw_schemas_graph():
+    schema = SchemaResult(
+        raw_schemas=[
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "FAQPage",
+                        "mainEntity": [
+                            {"@type": "Question", "name": "Q1?", "acceptedAnswer": {"@type": "Answer", "text": "A1"}},
+                            {"@type": "Question", "name": "Q2?", "acceptedAnswer": {"@type": "Answer", "text": "A2"}},
+                        ],
+                    },
+                    {
+                        "@type": "Organization",
+                        "name": "Acme",
+                        "telephone": "514-000-0000",
+                        "address": {"@type": "PostalAddress", "streetAddress": "123 rue"},
+                        "sameAs": ["https://www.wikidata.org/wiki/Q123"],
+                    },
+                ],
+            }
+        ]
+    )
+
+    result = audit_aeo(_soup("<html><body></body></html>"), schema_result=schema)
+    assert result.has_faq_schema is True
+    assert result.faq_schema_item_count == 2
+    assert result.has_org_schema is True
+    assert result.has_nap_consistency is True
+    assert result.has_wikidata_link is True
 
 
 def test_nap_consistency_from_org_schema():

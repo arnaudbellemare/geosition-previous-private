@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.models.config import DEFAULT_SNAPSHOT_LIMIT, SNAPSHOTS_DB_PATH
 from geo_optimizer.models.results import AnswerCitation, AnswerSnapshot, AnswerSnapshotArchive
 
@@ -53,7 +54,7 @@ def _citation_from_url(url: str, position: int) -> AnswerCitation:
     return AnswerCitation(
         url=cleaned,
         position=position,
-        domain=(parsed.hostname or "").lower(),
+        domain=normalize_benchmark_domain(parsed.hostname or ""),
     )
 
 

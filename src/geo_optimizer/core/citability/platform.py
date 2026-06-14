@@ -7,10 +7,10 @@ crawl budget, anchor text quality, image alt quality.
 
 from __future__ import annotations
 
-import json
 import re
 from urllib.parse import urlparse
 
+from geo_optimizer.core.citability._helpers import _iter_jsonld_items, _jsonld_types
 from geo_optimizer.models.results import MethodScore
 
 # ─── Constants for this module ───────────────────────────────────────────────
@@ -148,20 +148,9 @@ def detect_shopping_readiness(soup) -> MethodScore:
     Only scores if Product schema is present (non-ecommerce pages get 0).
     """
     product_schema = None
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if isinstance(item, dict):
-                    schema_type = item.get("@type", "")
-                    types = schema_type if isinstance(schema_type, list) else [schema_type]
-                    if "Product" in types:
-                        product_schema = item
-                        break
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if product_schema:
+    for item in _iter_jsonld_items(soup):
+        if "Product" in _jsonld_types(item):
+            product_schema = item
             break
 
     if not product_schema:
@@ -224,20 +213,9 @@ def detect_chatgpt_shopping(soup) -> MethodScore:
     Cannot verify chatgpt.com/merchants registration, but verifies field completeness.
     """
     product_schema = None
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if isinstance(item, dict):
-                    schema_type = item.get("@type", "")
-                    types = schema_type if isinstance(schema_type, list) else [schema_type]
-                    if "Product" in types:
-                        product_schema = item
-                        break
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if product_schema:
+    for item in _iter_jsonld_items(soup):
+        if "Product" in _jsonld_types(item):
+            product_schema = item
             break
 
     if not product_schema:
@@ -324,17 +302,9 @@ def detect_voice_search(soup) -> MethodScore:
         score += 1
 
     # 2. Look for speakable schema in any JSON-LD
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if isinstance(item, dict) and "speakable" in item:
-                    has_speakable = True
-                    break
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if has_speakable:
+    for item in _iter_jsonld_items(soup):
+        if "speakable" in item:
+            has_speakable = True
             break
 
     if has_speakable:
@@ -363,26 +333,18 @@ def detect_multi_platform(soup) -> MethodScore:
     platforms_found: set[str] = set()
 
     # Extract sameAs from all JSON-LD schemas
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if not isinstance(item, dict):
-                    continue
-                same_as = item.get("sameAs", [])
-                if isinstance(same_as, str):
-                    same_as = [same_as]
-                for url in same_as:
-                    if not isinstance(url, str):
-                        continue
-                    parsed = urlparse(url)
-                    domain = parsed.netloc.lower().removeprefix("www.")
-                    for plat_domain, plat_name in _PLATFORM_DOMAINS.items():
-                        if domain.endswith(plat_domain):
-                            platforms_found.add(plat_name)
-        except (json.JSONDecodeError, TypeError):
-            continue
+    for item in _iter_jsonld_items(soup):
+        same_as = item.get("sameAs", [])
+        if isinstance(same_as, str):
+            same_as = [same_as]
+        for url in same_as:
+            if not isinstance(url, str):
+                continue
+            parsed = urlparse(url)
+            domain = parsed.netloc.lower().removeprefix("www.")
+            for plat_domain, plat_name in _PLATFORM_DOMAINS.items():
+                if domain.endswith(plat_domain):
+                    platforms_found.add(plat_name)
 
     count = len(platforms_found)
     if count >= 5:
@@ -539,17 +501,9 @@ def detect_international_geo(soup) -> MethodScore:
 
     # 3. Schema inLanguage
     in_language = None
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-            items = data if isinstance(data, list) else [data]
-            for item in items:
-                if isinstance(item, dict) and "inLanguage" in item:
-                    in_language = item["inLanguage"]
-                    break
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if in_language:
+    for item in _iter_jsonld_items(soup):
+        if "inLanguage" in item:
+            in_language = item["inLanguage"]
             break
 
     # Only assign a score if the site has hreflang

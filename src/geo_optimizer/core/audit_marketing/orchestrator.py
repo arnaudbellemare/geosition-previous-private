@@ -7,6 +7,7 @@ from geo_optimizer.models.results import ImageAuditResult, MarketingResult, Medi
 from .analysis import audit_ai_presence, audit_content_strategy, audit_copywriting, audit_images
 from .planning import _build_marketing_actions, _compute_bonus
 
+
 def audit_marketing(
     soup,
     base_url: str = "",
@@ -44,12 +45,12 @@ def audit_marketing(
     if soup is None:
         return MarketingResult(checked=True)
 
-    copy_result     = audit_copywriting(soup, meta=meta)
+    copy_result     = audit_copywriting(soup, meta=meta, vertical=vertical, page_keyword=keyword or "")
     strategy_result = audit_content_strategy(soup, base_url=base_url, schema=schema, vertical=vertical)
     presence_result = audit_ai_presence(soup, base_url=base_url, schema=schema)
 
     # Image SEO audit (no network requests — pure HTML analysis)
-    image_result: ImageAuditResult = audit_images(soup, base_url=base_url, page_keyword="")
+    image_result: ImageAuditResult = audit_images(soup, base_url=base_url, page_keyword=keyword or "", vertical=vertical)
 
     # Media audit (lightweight — only HEAD requests for found assets)
     from geo_optimizer.core.audit_media import audit_media as _audit_media
@@ -103,4 +104,3 @@ def audit_marketing(
         serp=serp_result,
         priority_actions=actions,
     )
-

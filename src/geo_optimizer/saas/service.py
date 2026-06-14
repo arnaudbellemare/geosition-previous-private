@@ -60,7 +60,8 @@ class PlatformService:
     def request_password_reset(self, *, email: str, base_url: str = "") -> dict:
         payload = request_password_reset(self.store, email=email)
         token = str(payload.pop("reset_token", "") or "")
-        reset_url = f"{base_url.rstrip('/')}/platform/reset-password?token={token}" if token and base_url else ""
+        reset_base_url = self._password_reset_base_url(base_url)
+        reset_url = f"{reset_base_url}/platform/reset-password?token={token}" if token and reset_base_url else ""
         plunk_enabled = self._plunk_enabled()
         webhook_enabled = self._webhook_enabled()
         smtp_enabled = self._smtp_enabled()
@@ -78,6 +79,12 @@ class PlatformService:
             payload["reset_url"] = reset_url
             payload["delivery"] = "development_link"
         elif reset_url:
+            payload["delivery"] = "email_unconfigured"
+            payload["message"] = "Password reset email is not configured yet. Contact support."
+        elif token and (plunk_enabled or webhook_enabled or smtp_enabled):
+            payload["delivery"] = "email_unconfigured"
+            payload["message"] = "Password reset public URL is not configured. Contact support."
+        elif token:
             payload["delivery"] = "email_unconfigured"
             payload["message"] = "Password reset email is not configured yet. Contact support."
         else:
@@ -117,6 +124,18 @@ class PlatformService:
             return True
         host = (urlparse(base_url).hostname or "").lower()
         return host in {"localhost", "127.0.0.1", "::1", "testserver"} or host.endswith(".local")
+
+    @staticmethod
+    def _password_reset_base_url(base_url: str) -> str:
+        configured = os.environ.get("GEOSITION_PUBLIC_BASE_URL", "").strip().rstrip("/")
+        if configured:
+            parsed = urlparse(configured)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise RuntimeError("GEOSITION_PUBLIC_BASE_URL must be an absolute http(s) URL")
+            return configured
+        if PlatformService._development_reset_links_enabled(base_url):
+            return base_url.rstrip("/")
+        return ""
 
     @staticmethod
     def _send_password_reset_email(*, email: str, reset_url: str) -> None:

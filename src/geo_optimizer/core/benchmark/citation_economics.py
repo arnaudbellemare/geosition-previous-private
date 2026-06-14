@@ -25,8 +25,8 @@ The module is pure: it consumes ``CitationSnapshotRecord`` objects and returns a
 from __future__ import annotations
 
 from collections import defaultdict
-from urllib.parse import urlparse
 
+from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.models.config import (
     CITATION_ECONOMICS_THRESHOLDS,
     CITATION_ECONOMICS_TOP_PAGES,
@@ -42,17 +42,8 @@ from geo_optimizer.models.results.benchmark import (
 )
 
 
-def _normalize_domain(domain: str) -> str:
-    raw = (domain or "").strip().lower()
-    if raw.startswith(("http://", "https://")):
-        raw = urlparse(raw).hostname or raw
-    raw = raw.split("/")[0]
-    return raw[4:] if raw.startswith("www.") else raw
-
-
 def _host_from_url(url: str) -> str:
-    host = (urlparse(url).hostname or "").lower()
-    return host[4:] if host.startswith("www.") else host
+    return normalize_benchmark_domain(url)
 
 
 def _task_value(task: str) -> float:
@@ -81,8 +72,8 @@ def compute_citation_economics(
             ``snapshot_id``. Mentions enrich the "presence" footprint so a domain
             that is mentioned but not cited still counts toward surface share.
     """
-    target = _normalize_domain(target_domain)
-    competitors = [_normalize_domain(item) for item in (competitor_domains or []) if item]
+    target = normalize_benchmark_domain(target_domain)
+    competitors = [normalize_benchmark_domain(item) for item in (competitor_domains or []) if item]
     mentions_by_snapshot = mentions_by_snapshot or {}
 
     sample_size = len(snapshots)
@@ -130,7 +121,7 @@ def compute_citation_economics(
         present_domains = set(distinct_cited)
         for mention in mentions_by_snapshot.get(snapshot.snapshot_id, []):
             if mention.cited or mention.mentioned:
-                present_domains.add(_normalize_domain(mention.competitor_domain))
+                present_domains.add(normalize_benchmark_domain(mention.competitor_domain))
 
         for domain in present_domains:
             present_count[domain] += 1

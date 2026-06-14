@@ -44,10 +44,6 @@ from geo_optimizer.models.results import (
     ContentStrategyResult,
     CopywritingResult,
     ImageAuditResult,
-    MarketingAction,
-    MarketingResult,
-    MediaResult,
-    SerpResult,
 )
 
 # ─── Copywriting patterns ─────────────────────────────────────────────────────
@@ -249,6 +245,14 @@ _IMAGE_KEYWORD_RE = re.compile(
     re.IGNORECASE,
 )
 
+_PROPERTY_VERTICALS = {"real-estate-proptech", "property-management", "real-estate", "proptech"}
+
+
+def _is_property_marketing_context(vertical: str = "auto", page_keyword: str = "", text: str = "") -> bool:
+    if vertical in _PROPERTY_VERTICALS:
+        return True
+    return bool(_IMAGE_KEYWORD_RE.search(f"{page_keyword} {text}".lower()))
+
 # ─── Industry membership / backlink trust patterns ────────────────────────────
 
 # Industry trust / membership signals — generic cross-vertical patterns
@@ -318,7 +322,7 @@ _LOCATION_PATH_RE = re.compile(
     re.IGNORECASE,
 )
 
-def audit_copywriting(soup, meta=None) -> CopywritingResult:
+def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str = "") -> CopywritingResult:
     """Analyse copywriting quality from HTML."""
     body = soup.find("body")
     if not body:
@@ -326,6 +330,9 @@ def audit_copywriting(soup, meta=None) -> CopywritingResult:
 
     issues: list[str] = []
     suggestions: list[str] = []
+    if not page_keyword:
+        page_keyword = _extract_page_keyword(soup)
+    property_context = _is_property_marketing_context(vertical, page_keyword, body.get_text(" ", strip=True)[:2000])
 
     # ── H1 analysis ───────────────────────────────────────────────────────────
     h1_tag = soup.find("h1")
@@ -337,17 +344,27 @@ def audit_copywriting(soup, meta=None) -> CopywritingResult:
 
     if h1_is_generic or not h1_text:
         issues.append(f'H1 is generic or missing: "{h1_text or "(none)"}"')
+        example = (
+            "Manage your rental portfolio in minutes, not hours"
+            if property_context
+            else "Launch weekly AI visibility reports without manual spreadsheets"
+        )
         suggestions.append(
             'Replace generic H1 with an outcome-focused headline: '
             '"[Verb] [desired outcome] without [pain point]" '
-            '— e.g. "Manage your rental portfolio in minutes, not hours"'
+            f'— e.g. "{example}"'
         )
     elif h1_is_feature and not h1_is_outcome:
         issues.append(f'H1 is feature-focused (talks about you, not the customer): "{h1_text[:60]}"')
+        before = "We provide property management services" if property_context else "We provide AI audit software"
+        after = (
+            "Rent faster, worry less — full-service property management for Montreal landlords"
+            if property_context
+            else "See which AI answers cite your brand before competitors do"
+        )
         suggestions.append(
             "Rewrite H1 to lead with the customer outcome. "
-            'Instead of "We provide property management services" → '
-            '"Rent faster, worry less — full-service property management for Montreal landlords"'
+            f'Instead of "{before}" → "{after}"'
         )
 
     # ── Value proposition above fold ──────────────────────────────────────────
@@ -425,17 +442,24 @@ def audit_copywriting(soup, meta=None) -> CopywritingResult:
     h2_tags = soup.find_all("h2")
     h2_count = len(h2_tags)
     h2_texts = [h.get_text(strip=True) for h in h2_tags[:8]]
-    h2_service_count = sum(1 for t in h2_texts if _SERVICE_H2_RE.search(t))
+    if property_context:
+        h2_service_count = sum(1 for t in h2_texts if _SERVICE_H2_RE.search(t))
+    else:
+        h2_service_count = sum(1 for t in h2_texts if len(t.split()) >= 2 and not _GENERIC_H2_RE.match(t))
     h2_generic_count = sum(1 for t in h2_texts if _GENERIC_H2_RE.match(t))
 
     if h2_count == 0:
         h2_keyword_quality = "missing"
         issues.append("No H2 headings found — add 5-8 H2s targeting your key services and cities.")
-        suggestions.append(
-            'Structure your page with H2s for each service: '
+        examples = (
             '"Gestion de syndicat de copropriété à Montréal", '
-            '"Gestion locative résidentielle", "Gestion Airbnb Montréal". '
-            'Each H2 = one keyword cluster Google can rank you for.'
+            '"Gestion locative résidentielle", "Gestion Airbnb Montréal"'
+            if property_context
+            else '"AI visibility benchmarking", "Competitor citation tracking", "Weekly GEO reports"'
+        )
+        suggestions.append(
+            "Structure your page with H2s for each service or use case: "
+            f"{examples}. Each H2 = one keyword cluster Google can rank you for."
         )
     elif h2_generic_count > h2_count // 2:
         h2_keyword_quality = "ai-focused"
@@ -443,12 +467,15 @@ def audit_copywriting(soup, meta=None) -> CopywritingResult:
             f"{h2_generic_count}/{h2_count} H2s use generic/AI-optimised labels with no Google keyword value "
             f"(e.g. \"{h2_texts[0][:50]}\"). Rewrite them around services and cities."
         )
+        examples = (
+            '"Gestion de syndicat de copropriété Montréal", "Nos services de gestion locative", '
+            '"Demandez une soumission gratuite"'
+            if property_context
+            else '"AI visibility benchmarks", "How weekly audits work", "Compare competitor citations"'
+        )
         suggestions.append(
-            'Replace AI-framework H2s with service+location headings Google can rank. '
-            'Examples: "Gestion de syndicat de copropriété Montréal", '
-            '"Nos services de gestion locative", "Pourquoi choisir Gestion Velora ?", '
-            '"Demandez une soumission gratuite". '
-            'Keep the AI-optimised content in hidden llms.txt sections — not in visible H2s.'
+            "Replace AI-framework H2s with service, use-case, or location headings Google can rank. "
+            f"Examples: {examples}. Keep AI-optimised content in llms.txt or concise supporting copy."
         )
     elif h2_service_count >= h2_count // 2:
         h2_keyword_quality = "good"
@@ -458,10 +485,16 @@ def audit_copywriting(soup, meta=None) -> CopywritingResult:
             f"Only {h2_service_count}/{h2_count} H2s contain service/location keywords. "
             "Add keyword-targeted H2s for each service and city you serve."
         )
-        suggestions.append(
-            'Add at least one H2 per core service: syndicat de copropriété, '
-            'gestion locative, Airbnb, commercial. Include the city name in at least 2 H2s.'
-        )
+        if property_context:
+            suggestions.append(
+                "Add at least one H2 per core service: syndicat de copropriété, "
+                "gestion locative, Airbnb, commercial. Include the city name in at least 2 H2s."
+            )
+        else:
+            suggestions.append(
+                "Add at least one H2 per core service, use case, or audience. Include the primary keyword in "
+                "2-3 H2s without repeating the exact same phrase."
+            )
 
     # ── Score ─────────────────────────────────────────────────────────────────
     score = _compute_copy_score(
@@ -512,7 +545,7 @@ def _extract_page_keyword(soup) -> str:
             return text.lower()[:80]
     return ""
 
-def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAuditResult:
+def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str = "auto") -> ImageAuditResult:
     """Audit all <img> tags for SEO best practices.
 
     Checks:
@@ -531,6 +564,7 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
 
     if not page_keyword:
         page_keyword = _extract_page_keyword(soup)
+    property_context = _is_property_marketing_context(vertical, page_keyword)
 
     # Build a small set of meaningful tokens from the page keyword for matching
     _stop = {"de", "du", "la", "le", "les", "des", "et", "en", "a", "au",
@@ -574,8 +608,7 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
                 short_alt += 1
             elif len(alt_clean) > 125:
                 long_alt += 1
-            # Generic keyword match (property-mgmt focused)
-            if _IMAGE_KEYWORD_RE.search(alt_clean):
+            if property_context and _IMAGE_KEYWORD_RE.search(alt_clean):
                 keyword_alt += 1
             # Page-specific keyword match
             if page_kw_tokens and any(t in alt_clean.lower() for t in page_kw_tokens):
@@ -585,7 +618,7 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
         try:
             path = urlparse(urljoin(base_url, src)).path.lower()
             filename = path.split("/")[-1]
-            if _IMAGE_KEYWORD_RE.search(filename):
+            if property_context and _IMAGE_KEYWORD_RE.search(filename):
                 keyword_filename += 1
             if filename.endswith(".webp"):
                 webp_count += 1
@@ -607,15 +640,21 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
     if total == 0:
         issues.append(
             "No images found on the page. Google ranks pages with real photos higher — "
-            "competitors all use images of buildings, teams, and services."
+            "competitors often use images of the product, team, customers, or service in action."
         )
-        suggestions.append(
-            "Add 5+ real photos with keyword-rich filenames: "
-            "gestion-syndicat-copropriete-montreal.webp, "
-            "gestionnaire-immobilier-montreal.webp, "
-            "immeuble-gestion-locative-montreal.webp. "
-            "Compress to WebP at under 150 KB each. Alt text = filename keyword."
-        )
+        if property_context:
+            suggestions.append(
+                "Add 5+ real photos with keyword-rich filenames: "
+                "gestion-syndicat-copropriete-montreal.webp, "
+                "gestionnaire-immobilier-montreal.webp, "
+                "immeuble-gestion-locative-montreal.webp. "
+                "Compress to WebP at under 150 KB each. Alt text = filename keyword."
+            )
+        else:
+            suggestions.append(
+                "Add 3-5 real product, team, customer, or workflow images with descriptive filenames. "
+                "Compress to WebP at under 150 KB each and write alt text that describes the image and page topic."
+            )
     else:
         if missing_alt > 0:
             issues.append(
@@ -624,10 +663,9 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
             )
             suggestions.append(
                 'Add descriptive alt text to every image. Format: '
-                '"[Service] [city] — [Brand name]". '
-                'Example: alt="Gestion syndicat de copropriété Montréal — Gestion Velora"'
+                '"[what the image shows] — [brand or topic]".'
             )
-        if keyword_filename == 0 and total > 0:
+        if property_context and keyword_filename == 0 and total > 0:
             issues.append(
                 "No images have keyword-rich filenames (e.g. img1234.jpg vs "
                 "gestion-syndicat-copropriete-montreal.webp). "
@@ -665,8 +703,8 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
             )
             suggestions.append(
                 'Replace generic alts with descriptive keyword-rich text. '
-                'Format: "[service] [city] — [brand]". '
-                'Bad: alt="photo". Good: alt="Gestion syndicat copropriété Montréal — Gestion Velora".'
+                'Format: "[what the image shows] — [brand or topic]". '
+                'Bad: alt="photo". Good: alt="AI visibility benchmark dashboard — Acme".'
             )
         if page_kw_tokens and page_kw_alt == 0 and total > 0:
             kw_display = page_keyword[:60] if page_keyword else "page keyword"
@@ -689,13 +727,13 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "") -> ImageAudit
     else:
         if missing_alt > 0:
             score -= min(30, missing_alt * 10)
-        if keyword_filename == 0:
+        if property_context and keyword_filename == 0:
             score -= 20
         if webp_count == 0:
             score -= 15
         if missing_dims > total // 2:
             score -= 15
-        if keyword_alt == 0 and total > 0:
+        if property_context and keyword_alt == 0 and total > 0:
             score -= 10
         if generic_alt > 0:
             score -= min(10, generic_alt * 3)
@@ -762,6 +800,7 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
     has_faq_schema = _check_faq_schema(soup, schema)
     # Also detect FAQ heading in visible content
     page_text = body.get_text(separator=" ")
+    property_context = _is_property_marketing_context(vertical, text=page_text[:2000])
     has_faq_heading = bool(_FAQ_RE.search(page_text))
     has_faq_section = has_faq_schema or has_faq_heading
 
@@ -814,12 +853,6 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
     has_lead_magnet_text = bool(_LEAD_MAGNET_RE.search(page_text))
     has_email_capture = has_email_input or has_lead_magnet_text
 
-    lead_magnet_hint = ""
-    if has_lead_magnet_text:
-        m = _LEAD_MAGNET_RE.search(page_text)
-        if m:
-            lead_magnet_hint = m.group(0)[:40]
-
     if not has_email_capture:
         issues.append("No email capture or lead magnet found")
         suggestions.append(
@@ -835,9 +868,14 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
 
     if not has_numbers_proof:
         issues.append("No quantified social proof found (customer counts, improvement stats)")
+        numbers_example = (
+            '"[X]+ properties managed • [Y]% client satisfaction • [Z]+ years in Montreal."'
+            if property_context
+            else '"[X]+ customers • [Y]% faster reporting • [Z]+ weekly audits completed."'
+        )
         suggestions.append(
             "Add a numbers bar to your hero or above-fold area: "
-            '"[X]+ properties managed • [Y]% client satisfaction • [Z]+ years in Montreal." '
+            f"{numbers_example} "
             "Specific numbers increase AI citation probability by +37% (Princeton GEO study) "
             "and significantly improve page conversion."
         )
@@ -849,10 +887,13 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
             f"Only {internal_link_count} internal link(s) found — Google sees a single isolated page. "
             "A healthy site links to 10+ service/location pages from the homepage."
         )
+        if property_context:
+            example_paths = "/syndicat-copropriete-montreal/, /gestion-locative-montreal/, /tarifs/, /blog/"
+        else:
+            example_paths = "/features/, /use-cases/, /pricing/, /customers/, /blog/"
         suggestions.append(
-            "Build your 100+ page architecture and link to the key pages from the homepage: "
-            "/syndicat-copropriete-montreal/, /gestion-locative-montreal/, /tarifs/, /blog/. "
-            "Internal links distribute PageRank and help Google discover all your pages."
+            "Build a clear page architecture and link to the key pages from the homepage: "
+            f"{example_paths}. Internal links distribute PageRank and help Google discover all your pages."
         )
     elif internal_link_count < 10:
         issues.append(
@@ -895,8 +936,8 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
         )
         suggestions.append(
             'Add LocalBusiness schema with full address, phone, hours and geo coordinates. '
-            'Example: {"@type":"LocalBusiness","name":"Gestion Velora",'
-            '"address":{"@type":"PostalAddress","streetAddress":"...","addressLocality":"Montréal"},'
+            'Example: {"@type":"LocalBusiness","name":"Acme Service Co",'
+            '"address":{"@type":"PostalAddress","streetAddress":"...","addressLocality":"City"},'
             '"telephone":"+1-514-xxx-xxxx","openingHours":"Mo-Fr 09:00-17:00",'
             '"geo":{"@type":"GeoCoordinates","latitude":45.50,"longitude":-73.57}}'
         )
@@ -1139,9 +1180,8 @@ def audit_ai_presence(soup, base_url: str = "", schema=None) -> AIPresenceResult
 
                 for item in items:
                     schema_type = str(item.get("@type", ""))
-                    if any(t in schema_type for t in ("Organization", "LocalBusiness")):
-                        if item.get("sameAs"):
-                            has_org_sameas = True
+                    if any(t in schema_type for t in ("Organization", "LocalBusiness")) and item.get("sameAs"):
+                        has_org_sameas = True
                     if "Person" in schema_type and item.get("sameAs"):
                         has_author_schema = True
             except (ValueError, AttributeError, KeyError):
@@ -1207,26 +1247,34 @@ def _check_robots_txt(base_url: str) -> tuple[bool, list[str]]:
     # Parse robots.txt into {agent_lower: [("disallow"|"allow", path)]}
     rules: dict[str, list[tuple[str, str]]] = {}
     current_agents: list[str] = []
+    group_has_rules = False
 
     for raw_line in r.text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
         if not line:
             current_agents = []  # blank line ends a group
+            group_has_rules = False
             continue
 
         lower = line.lower()
         if lower.startswith("user-agent:"):
             agent = line[len("user-agent:"):].strip().lower()
-            current_agents = [agent]
+            if group_has_rules:
+                current_agents = [agent]
+                group_has_rules = False
+            else:
+                current_agents.append(agent)
             rules.setdefault(agent, [])
         elif lower.startswith("disallow:") and current_agents:
             path = line[len("disallow:"):].strip()
             for ag in current_agents:
                 rules.setdefault(ag, []).append(("disallow", path))
+            group_has_rules = True
         elif lower.startswith("allow:") and current_agents:
             path = line[len("allow:"):].strip()
             for ag in current_agents:
                 rules.setdefault(ag, []).append(("allow", path))
+            group_has_rules = True
 
     # Does the wildcard block everything?
     wildcard_blocks_root = any(
@@ -1322,4 +1370,3 @@ def _check_faq_schema(soup, schema) -> bool:
         except (ValueError, AttributeError):
             pass
     return False
-

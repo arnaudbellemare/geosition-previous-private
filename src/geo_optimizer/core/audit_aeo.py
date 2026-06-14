@@ -17,7 +17,6 @@ All checks are static (soup-based) — no SERP API calls required.
 from __future__ import annotations
 
 import re
-from collections import Counter
 
 from geo_optimizer.models.results import AEOResult
 
@@ -29,6 +28,32 @@ _QUESTION_STARTS = re.compile(
 _ANSWER_TARGET_MIN = 40   # words — too short = not useful
 _ANSWER_TARGET_MAX = 60   # words — too long = won't be picked as paragraph snippet
 _LIST_SNIPPET_MIN = 3     # minimum list items for list-snippet eligibility
+
+
+def _schema_objects(schema_result) -> list[dict]:
+    """Return schema dicts from the real SchemaResult and legacy test doubles."""
+    schemas = getattr(schema_result, "raw_schemas", None)
+    if schemas is None:
+        schemas = getattr(schema_result, "schemas_found", [])
+
+    pending = list(schemas or [])
+    objects: list[dict] = []
+    while pending:
+        item = pending.pop(0)
+        if not isinstance(item, dict):
+            continue
+        objects.append(item)
+        graph = item.get("@graph")
+        if isinstance(graph, list):
+            pending.extend(graph)
+    return objects
+
+
+def _schema_types(schema: dict) -> set[str]:
+    raw_type = schema.get("@type", "")
+    if isinstance(raw_type, list):
+        return {str(item) for item in raw_type}
+    return {str(raw_type)} if raw_type else set()
 
 
 def audit_aeo(soup, schema_result=None, brand_entity_result=None) -> AEOResult:
@@ -117,10 +142,8 @@ def _audit_paa(soup, schema_result, result: AEOResult) -> None:
     if schema_result is not None:
         faq_count = getattr(schema_result, "faq_item_count", 0)
         if faq_count == 0:
-            # Try counting from raw schema list (fallback)
-            schemas = getattr(schema_result, "schemas_found", []) or []
-            for s in schemas:
-                if isinstance(s, dict) and s.get("@type") == "FAQPage":
+            for s in _schema_objects(schema_result):
+                if "FAQPage" in _schema_types(s):
                     faq_count = len(s.get("mainEntity", []))
                     break
         result.faq_schema_item_count = faq_count
@@ -151,13 +174,11 @@ def _audit_knowledge_panel(soup, schema_result, brand_entity_result, result: AEO
     same_as_links: list[str] = []
 
     if schema_result is not None:
-        schemas = getattr(schema_result, "schemas_found", []) or []
-        for s in schemas:
-            if isinstance(s, dict):
-                sa = s.get("sameAs", [])
-                if isinstance(sa, str):
-                    sa = [sa]
-                same_as_links.extend(sa)
+        for s in _schema_objects(schema_result):
+            sa = s.get("sameAs", [])
+            if isinstance(sa, str):
+                sa = [sa]
+            same_as_links.extend(str(link) for link in sa)
 
     authoritative_count = sum(
         1 for link in same_as_links
@@ -165,16 +186,15 @@ def _audit_knowledge_panel(soup, schema_result, brand_entity_result, result: AEO
     )
     result.kg_same_as_count = len(same_as_links)
     result.kg_authoritative_same_as = authoritative_count
-    result.has_wikidata_link = any("wikidata.org" in l for l in same_as_links)
-    result.has_wikipedia_link = any("wikipedia.org" in l for l in same_as_links)
+    result.has_wikidata_link = any("wikidata.org" in link for link in same_as_links)
+    result.has_wikipedia_link = any("wikipedia.org" in link for link in same_as_links)
 
     # NAP consistency: Organization schema with name + telephone + address
     has_org_schema = False
     has_nap = False
     if schema_result is not None:
-        schemas = getattr(schema_result, "schemas_found", []) or []
-        for s in schemas:
-            if isinstance(s, dict) and "Organization" in str(s.get("@type", "")):
+        for s in _schema_objects(schema_result):
+            if "Organization" in _schema_types(s):
                 has_org_schema = True
                 has_nap = bool(s.get("name") and s.get("telephone") and s.get("address"))
                 break
@@ -184,9 +204,8 @@ def _audit_knowledge_panel(soup, schema_result, brand_entity_result, result: AEO
 
     # Founder / person entity
     if schema_result is not None:
-        schemas = getattr(schema_result, "schemas_found", []) or []
-        for s in schemas:
-            if isinstance(s, dict) and s.get("founder"):
+        for s in _schema_objects(schema_result):
+            if s.get("founder"):
                 result.has_founder_entity = True
                 break
 

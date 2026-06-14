@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from urllib.parse import urlparse
 
 from geo_optimizer.core.audit import run_full_audit
 from geo_optimizer.core.benchmark.citation_economics import compute_citation_economics
 from geo_optimizer.core.benchmark.citation_share import compute_task_citation_metrics
 from geo_optimizer.core.benchmark.competitor_matrix import build_competitor_substitution_matrix
 from geo_optimizer.core.benchmark.competitors import extract_competitor_mentions
+from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.core.benchmark.page_task import build_task_gaps, map_audit_to_page_coverage
 from geo_optimizer.core.benchmark.score import aggregate_benchmark_score
 from geo_optimizer.core.benchmark.store import BenchmarkStore
@@ -25,15 +25,8 @@ from geo_optimizer.models.results.benchmark import (
 )
 
 
-def _normalize_domain(domain: str) -> str:
-    raw = domain.strip().lower()
-    if raw.startswith(("http://", "https://")):
-        return (urlparse(raw).hostname or raw).lower()
-    return raw.split("/")[0]
-
-
 def _domain_url(domain: str) -> str:
-    normalized = _normalize_domain(domain)
+    normalized = normalize_benchmark_domain(domain)
     return f"https://{normalized}"
 
 
@@ -87,8 +80,8 @@ def run_domain_benchmark(
         task (optional hint), keyword_topic, persona, citation_urls (list)
     """
     benchmark_store = store or BenchmarkStore()
-    target = _normalize_domain(domain)
-    competitor_list = [_normalize_domain(item) for item in (competitors or []) if item]
+    target = normalize_benchmark_domain(domain)
+    competitor_list = [normalize_benchmark_domain(item) for item in (competitors or []) if item]
     answer_rows = list(answers or [])
     if not answer_rows:
         raise ValueError("At least one AI answer is required to run a benchmark")

@@ -25,6 +25,27 @@ from geo_optimizer.models.config import (
 _logger = logging.getLogger(__name__)
 
 
+def category_max_score(category: str) -> int:
+    """Return the configured maximum score for an audit category."""
+    if category == "brand_entity":
+        prefix = "brand_"
+    else:
+        prefix = f"{category}_"
+    return sum(value for key, value in SCORING.items() if key.startswith(prefix))
+
+
+CATEGORY_MAX_SCORES: dict[str, int] = {
+    "robots": category_max_score("robots"),
+    "llms": category_max_score("llms"),
+    "schema": category_max_score("schema"),
+    "meta": category_max_score("meta"),
+    "content": category_max_score("content"),
+    "signals": category_max_score("signals"),
+    "ai_discovery": category_max_score("ai_discovery"),
+    "brand_entity": category_max_score("brand_entity"),
+}
+
+
 def compute_geo_score(robots, llms, schema, meta, content, signals=None, ai_discovery=None, brand_entity=None) -> int:
     """Compute the GEO score 0-100 from SCORING weights (v4.0)."""
     breakdown = compute_score_breakdown(robots, llms, schema, meta, content, signals, ai_discovery, brand_entity)

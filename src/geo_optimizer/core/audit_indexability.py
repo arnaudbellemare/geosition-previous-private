@@ -22,7 +22,6 @@ import re
 
 from geo_optimizer.models.results import IndexabilityResult
 
-
 # Matches max-snippet=N (N may be 0 or positive integer)
 _MAX_SNIPPET_RE = re.compile(r"max-snippet\s*=\s*(-?\d+)", re.IGNORECASE)
 

@@ -4,19 +4,11 @@ Action intelligence: turn audit output into a prioritized execution roadmap.
 
 from __future__ import annotations
 
+from geo_optimizer.core.scoring import CATEGORY_MAX_SCORES
 from geo_optimizer.models.results import NextAction
 
 # Single source of truth for category ceilings — also used by rivalry_cmd.
-CATEGORY_MAX: dict[str, int] = {
-    "robots": 18,
-    "llms": 18,
-    "schema": 16,
-    "meta": 14,
-    "content": 12,
-    "signals": 6,
-    "ai_discovery": 6,
-    "brand_entity": 10,
-}
+CATEGORY_MAX: dict[str, int] = dict(CATEGORY_MAX_SCORES)
 
 _CATEGORY_LABELS = {
     "robots": "AI crawler access",

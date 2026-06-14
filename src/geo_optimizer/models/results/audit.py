@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-
 from datetime import datetime, timezone
+
 from geo_optimizer.models.results.analytics import (
     BrandSentimentResult,
     ContentDecayResult,
@@ -33,8 +33,8 @@ from geo_optimizer.models.results.marketing import (
     AEOResult,
     ConversionResult,
     FreshnessResult,
-    IndexNowResult,
     IndexabilityResult,
+    IndexNowResult,
     LinksResult,
     NextAction,
     PerfResult,

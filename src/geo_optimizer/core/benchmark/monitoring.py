@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from urllib.parse import urlparse
-
+from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.models.results.benchmark import (
     BenchmarkRunRecord,
     CitationShareSummary,
@@ -12,23 +11,9 @@ from geo_optimizer.models.results.benchmark import (
 )
 
 
-def _normalize_domain(value: str) -> str:
-    raw = value.strip().lower()
-    if raw.startswith(("http://", "https://")):
-        return (urlparse(raw).hostname or raw).lower()
-    return raw.split("/")[0]
-
-
-def _url_domain(value: str) -> str:
-    raw = value.strip().lower()
-    if raw.startswith(("http://", "https://")):
-        return (urlparse(raw).hostname or raw).lower()
-    return raw.split("/")[0]
-
-
 def _matches_domain(url_or_domain: str, domain: str) -> bool:
-    candidate = _url_domain(url_or_domain)
-    normalized = _normalize_domain(domain)
+    candidate = normalize_benchmark_domain(url_or_domain)
+    normalized = normalize_benchmark_domain(domain)
     return candidate == normalized or candidate.endswith(f".{normalized}")
 
 
@@ -46,7 +31,7 @@ def build_citation_share_summary(
     top_sources: dict[str, int] = {}
     for snapshot in snapshots:
         for url in snapshot.cited_urls:
-            source_domain = _normalize_domain(url)
+            source_domain = normalize_benchmark_domain(url)
             if not source_domain:
                 continue
             top_sources[source_domain] = top_sources.get(source_domain, 0) + 1
@@ -55,7 +40,7 @@ def build_citation_share_summary(
     cited_by_domain: dict[str, int] = {}
     mentioned_by_domain: dict[str, int] = {}
     for mention in mentions:
-        domain = _normalize_domain(mention.competitor_domain)
+        domain = normalize_benchmark_domain(mention.competitor_domain)
         if domain == run.domain:
             continue
         if mention.cited:

@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import click
 
+from geo_optimizer.core.benchmark.runner import run_domain_benchmark
 from geo_optimizer.core.collection.normalize import (
     batch_to_benchmark_answers,
     export_benchmark_answers_file,
-    load_canonical_batch,
     write_canonical_batch,
 )
 from geo_optimizer.core.collection.pipeline import (
@@ -20,8 +19,6 @@ from geo_optimizer.core.collection.pipeline import (
     normalize_raw_directory,
 )
 from geo_optimizer.core.collection.store import COLLECTION_HOME
-from geo_optimizer.core.benchmark.runner import run_domain_benchmark
-from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.monitor import normalize_monitor_domain
 
 

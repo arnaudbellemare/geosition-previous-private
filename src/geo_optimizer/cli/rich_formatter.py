@@ -36,6 +36,7 @@ from geo_optimizer.cli.scoring_helpers import (
 from geo_optimizer.cli.scoring_helpers import (
     signals_score as _signals_score,
 )
+from geo_optimizer.core.scoring import CATEGORY_MAX_SCORES
 from geo_optimizer.models.results import AuditResult
 
 try:
@@ -1107,14 +1108,14 @@ def format_audit_rich(result: AuditResult) -> str:
     ai_score = _score_ai_discovery(result.ai_discovery) if result.ai_discovery else 0
 
     categories = [
-        ("Robots", r_score, 18),
-        ("llms.txt", l_score, 18),
-        ("Schema", s_score, 16),
-        ("Meta", m_score, 14),
-        ("Content", c_score, 12),
-        ("Signals", sig_score, 6),
-        ("AI Disc.", ai_score, 6),
-        ("Brand", be_score, 10),
+        ("Robots", r_score, CATEGORY_MAX_SCORES["robots"]),
+        ("llms.txt", l_score, CATEGORY_MAX_SCORES["llms"]),
+        ("Schema", s_score, CATEGORY_MAX_SCORES["schema"]),
+        ("Meta", m_score, CATEGORY_MAX_SCORES["meta"]),
+        ("Content", c_score, CATEGORY_MAX_SCORES["content"]),
+        ("Signals", sig_score, CATEGORY_MAX_SCORES["signals"]),
+        ("AI Disc.", ai_score, CATEGORY_MAX_SCORES["ai_discovery"]),
+        ("Brand", be_score, CATEGORY_MAX_SCORES["brand_entity"]),
     ]
 
     stacked = _render_stacked_bar(categories, width=68)
@@ -1139,14 +1140,14 @@ def format_audit_rich(result: AuditResult) -> str:
 
     # ── 5. Detailed check cards ──────────────────────────────────
     console.print()
-    console.print(_build_robots_card(result, r_score, 18))
-    console.print(_build_llms_card(result, l_score, 18))
-    console.print(_build_schema_card(result, s_score, 16))
-    console.print(_build_meta_card(result, m_score, 14))
-    console.print(_build_content_card(result, c_score, 12))
-    console.print(_build_signals_card(result, sig_score, 6))
+    console.print(_build_robots_card(result, r_score, CATEGORY_MAX_SCORES["robots"]))
+    console.print(_build_llms_card(result, l_score, CATEGORY_MAX_SCORES["llms"]))
+    console.print(_build_schema_card(result, s_score, CATEGORY_MAX_SCORES["schema"]))
+    console.print(_build_meta_card(result, m_score, CATEGORY_MAX_SCORES["meta"]))
+    console.print(_build_content_card(result, c_score, CATEGORY_MAX_SCORES["content"]))
+    console.print(_build_signals_card(result, sig_score, CATEGORY_MAX_SCORES["signals"]))
     console.print(_build_ai_discovery_card(result))
-    console.print(_build_brand_entity_card(result, be_score, 10))
+    console.print(_build_brand_entity_card(result, be_score, CATEGORY_MAX_SCORES["brand_entity"]))
 
     # ── 6. Optional cards ────────────────────────────────────────
     cdn_card = _build_cdn_card(result)

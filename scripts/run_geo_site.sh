@@ -40,8 +40,6 @@ cat > "$SAMPLE_LOG_FILE" <<'EOF'
 66.249.66.1 - - [29/Apr/2026:00:00:00 +0000] "GET / HTTP/1.1" 200 1234 "-" "Googlebot/2.1"
 EOF
 
-declare -a NAMES
-declare -a CMDS
 NAMES=(
   "audit"
   "fix"
@@ -55,19 +53,24 @@ NAMES=(
   "logs"
   "snapshots"
 )
-CMDS=(
-  "python3 -m geo_optimizer.cli.main audit --url \"$DOMAIN_URL\" --format json"
-  "python3 -m geo_optimizer.cli.main fix --url \"$DOMAIN_URL\""
-  "python3 -m geo_optimizer.cli.main llms --base-url \"$DOMAIN_URL\" --site-name \"$SITE_NAME\" --description \"$SITE_DESC\" --output \"$OUTPUT_DIR/llms.txt\""
-  "python3 -m geo_optimizer.cli.main schema --type website --url \"$DOMAIN_URL\""
-  "python3 -m geo_optimizer.cli.main diff --before \"$DOMAIN_URL\" --after \"$DOMAIN_URL\" --format json"
-  "python3 -m geo_optimizer.cli.main coherence --sitemap \"$SITEMAP_URL\" --format json"
-  "python3 -m geo_optimizer.cli.main monitor --domain \"$DOMAIN_HOST\" --format json"
-  "python3 -m geo_optimizer.cli.main track --url \"$DOMAIN_URL\" --format json"
-  "python3 -m geo_optimizer.cli.main history --url \"$DOMAIN_URL\" --format json"
-  "python3 -m geo_optimizer.cli.main logs --file \"$SAMPLE_LOG_FILE\" --format json"
-  "python3 -m geo_optimizer.cli.main snapshots --query \"$DOMAIN_HOST\" --limit 5 --format json"
-)
+
+run_geo_cmd() {
+  local name="$1"
+  case "$name" in
+    audit) python3 -m geo_optimizer.cli.main audit --url "$DOMAIN_URL" --format json ;;
+    fix) python3 -m geo_optimizer.cli.main fix --url "$DOMAIN_URL" ;;
+    llms) python3 -m geo_optimizer.cli.main llms --base-url "$DOMAIN_URL" --site-name "$SITE_NAME" --description "$SITE_DESC" --output "$OUTPUT_DIR/llms.txt" ;;
+    schema) python3 -m geo_optimizer.cli.main schema --type website --url "$DOMAIN_URL" ;;
+    diff) python3 -m geo_optimizer.cli.main diff --before "$DOMAIN_URL" --after "$DOMAIN_URL" --format json ;;
+    coherence) python3 -m geo_optimizer.cli.main coherence --sitemap "$SITEMAP_URL" --format json ;;
+    monitor) python3 -m geo_optimizer.cli.main monitor --domain "$DOMAIN_HOST" --format json ;;
+    track) python3 -m geo_optimizer.cli.main track --url "$DOMAIN_URL" --format json ;;
+    history) python3 -m geo_optimizer.cli.main history --url "$DOMAIN_URL" --format json ;;
+    logs) python3 -m geo_optimizer.cli.main logs --file "$SAMPLE_LOG_FILE" --format json ;;
+    snapshots) python3 -m geo_optimizer.cli.main snapshots --query "$DOMAIN_HOST" --limit 5 --format json ;;
+    *) return 127 ;;
+  esac
+}
 
 summary_tmp="${OUTPUT_DIR}/summary.tmp.jsonl"
 rm -f "$summary_tmp"
@@ -80,13 +83,12 @@ echo "============================================================"
 
 for i in "${!NAMES[@]}"; do
   name="${NAMES[$i]}"
-  cmd="${CMDS[$i]}"
   stdout_file="${OUTPUT_DIR}/${name}.stdout.txt"
   stderr_file="${OUTPUT_DIR}/${name}.stderr.txt"
   output_file="${OUTPUT_DIR}/${name}.json"
 
   echo "==> Running: $name"
-  bash -lc "$cmd" >"$stdout_file" 2>"$stderr_file"
+  run_geo_cmd "$name" >"$stdout_file" 2>"$stderr_file"
   exit_code=$?
 
   if [[ -s "$stdout_file" ]]; then

@@ -1,5 +1,6 @@
 """Tests for audit_sxo module."""
 from bs4 import BeautifulSoup
+
 from geo_optimizer.core.audit_sxo import audit_sxo
 
 

@@ -6,6 +6,7 @@ import csv
 import io
 import json
 from dataclasses import asdict
+from html import escape
 
 from geo_optimizer.models.results.benchmark import BenchmarkRunResult, NegotiationReportData
 
@@ -180,6 +181,10 @@ def format_negotiation_csv(report: NegotiationReportData) -> str:
 def format_negotiation_html(report: NegotiationReportData) -> str:
     """Self-contained HTML negotiation report."""
     result = report.result
+
+    def _h(value: object) -> str:
+        return escape(str(value), quote=True)
+
     matrix_rows = ""
     for row in result.competitor_matrix.rows:
         comp_cells = "".join(
@@ -187,17 +192,19 @@ def format_negotiation_html(report: NegotiationReportData) -> str:
             for domain in result.competitor_matrix.competitor_domains
         )
         matrix_rows += (
-            f"<tr><td>{row.task}</td><td>{row.target_rate:.0%}</td>{comp_cells}</tr>"
+            f"<tr><td>{_h(row.task)}</td><td>{row.target_rate:.0%}</td>{comp_cells}</tr>"
         )
-    comp_headers = "".join(f"<th>{domain}</th>" for domain in result.competitor_matrix.competitor_domains)
-    actions = "".join(f"<li>{item}</li>" for item in report.recommended_actions)
-    gaps = "".join(f"<li><strong>{g.task}</strong>: {g.recommendation}</li>" for g in result.task_gaps)
+    comp_headers = "".join(f"<th>{_h(domain)}</th>" for domain in result.competitor_matrix.competitor_domains)
+    actions = "".join(f"<li>{_h(item)}</li>" for item in report.recommended_actions)
+    gaps = "".join(f"<li><strong>{_h(g.task)}</strong>: {_h(g.recommendation)}</li>" for g in result.task_gaps)
+    strongest = ", ".join(_h(page) for page in report.strongest_pages) or "n/a"
+    weakest = ", ".join(_h(page) for page in report.weakest_pages) or "n/a"
 
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>GEO Benchmark Report — {result.domain}</title>
+  <title>GEO Benchmark Report — {_h(result.domain)}</title>
   <style>
     body {{ font-family: system-ui, sans-serif; margin: 2rem; color: #111; }}
     h1 {{ font-size: 1.75rem; }}
@@ -209,18 +216,18 @@ def format_negotiation_html(report: NegotiationReportData) -> str:
 </head>
 <body>
   <h1>GEO Benchmark Negotiation Report</h1>
-  <p class="score">{result.benchmark_score}/100 — {result.band}</p>
-  <p><strong>Domain:</strong> {result.domain} | <strong>Run:</strong> #{result.run_id} | {result.run_at}</p>
-  <p>{result.executive_summary}</p>
+  <p class="score">{result.benchmark_score}/100 — {_h(result.band)}</p>
+  <p><strong>Domain:</strong> {_h(result.domain)} | <strong>Run:</strong> #{result.run_id} | {_h(result.run_at)}</p>
+  <p>{_h(result.executive_summary)}</p>
   <h2>Executive summary</h2>
   <ul>
     <li>Citation share component: {result.breakdown.citation_share}/100</li>
     <li>Task coverage: {result.breakdown.task_coverage}/100</li>
-    <li>Unique value: {result.unique_value.unique_value_score}/100 ({result.unique_value.commodity_risk} commodity risk)</li>
+    <li>Unique value: {result.unique_value.unique_value_score}/100 ({_h(result.unique_value.commodity_risk)} commodity risk)</li>
   </ul>
   <h2>Competitor matrix</h2>
   <table>
-    <tr><th>Task</th><th>{result.domain}</th>{comp_headers}</tr>
+    <tr><th>Task</th><th>{_h(result.domain)}</th>{comp_headers}</tr>
     {matrix_rows}
   </table>
   <h2>Task gaps</h2>
@@ -228,7 +235,7 @@ def format_negotiation_html(report: NegotiationReportData) -> str:
   <h2>Recommended actions</h2>
   <ul>{actions or "<li>Maintain citation momentum across high-intent tasks.</li>"}</ul>
   <h2>Strongest / weakest pages</h2>
-  <p><strong>Strongest:</strong> {", ".join(report.strongest_pages) or "n/a"}</p>
-  <p><strong>Weakest:</strong> {", ".join(report.weakest_pages) or "n/a"}</p>
+  <p><strong>Strongest:</strong> {strongest}</p>
+  <p><strong>Weakest:</strong> {weakest}</p>
 </body>
 </html>"""

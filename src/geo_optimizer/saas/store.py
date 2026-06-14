@@ -252,6 +252,10 @@ class PlatformStore:
             row = conn.execute("SELECT * FROM platform_users WHERE id = ?", (user_id,)).fetchone()
         return self._row_user(row) if row else None
 
+    def delete_user(self, user_id: int) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM platform_users WHERE id = ?", (user_id,))
+
     def get_password_hash(self, user_id: int) -> str | None:
         with self._connect() as conn:
             row = conn.execute("SELECT password_hash FROM platform_users WHERE id = ?", (user_id,)).fetchone()

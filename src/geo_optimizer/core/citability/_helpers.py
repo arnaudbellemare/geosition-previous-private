@@ -202,3 +202,35 @@ def _extract_dates_from_soup(soup) -> dict[str, str | None]:
             dates["datePublished"] = meta_pub["content"]
 
     return dates
+
+
+def _iter_jsonld_items(soup) -> list[dict]:
+    """Return JSON-LD dict items, including nested @graph entries."""
+    items: list[dict] = []
+    pending: list[object] = []
+
+    for script in soup.find_all("script", type="application/ld+json"):
+        try:
+            data = json.loads(script.string or "")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        pending.extend(data if isinstance(data, list) else [data])
+
+    while pending:
+        item = pending.pop(0)
+        if not isinstance(item, dict):
+            continue
+        items.append(item)
+        graph = item.get("@graph")
+        if isinstance(graph, list):
+            pending.extend(graph)
+
+    return items
+
+
+def _jsonld_types(item: dict) -> list[str]:
+    """Normalize JSON-LD @type values to a list of strings."""
+    schema_type = item.get("@type", "")
+    if isinstance(schema_type, list):
+        return [str(value) for value in schema_type]
+    return [str(schema_type)] if schema_type else []

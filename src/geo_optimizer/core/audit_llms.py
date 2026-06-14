@@ -134,7 +134,7 @@ def _score_coverage(result: LlmsTxtResult, content: str, base_url: str) -> None:
 
     Modifies result.coverage_score, important_pages_linked, important_pages_missing.
     """
-    from urllib.parse import urljoin, urlparse
+    from urllib.parse import urlparse
 
     parsed_base = urlparse(base_url)
     base_domain = parsed_base.netloc.lower()

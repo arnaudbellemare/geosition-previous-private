@@ -123,6 +123,48 @@ def test_citation_share_metrics_target_and_competitors():
     assert metrics[0].citation_rate == 0.5
 
 
+def test_citation_share_normalizes_www_apex_for_target_and_competitors():
+    """Apex and leading-www hosts count as the same benchmark domain."""
+    snapshots = [
+        CitationSnapshotRecord(
+            snapshot_id=1,
+            provider="p1",
+            task="recommendation",
+            cited_urls=["https://www.velora.example/page"],
+            prompt_text="best tool",
+            answer_text="",
+        ),
+        CitationSnapshotRecord(
+            snapshot_id=2,
+            provider="p1",
+            task="recommendation",
+            cited_urls=["https://www.rivala.example/page"],
+            prompt_text="best tool",
+            answer_text="",
+        ),
+    ]
+    mentions = {
+        1: [
+            CompetitorMentionRecord(competitor_domain="www.velora.example", cited=True, mentioned=True, position=1),
+            CompetitorMentionRecord(competitor_domain="www.rivala.example", cited=False, mentioned=False, position=0),
+        ],
+        2: [
+            CompetitorMentionRecord(competitor_domain="www.velora.example", cited=False, mentioned=True, position=0),
+            CompetitorMentionRecord(competitor_domain="www.rivala.example", cited=True, mentioned=True, position=1),
+        ],
+    }
+
+    metrics = compute_task_citation_metrics(
+        snapshots,
+        mentions,
+        target_domain="velora.example",
+        competitor_domains=["rivala.example"],
+    )
+
+    assert metrics[0].target_cited_count == 1
+    assert metrics[0].competitor_mention_rates["rivala.example"] == 0.5
+
+
 def test_competitor_matrix_rows():
     """Matrix rows expose target vs competitor rates per task."""
     from geo_optimizer.models.results.benchmark import TaskCitationMetrics

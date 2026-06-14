@@ -79,10 +79,16 @@ def register_user(
     password_hash = hash_password(password)
     user = store.create_user(normalized, domain, password_hash)
     name = org_name.strip() or domain.split(".")[0].title()
-    org = store.create_organization(name=name, email_domain=domain, owner_user_id=user.user_id)
-    token = secrets.token_urlsafe(32)
-    expires = (datetime.now(timezone.utc) + timedelta(days=PLATFORM_SESSION_DAYS)).isoformat()
-    store.create_session(user.user_id, token, expires)
+    try:
+        org = store.create_organization(name=name, email_domain=domain, owner_user_id=user.user_id)
+        token = secrets.token_urlsafe(32)
+        expires = (datetime.now(timezone.utc) + timedelta(days=PLATFORM_SESSION_DAYS)).isoformat()
+        store.create_session(user.user_id, token, expires)
+    except Exception:
+        delete_user = getattr(store, "delete_user", None)
+        if callable(delete_user):
+            delete_user(user.user_id)
+        raise
     return user, org, SessionInfo(token=token, user_id=user.user_id, expires_at=expires)
 
 

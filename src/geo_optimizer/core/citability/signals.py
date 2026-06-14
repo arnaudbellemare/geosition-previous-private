@@ -11,6 +11,14 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from geo_optimizer.core.citability._helpers import (
+    _AUTHORITY_RE,
+    _CONNECTIVES,
+    _HEDGE_RE,
+    _STOP_WORDS,
+    _TECH_RE,
+    _get_clean_text,
+)
 from geo_optimizer.models.config import (
     FRONT_LOADING_DENSITY_THRESHOLD,
     KEYWORD_STUFFING_THRESHOLD,
@@ -18,14 +26,6 @@ from geo_optimizer.models.config import (
     TTR_WINDOW_SIZE,
 )
 from geo_optimizer.models.results import MethodScore
-from geo_optimizer.core.citability._helpers import (
-    _AUTHORITY_RE,
-    _CONNECTIVES,
-    _HEDGE_RE,
-    _TECH_RE,
-    _STOP_WORDS,
-    _get_clean_text,
-)
 
 # ─── Local constants for this module ─────────────────────────────────────────
 

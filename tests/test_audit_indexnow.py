@@ -1,5 +1,6 @@
 """Tests for audit_indexnow module."""
 from bs4 import BeautifulSoup
+
 from geo_optimizer.core.audit_indexnow import audit_indexnow
 
 

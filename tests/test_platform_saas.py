@@ -155,6 +155,7 @@ def test_password_reset_sends_email_when_smtp_is_configured(tmp_path, monkeypatc
     monkeypatch.setenv("GEOSITION_SMTP_USERNAME", "smtp-user")
     monkeypatch.setenv("GEOSITION_SMTP_PASSWORD", "smtp-pass")
     monkeypatch.setenv("GEOSITION_SMTP_FROM", "support@geosition.test")
+    monkeypatch.setenv("GEOSITION_PUBLIC_BASE_URL", "https://app.example")
 
     with patch("geo_optimizer.saas.service.smtplib.SMTP") as smtp_cls:
         smtp = smtp_cls.return_value.__enter__.return_value
@@ -184,6 +185,7 @@ def test_password_reset_sends_webhook_without_smtp(tmp_path, monkeypatch):
     monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", "https://mail.example.test/reset")
     monkeypatch.setenv("GEOSITION_PASSWORD_RESET_WEBHOOK_SECRET", "hook-secret")
     monkeypatch.setenv("GEOSITION_PASSWORD_RESET_FROM", "support@geosition.test")
+    monkeypatch.setenv("GEOSITION_PUBLIC_BASE_URL", "https://app.example")
 
     with patch("geo_optimizer.saas.service.requests.post") as post:
         post.return_value.status_code = 202
@@ -216,6 +218,7 @@ def test_password_reset_sends_plunk_without_smtp_or_webhook(tmp_path, monkeypatc
     monkeypatch.setenv("GEOSITION_PLUNK_API_KEY", "plunk-secret")
     monkeypatch.setenv("GEOSITION_PLUNK_API_URL", "https://plunk.example.test/v1/send")
     monkeypatch.setenv("GEOSITION_PASSWORD_RESET_FROM", "support@geosition.test")
+    monkeypatch.setenv("GEOSITION_PUBLIC_BASE_URL", "https://app.example")
 
     with patch("geo_optimizer.saas.service.requests.post") as post:
         post.return_value.status_code = 200
