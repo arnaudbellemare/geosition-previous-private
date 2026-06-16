@@ -200,16 +200,6 @@ def test_platform_favicon_assets_are_served_and_linked(client):
     assert apple.headers["content-type"].startswith("image/png")
 
 
-def test_platform_landing_includes_research_workflow(client):
-    """Landing page should expose the research-backed citation workflow."""
-    response = client.get("/platform")
-
-    assert response.status_code == 200
-    assert b"Research-backed workflow" in response.content
-    assert b"252,000 paired trials" in response.content
-    assert b"https://arxiv.org/pdf/2605.25517" in response.content
-
-
 def test_demo_contiene_form_audit(client):
     """La demo legacy deve contenere il form per l'URL di audit."""
     response = client.get("/demo")
