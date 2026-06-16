@@ -9,44 +9,120 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260615audit-dashboard" />
 </head>
 <body>
-  <div class="dash-shell">
-    <header class="dash-top">
-      <a class="brand" href="/platform"><span class="brand-name">GEOSITION</span></a>
-      <div class="dash-top-meta"><strong>{{ORG_NAME}}</strong> · {{EMAIL}}</div>
-      <button class="btn btn-ghost secondary" id="logout" type="button">Sign out</button>
+  <div class="dash-shell audit-console">
+    <header class="dash-top audit-topbar">
+      <a class="audit-search-brand" href="/platform" aria-label="GEOSITION platform">
+        <span class="audit-search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <strong id="audit-domain-label">{{EMAIL_DOMAIN}}</strong>
+        <em id="top-score-pill">--/100</em>
+      </a>
+      <nav class="audit-tabs" aria-label="Dashboard sections">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#verify">Verification</a>
+        <a href="#content">Content</a>
+        <a href="#links">Links</a>
+        <a href="#keywords">Keywords</a>
+        <a href="#schema">Schema</a>
+      </nav>
+      <div class="audit-actions">
+        <a class="audit-action" href="/platform/index">Export</a>
+        <button class="audit-action" id="new-audit" type="button">New Audit</button>
+        <button class="audit-action muted" id="logout" type="button">Sign out</button>
+      </div>
     </header>
-    <div class="dash-body">
-      <aside class="dash-sidebar">
-        <div class="ws-brand" style="padding:0 0.85rem 0.85rem;border-bottom:1px solid var(--border);margin-bottom:0.5rem">{{ORG_NAME}}</div>
-        <span class="ws-nav-item active">Workspace</span>
-        <a class="ws-nav-item" href="/platform/index">Index</a>
-        <span class="ws-nav-item">Domains</span>
-        <span class="ws-nav-item ws-nav-locked" data-requires-verify>Standings</span>
-        <span class="ws-nav-item ws-nav-locked" data-requires-verify>Citations</span>
-        <span class="ws-nav-item ws-nav-locked" data-requires-verify>Reports</span>
-      </aside>
-      <main class="dash-main">
-        <div class="container">
-          <section class="dash-panel dash-welcome">
+    <main class="dash-main audit-main">
+      <div class="container audit-canvas">
+        <section class="audit-hero dash-panel dash-welcome" id="overview">
+          <div class="audit-page-copy">
             <p class="auth-step">Step 3 of 4 · Verify domain</p>
-            <h2>Your workspace is live</h2>
-            <p class="msg">
-              Verify a domain that matches your work email (<strong>{{EMAIL_DOMAIN}}</strong>). Then benchmark prompts,
-              run GEO/SEO/CRO audits, compare competitors, and watch citation value change over time.
-            </p>
-            <div class="onboarding-rail" aria-label="Workspace setup">
-              <span class="done">Domain entered</span>
-              <span class="done">Account created</span>
+            <h1>{{ORG_NAME}} visibility audit</h1>
+            <p class="audit-url"><span aria-hidden="true">◎</span> https://{{EMAIL_DOMAIN}}</p>
+            <div class="audit-chip-row" aria-label="Workspace setup">
+              <span>Domain entered</span>
+              <span>Account created</span>
               <span class="current">Verify ownership</span>
               <span>Benchmark and track value</span>
             </div>
-          </section>
-          <section class="dash-panel">
-            <h2>Your website (email domain: {{EMAIL_DOMAIN}})</h2>
-            <ul id="domains-list">{{DOMAINS}}</ul>
+          </div>
+          <div class="audit-score-ring" id="overall-score-ring" style="--score: 0">
+            <strong id="overall-score">--</strong>
+            <span>Overall Score</span>
+          </div>
+        </section>
+
+        <section class="audit-score-strip" data-requires-verify aria-label="Visibility score summary">
+          <div class="audit-score-tile">
+            <strong id="visibility-citation-rate">--</strong>
+            <span>Citation share</span>
+            <i style="--bar: 0%"></i>
+          </div>
+          <div class="audit-score-tile">
+            <strong id="visibility-score">--</strong>
+            <span>Benchmark</span>
+            <i style="--bar: 0%"></i>
+          </div>
+          <div class="audit-score-tile">
+            <strong id="visibility-sample">--</strong>
+            <span>Answers</span>
+            <i style="--bar: 0%"></i>
+          </div>
+          <div class="audit-score-tile">
+            <strong id="index-citation-rate">{{INDEX_CITATION_RATE}}</strong>
+            <span>Index rate</span>
+            <i style="--bar: 0%"></i>
+          </div>
+          <div class="audit-score-tile">
+            <strong id="top-value-units">{{INDEX_VALUE_UNITS}}</strong>
+            <span>Value units</span>
+            <i style="--bar: 0%"></i>
+          </div>
+        </section>
+
+        <div id="verify-banner" class="verify-banner audit-lock-card" hidden>
+          <small>DOMAIN ACCESS REQUIRED</small>
+          <strong>This dashboard is locked until ownership is verified.</strong>
+          <span>Use DNS TXT or HTTPS file verification below. After verification, GEOSITION unlocks benchmarks, GEO/SEO/CRO audits, competitor charts, reports, and value tracking.</span>
+        </div>
+
+        <section class="audit-priorities dash-panel">
+          <h2>Top priorities</h2>
+          <div class="audit-priority-grid">
+            <article>
+              <span>1</span>
+              <strong>Verify your website</strong>
+              <p>Add the DNS TXT record or HTTPS file, then run the verification check.</p>
+            </article>
+            <article data-requires-verify>
+              <span>2</span>
+              <strong>Run GEO site audit</strong>
+              <p>Collect technical, content, schema, and AI crawler readiness signals.</p>
+            </article>
+            <article data-requires-verify>
+              <span>3</span>
+              <strong>Benchmark answer visibility</strong>
+              <p>Track where AI answers cite you, competitors, and source URLs.</p>
+            </article>
+          </div>
+        </section>
+
+        <div class="audit-dashboard-grid">
+          <section class="dash-panel audit-panel-large" id="verify">
+            <div class="audit-panel-head">
+              <div>
+                <h2>Your website</h2>
+                <p class="msg">Email domain: <strong>{{EMAIL_DOMAIN}}</strong></p>
+              </div>
+              <span class="audit-status-pill">Verification</span>
+            </div>
+            <ul id="domains-list" class="audit-domain-list">{{DOMAINS}}</ul>
             <div id="domain-status-note" class="domain-status-note" aria-live="polite">
               <strong>What to do now</strong>
               <ol>
@@ -65,27 +141,38 @@
             </details>
           </section>
 
-          <div id="verify-banner" class="verify-banner" hidden>
-            <strong>Verify your domain to unlock the workspace.</strong>
-            <span>Use one of the DNS or HTTPS verification options above. After ownership is verified, standings, citations, audits, and benchmarks unlock.</span>
-          </div>
+          <section class="dash-panel audit-panel-large" data-requires-verify id="content">
+            <div class="audit-panel-head">
+              <div>
+                <h2>GEO site audit</h2>
+                <p class="msg">Runs a full GEO, SEO, CRO, schema, and AI crawler audit on your verified domain.</p>
+              </div>
+              <button id="run-audit" type="button">Run audit</button>
+            </div>
+            <pre id="audit-out" class="msg"></pre>
+          </section>
 
-          <section class="dash-panel" data-requires-verify>
-            <h2>AI citation share</h2>
-            <div class="visibility-metrics">
+          <section class="dash-panel audit-panel-side" data-requires-verify>
+            <h2>Growth over time</h2>
+            <p class="msg">Use repeat benchmarks and Index evidence to see whether visibility and citation value are increasing.</p>
+            <div class="visibility-metrics compact">
               <div class="visibility-metric">
-                <span>Citation share</span>
-                <strong id="visibility-citation-rate">--</strong>
+                <span>Tracked value</span>
+                <strong id="growth-value">{{INDEX_VALUE_UNITS}}</strong>
               </div>
               <div class="visibility-metric">
-                <span>Benchmark score</span>
-                <strong id="visibility-score">--</strong>
+                <span>Evidence events</span>
+                <strong id="growth-events">{{INDEX_EVENTS}}</strong>
               </div>
               <div class="visibility-metric">
-                <span>Answers tracked</span>
-                <strong id="visibility-sample">--</strong>
+                <span>Next action</span>
+                <strong id="growth-next-action">Verify</strong>
               </div>
             </div>
+          </section>
+
+          <section class="dash-panel audit-panel-side" data-requires-verify>
+            <h2>AI citation share</h2>
             <p id="visibility-empty" class="msg">Run an AI benchmark to start monitoring citation share.</p>
             <div id="visibility-detail" class="visibility-detail" hidden>
               <p class="msg" id="visibility-provider-coverage"></p>
@@ -102,69 +189,15 @@
             </div>
           </section>
 
-          <section class="dash-panel" data-requires-verify>
-            <h2>Growth over time</h2>
-            <p class="msg">Use repeat benchmarks and Index evidence to see whether visibility, citation position, and value units are increasing.</p>
+          <section class="dash-panel audit-panel-large" data-requires-verify id="schema">
+            <div class="audit-panel-head">
+              <div>
+                <h2>GEOSITION Index</h2>
+                <p class="msg">Record observed AI answer usage and turn evidence into an action plan.</p>
+              </div>
+              <span class="audit-status-pill"><strong id="index-events">{{INDEX_EVENTS}}</strong> events</span>
+            </div>
             <div class="visibility-metrics">
-              <div class="visibility-metric">
-                <span>Tracked value</span>
-                <strong id="growth-value">{{INDEX_VALUE_UNITS}}</strong>
-              </div>
-              <div class="visibility-metric">
-                <span>Evidence events</span>
-                <strong id="growth-events">{{INDEX_EVENTS}}</strong>
-              </div>
-              <div class="visibility-metric">
-                <span>Next action</span>
-                <strong id="growth-next-action">Verify</strong>
-              </div>
-            </div>
-          </section>
-
-          <section class="dash-panel" data-requires-verify>
-            <h2>Weekly evidence reports</h2>
-            <p class="msg">A durable weekly snapshot for audit score, benchmark evidence, crawler access, and the next action plan.</p>
-            <div class="row" style="margin-top:0.75rem">
-              <button id="run-weekly-report" type="button">Run weekly report</button>
-            </div>
-            <pre id="weekly-report-out" class="msg"></pre>
-            <h3>Recent reports</h3>
-            <ul id="weekly-reports-list" class="platform-runs-list">{{WEEKLY_REPORTS}}</ul>
-          </section>
-
-          <section class="dash-panel" data-requires-verify>
-            <h2>Hosted collection</h2>
-            <p class="msg" id="collection-status-copy">Checking provider readiness...</p>
-            <div class="visibility-metrics">
-              <div class="visibility-metric">
-                <span>Provider state</span>
-                <strong id="collection-ready">--</strong>
-              </div>
-              <div class="visibility-metric">
-                <span>Providers</span>
-                <strong id="collection-providers">--</strong>
-              </div>
-              <div class="visibility-metric">
-                <span>Latest run</span>
-                <strong id="collection-latest">--</strong>
-              </div>
-            </div>
-            <div class="row" style="margin-top:0.75rem">
-              <button id="queue-collection" type="button">Queue hosted collection</button>
-            </div>
-          </section>
-
-          <section class="dash-panel" data-requires-verify>
-            <h2>GEOSITION Index</h2>
-            <div class="visibility-metrics">
-              <div class="visibility-metric">
-                <span>Usage events</span>
-                <strong id="index-events">{{INDEX_EVENTS}}</strong>
-              </div>
-              <div class="visibility-metric">
-                <span>Citation rate</span>
-                <strong id="index-citation-rate">{{INDEX_CITATION_RATE}}</strong>
-              </div>
               <div class="visibility-metric">
                 <span>Top rate</span>
                 <strong id="index-top-rate">{{INDEX_TOP_RATE}}</strong>
@@ -190,51 +223,81 @@
             <ul id="index-events-list" class="platform-runs-list">{{INDEX_RECENT_EVENTS}}</ul>
           </section>
 
-          <section class="dash-panel" data-requires-verify>
+          <section class="dash-panel audit-panel-side" data-requires-verify id="links">
             <h2>Competitors</h2>
             <div class="row">
               <input id="competitor-input" placeholder="rival.com" />
-              <button id="add-competitor" type="button">Add competitor</button>
+              <button id="add-competitor" type="button">Add</button>
             </div>
             <ul id="competitors-list"></ul>
           </section>
 
-          <section class="dash-panel" data-requires-verify>
+          <section class="dash-panel audit-panel-side" data-requires-verify id="keywords">
             <h2>Tracking prompts</h2>
             <div class="row">
-              <input id="prompt-input" placeholder="Best provider for …?" />
-              <button id="add-prompt" type="button">Add prompt</button>
+              <input id="prompt-input" placeholder="Best provider for ...?" />
+              <button id="add-prompt" type="button">Add</button>
             </div>
             <ul id="prompts-list"></ul>
           </section>
 
-          <section class="dash-panel" data-requires-verify>
-            <h2>GEO site audit</h2>
-            <p class="msg">Runs full GEO audit on your verified domain.</p>
-            <button id="run-audit" type="button">Run audit</button>
-            <pre id="audit-out" class="msg"></pre>
-          </section>
-
-          <section class="dash-panel" data-requires-verify>
-            <h2>AI benchmark</h2>
-            <p class="msg">Paste canonical <code>answers.json</code> (from collect pipeline or tracker export), then run benchmark.</p>
-            <textarea id="answers-json" rows="8" placeholder='{"answers":[{"query_text":"...","answer_text":"...","provider":"perplexity"}]}'></textarea>
-            <div class="row" style="margin-top:0.75rem">
+          <section class="dash-panel audit-panel-large" data-requires-verify>
+            <div class="audit-panel-head">
+              <div>
+                <h2>AI benchmark</h2>
+                <p class="msg">Paste canonical <code>answers.json</code> from the collect pipeline or tracker export.</p>
+              </div>
               <button id="run-benchmark" type="button">Run benchmark</button>
             </div>
+            <textarea id="answers-json" rows="8" placeholder='{"answers":[{"query_text":"...","answer_text":"...","provider":"perplexity"}]}'></textarea>
             <pre id="benchmark-out" class="msg"></pre>
             <h3>Recent runs</h3>
             <ul>{{BENCHMARKS}}</ul>
           </section>
 
-          <section class="dash-panel" data-requires-verify>
+          <section class="dash-panel audit-panel-side" data-requires-verify>
+            <h2>Hosted collection</h2>
+            <p class="msg" id="collection-status-copy">Checking provider readiness...</p>
+            <div class="visibility-metrics compact">
+              <div class="visibility-metric">
+                <span>Provider state</span>
+                <strong id="collection-ready">--</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Providers</span>
+                <strong id="collection-providers">--</strong>
+              </div>
+              <div class="visibility-metric">
+                <span>Latest run</span>
+                <strong id="collection-latest">--</strong>
+              </div>
+            </div>
+            <div class="row">
+              <button id="queue-collection" type="button">Queue hosted collection</button>
+            </div>
+          </section>
+
+          <section class="dash-panel audit-panel-large" data-requires-verify>
+            <div class="audit-panel-head">
+              <div>
+                <h2>Weekly evidence reports</h2>
+                <p class="msg">A durable weekly snapshot for audit score, benchmark evidence, crawler access, and the next action plan.</p>
+              </div>
+              <button id="run-weekly-report" type="button">Run weekly report</button>
+            </div>
+            <pre id="weekly-report-out" class="msg"></pre>
+            <h3>Recent reports</h3>
+            <ul id="weekly-reports-list" class="platform-runs-list">{{WEEKLY_REPORTS}}</ul>
+          </section>
+
+          <section class="dash-panel audit-panel-side" data-requires-verify>
             <h2>Recent platform runs</h2>
             <p class="msg">Audit and benchmark jobs with status, score, and the latest result note.</p>
             <ul class="platform-runs-list">{{RUNS}}</ul>
           </section>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   </div>
   <script__NONCE_ATTR__>
     function token() {
@@ -277,6 +340,28 @@
     function pct(value) {
       if (typeof value !== 'number' || !isFinite(value)) return '0%';
       return Math.round(value * 100) + '%';
+    }
+    function setText(id, value) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = value;
+    }
+    function setMetricBar(id, pctValue) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var tile = el.closest('.audit-score-tile');
+      if (!tile) return;
+      var bar = tile.querySelector('i');
+      if (bar) bar.style.setProperty('--bar', pctValue);
+    }
+    function setOverallScore(score) {
+      var numeric = typeof score === 'number' && isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null;
+      setText('overall-score', numeric === null ? '--' : String(numeric));
+      setText('top-score-pill', numeric === null ? '--/100' : String(numeric) + '/100');
+      var ring = document.getElementById('overall-score-ring');
+      if (ring) ring.style.setProperty('--score', numeric === null ? 0 : numeric);
+    }
+    function scoreFromRate(rate) {
+      return typeof rate === 'number' && isFinite(rate) ? Math.round(rate * 100) : null;
     }
     function fillKeyValueList(listEl, values, valueFn) {
       while (listEl.firstChild) {
@@ -385,6 +470,12 @@
       await fetch('/api/v1/auth/logout', { method: 'POST', headers: authHeaders() });
       location.href = '/platform/login';
     };
+    document.getElementById('new-audit').onclick = () => {
+      var auditPanel = document.getElementById('content');
+      if (auditPanel) auditPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var button = document.getElementById('run-audit');
+      if (button && !button.disabled) button.focus();
+    };
     function setWorkspaceLocked(locked) {
       var banner = document.getElementById('verify-banner');
       if (banner) banner.hidden = !locked;
@@ -404,9 +495,13 @@
     async function refreshVisibilitySummary(domain) {
       var empty = document.getElementById('visibility-empty');
       var detail = document.getElementById('visibility-detail');
-      document.getElementById('visibility-citation-rate').textContent = '--';
-      document.getElementById('visibility-score').textContent = '--';
-      document.getElementById('visibility-sample').textContent = '--';
+      setText('visibility-citation-rate', '--');
+      setText('visibility-score', '--');
+      setText('visibility-sample', '--');
+      setMetricBar('visibility-citation-rate', '0%');
+      setMetricBar('visibility-score', '0%');
+      setMetricBar('visibility-sample', '0%');
+      setOverallScore(null);
       if (!domain) {
         empty.textContent = 'Verify a domain to start monitoring citation share.';
         empty.hidden = false;
@@ -422,9 +517,15 @@
         return;
       }
       var summary = data.summary || {};
-      document.getElementById('visibility-citation-rate').textContent = pct(summary.target_citation_rate);
-      document.getElementById('visibility-score').textContent = String(summary.benchmark_score || 0) + '/100';
-      document.getElementById('visibility-sample').textContent = String(summary.sample_size || 0);
+      var benchmarkScore = Number(summary.benchmark_score || 0);
+      var citationPct = pct(summary.target_citation_rate);
+      setText('visibility-citation-rate', citationPct);
+      setText('visibility-score', String(benchmarkScore) + '/100');
+      setText('visibility-sample', String(summary.sample_size || 0));
+      setMetricBar('visibility-citation-rate', citationPct);
+      setMetricBar('visibility-score', String(Math.max(0, Math.min(100, benchmarkScore))) + '%');
+      setMetricBar('visibility-sample', summary.sample_size ? '100%' : '0%');
+      setOverallScore(benchmarkScore || scoreFromRate(summary.target_citation_rate));
       fillKeyValueList(
         document.getElementById('visibility-competitors'),
         summary.competitor_citation_rates,
@@ -476,12 +577,17 @@
 
     function renderIndexSummary(summary) {
       summary = summary || {};
-      document.getElementById('index-events').textContent = String(summary.total_events || 0);
-      document.getElementById('index-citation-rate').textContent = pct(summary.citation_rate || 0);
-      document.getElementById('index-top-rate').textContent = pct(summary.top_recommendation_rate || 0);
-      document.getElementById('index-value-units').textContent = Number(summary.total_value_units || 0).toFixed(2);
-      document.getElementById('growth-events').textContent = String(summary.total_events || 0);
-      document.getElementById('growth-value').textContent = Number(summary.total_value_units || 0).toFixed(2);
+      var citationRate = pct(summary.citation_rate || 0);
+      var totalValue = Number(summary.total_value_units || 0).toFixed(2);
+      setText('index-events', String(summary.total_events || 0));
+      setText('index-citation-rate', citationRate);
+      setText('index-top-rate', pct(summary.top_recommendation_rate || 0));
+      setText('index-value-units', totalValue);
+      setText('top-value-units', totalValue);
+      setText('growth-events', String(summary.total_events || 0));
+      setText('growth-value', totalValue);
+      setMetricBar('index-citation-rate', citationRate);
+      setMetricBar('top-value-units', summary.total_value_units ? '100%' : '0%');
       var plan = summary.action_plan || {};
       var planBox = document.getElementById('index-action-plan-live');
       if (planBox) {
@@ -642,6 +748,10 @@
       document.getElementById('audit-out').textContent = res.ok
         ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
         : (data.detail || JSON.stringify(data));
+      if (res.ok) {
+        setOverallScore(Number(data.score || 0));
+        setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.score || 0)))) + '%');
+      }
     };
     document.getElementById('run-weekly-report').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
@@ -677,6 +787,8 @@
         ? JSON.stringify(data.benchmark, null, 2)
         : (data.detail || JSON.stringify(data));
       if (res.ok) {
+        var score = data.benchmark && data.benchmark.score !== undefined ? Number(data.benchmark.score) : null;
+        if (score !== null && isFinite(score)) setOverallScore(score);
         refreshVisibilitySummary(domain);
         refreshIndexSummary(domain);
         refreshLists();
