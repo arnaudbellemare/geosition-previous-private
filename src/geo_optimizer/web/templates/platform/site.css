@@ -635,14 +635,15 @@ h1, h2, h3, h4 {
   margin-top: 1.35rem;
   padding: 0.95rem;
   border-radius: 18px;
-  background: #070707;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(11, 11, 12, 0.1);
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 14px 34px rgba(11, 11, 12, 0.08);
 }
 
 .domain-start-label {
   display: block;
   margin: 0 0 0.72rem;
-  color: #a6a6aa;
+  color: #6f7378;
   font-family: var(--font);
   font-size: clamp(1rem, 1.4vw, 1.22rem);
   font-weight: 700;
@@ -666,38 +667,38 @@ h1, h2, h3, h4 {
   max-width: 100%;
   min-height: 3.85rem;
   padding: 0 1.15rem;
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(11, 11, 12, 0.12);
   border-radius: 999px;
   overflow: hidden;
-  background: #242426;
+  background: #f5f5f4;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 0 0 1px rgba(0, 0, 0, 0.34),
-    0 15px 36px rgba(0, 0, 0, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 0 0 1px rgba(11, 11, 12, 0.02),
+    0 10px 24px rgba(11, 11, 12, 0.08);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
 .domain-bar:focus-within {
-  border-color: rgba(255, 255, 255, 0.23);
-  background: #29292b;
+  border-color: rgba(7, 110, 255, 0.36);
+  background: #fff;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 0 1px rgba(0, 0, 0, 0.42),
-    0 18px 44px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 4px rgba(7, 110, 255, 0.1),
+    0 12px 28px rgba(11, 11, 12, 0.1);
 }
 
 .domain-search-icon {
   width: 1.45rem;
   height: 1.45rem;
   margin-right: 0.72rem;
-  color: #737479;
+  color: #8a8f96;
 }
 
 .domain-bar input {
   min-width: 0;
   border: none;
   background: transparent;
-  color: #f4f4f5;
+  color: #18191b;
   font-family: var(--font);
   font-size: clamp(1.08rem, 2vw, 1.32rem);
   font-weight: 800;
@@ -708,7 +709,7 @@ h1, h2, h3, h4 {
 }
 
 .domain-bar input::placeholder {
-  color: #f4f4f5;
+  color: #7c8188;
 }
 
 .domain-submit-hidden {
