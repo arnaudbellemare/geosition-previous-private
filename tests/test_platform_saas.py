@@ -875,8 +875,9 @@ def test_platform_domain_first_signup_flow(tmp_path, monkeypatch):
     landing = client.get("/platform")
     assert landing.status_code == 200
     assert "Enter your domain" in landing.text
-    assert "Step 1" in landing.text
-    assert "Benchmark and track value" in landing.text
+    assert "Your website" in landing.text
+    assert 'value="https://"' in landing.text
+    assert "domain-search-icon" in landing.text
 
     register = client.get("/platform/register?domain=flowco.test")
     assert register.status_code == 200

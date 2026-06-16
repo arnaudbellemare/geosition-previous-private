@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,300;0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260605typeonscroll" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260615website-field" />
 
   <script type="application/ld+json"__NONCE_ATTR__>
   {
@@ -147,20 +147,15 @@
           <span class="hero-trust-proof">Lighthouse verified</span>
         </div>
         <div class="domain-start" id="start-domain">
-          <div class="domain-start-head">
-            <span>Step 1</span>
-            <strong>What website should GEOSITION track?</strong>
-          </div>
-          <div class="domain-bar">
-          <input id="domain-input" type="text" placeholder="yourcompany.com" aria-label="Your domain" autocomplete="off" spellcheck="false" />
-            <button type="button" id="domain-submit">Continue</button>
-          </div>
-          <ol class="domain-flow" aria-label="Setup flow">
-            <li><span>1</span>Enter domain</li>
-            <li><span>2</span>Create account</li>
-            <li><span>3</span>Verify ownership</li>
-            <li><span>4</span>Benchmark and track value</li>
-          </ol>
+          <label class="domain-start-label" for="domain-input">Your website</label>
+          <form class="domain-bar" id="domain-form">
+            <svg class="domain-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="m21 21-4.34-4.34" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
+            </svg>
+            <input id="domain-input" type="text" value="https://" aria-label="Your website" autocomplete="url" spellcheck="false" />
+            <button class="domain-submit-hidden" type="submit">Continue</button>
+          </form>
         </div>
         <div class="hero-lede">
           <p class="lede-kicker">AI visibility</p>
@@ -809,14 +804,16 @@
       }
 
       var domainInput = document.getElementById('domain-input');
-      var domainSubmit = document.getElementById('domain-submit');
+      var domainForm = document.getElementById('domain-form');
       function goRegister() {
         var d = (domainInput && domainInput.value || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
         location.href = '/platform/register' + (d ? '?domain=' + encodeURIComponent(d) : '');
       }
-      if (domainSubmit) domainSubmit.addEventListener('click', goRegister);
-      if (domainInput) {
-        domainInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') goRegister(); });
+      if (domainForm) {
+        domainForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          goRegister();
+        });
       }
 
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
