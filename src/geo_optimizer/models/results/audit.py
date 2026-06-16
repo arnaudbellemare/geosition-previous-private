@@ -146,6 +146,7 @@ class BatchAuditPageResult:
     error: str | None = None
     score_breakdown: dict[str, int] = field(default_factory=dict)
     recommendations_count: int = 0
+    recommendations: list[str] = field(default_factory=list)
 
 
 @dataclass

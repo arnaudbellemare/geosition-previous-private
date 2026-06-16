@@ -87,6 +87,12 @@ class DomainBody(BaseModel):
     domain: str
 
 
+class SitemapAuditBody(BaseModel):
+    domain: str
+    sitemap_url: str = ""
+    max_urls: int = Field(default=10, ge=1, le=25)
+
+
 class VerifyBody(BaseModel):
     method: str = "dns"
 
@@ -258,15 +264,72 @@ def _domain_list_item(domain) -> str:
 def _run_list_item(run) -> str:
     """Render a concise platform run row for the dashboard."""
     score = "--" if run.score is None else f"{run.score}/100"
-    detail = run.result_summary or run.error or run.status
+    detail = _run_summary_label(run)
     return (
         '<li class="platform-run-row">'
-        f"<span><strong>{_html(run.kind.title())}</strong> · {_html(run.domain)}</span>"
+        f"<span><strong>{_html(run.kind.replace('_', ' ').title())}</strong> · {_html(run.domain)}</span>"
         f'<span class="run-status run-status-{_html(run.status)}">{_html(run.status)}</span>'
         f"<span>{_html(score)}</span>"
         f"<small>{_html(detail)}</small>"
         "</li>"
     )
+
+
+def _run_summary_label(run) -> str:
+    """Return a human-readable run summary, including JSON-backed sitemap runs."""
+    if run.result_summary:
+        try:
+            payload = json.loads(run.result_summary)
+        except json.JSONDecodeError:
+            return run.result_summary
+        if isinstance(payload, dict) and payload.get("kind") == "sitemap_audit":
+            audited = payload.get("audited_urls", 0)
+            successful = payload.get("successful_urls", 0)
+            failed = payload.get("failed_urls", 0)
+            return f"{audited} pages audited · {successful} ok · {failed} failed"
+    return run.result_summary or run.error or run.status
+
+
+def _latest_sitemap_pages_html(runs) -> str:
+    """Render latest saved sitemap audit pages for initial dashboard load."""
+    for run in runs:
+        if run.kind != "sitemap_audit" or not run.result_summary:
+            continue
+        try:
+            payload = json.loads(run.result_summary)
+        except json.JSONDecodeError:
+            continue
+        pages = payload.get("pages") if isinstance(payload, dict) else None
+        if isinstance(pages, list) and pages:
+            return _sitemap_pages_html(pages)
+    return '<li class="page-audit-empty">Run a sitemap audit to review each page.</li>'
+
+
+def _sitemap_pages_html(pages: list[object]) -> str:
+    html = ""
+    for raw_page in pages[:25]:
+        if not isinstance(raw_page, dict):
+            continue
+        url = str(raw_page.get("url", ""))
+        score = raw_page.get("score", 0)
+        band = str(raw_page.get("band", ""))
+        error = str(raw_page.get("error") or "")
+        recs = raw_page.get("recommendations") or []
+        rec_html = ""
+        if isinstance(recs, list) and recs:
+            rec_html = "<ul>" + "".join(f"<li>{_html(str(rec))}</li>" for rec in recs[:5]) + "</ul>"
+        elif error:
+            rec_html = f"<p>{_html(error)}</p>"
+        else:
+            rec_html = "<p>No priority recommendations returned for this page.</p>"
+        html += (
+            '<li class="page-audit-row">'
+            f'<div><strong>{_html(url)}</strong><span>{_html(band or "unknown")}</span></div>'
+            f'<em>{_html(score)}/100</em>'
+            f"<details><summary>Review page fixes</summary>{rec_html}</details>"
+            "</li>"
+        )
+    return html or '<li class="page-audit-empty">No sitemap pages were audited.</li>'
 
 
 def _weekly_report_item(report) -> str:
@@ -611,6 +674,7 @@ async def platform_dashboard_page(request: Request):
     if not runs_html:
         runs_html = "<li>No platform runs yet.</li>"
     html = html.replace("{{RUNS}}", runs_html)
+    html = html.replace("{{SITEMAP_PAGES}}", _latest_sitemap_pages_html(dash.recent_runs))
     weekly_reports_html = ""
     for report in dash.recent_weekly_reports:
         weekly_reports_html += _weekly_report_item(report)
@@ -847,6 +911,21 @@ async def api_audit(body: DomainBody, token: str = Depends(require_expensive_wri
         return _get_service().run_site_audit(token, body.domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/audit/sitemap")
+async def api_sitemap_audit(body: SitemapAuditBody, token: str = Depends(require_expensive_write_token)):
+    try:
+        return _get_service().run_sitemap_audit(
+            token,
+            domain=body.domain,
+            sitemap_url=body.sitemap_url,
+            max_urls=body.max_urls,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _platform_internal_error("Sitemap audit failed", exc) from exc
 
 
 @router.get("/api/v1/visibility/summary")

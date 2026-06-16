@@ -142,6 +142,7 @@ def _summarize_audit_result(result: AuditResult) -> BatchAuditPageResult:
         error=result.error,
         score_breakdown=dict(result.score_breakdown),
         recommendations_count=len(result.recommendations),
+        recommendations=result.recommendations[:5],
     )
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -390,6 +391,77 @@ def test_site_audit_records_failed_platform_run(tmp_path):
     assert runs[0]["kind"] == "audit"
     assert runs[0]["status"] == "failed"
     assert runs[0]["error"] == "audit worker crashed"
+
+
+def test_sitemap_audit_records_page_results(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    from geo_optimizer.models.results import BatchAuditPageResult, BatchAuditResult
+
+    batch = BatchAuditResult(
+        sitemap_url="https://velora.example/sitemap.xml",
+        discovered_urls=2,
+        audited_urls=2,
+        successful_urls=2,
+        average_score=74.5,
+        average_band="good",
+        pages=[
+            BatchAuditPageResult(
+                url="https://velora.example/",
+                score=80,
+                band="good",
+                recommendations=["Add llms.txt"],
+            ),
+            BatchAuditPageResult(
+                url="https://velora.example/pricing",
+                score=69,
+                band="good",
+                recommendations=["Add explicit pricing details"],
+            ),
+        ],
+    )
+
+    with patch("geo_optimizer.saas.service.run_batch_audit", return_value=batch) as run_batch:
+        result = service.run_sitemap_audit(
+            token,
+            domain="velora.example",
+            sitemap_url="https://velora.example/sitemap.xml",
+            max_urls=2,
+        )
+
+    run_batch.assert_called_once_with(
+        "https://velora.example/sitemap.xml",
+        use_cache=True,
+        max_urls=2,
+        concurrency=3,
+    )
+    assert result["run"]["kind"] == "sitemap_audit"
+    assert result["run"]["status"] == "completed"
+    assert result["run"]["score"] == 74
+    assert result["pages"][1]["recommendations"] == ["Add explicit pricing details"]
+    summary = json.loads(service.list_runs(token, kind="sitemap_audit")["runs"][0]["result_summary"])
+    assert summary["pages"][0]["url"] == "https://velora.example/"
+
+
+def test_sitemap_audit_rejects_external_sitemap(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    with pytest.raises(ValueError, match="verified domain"):
+        service.run_sitemap_audit(
+            token,
+            domain="velora.example",
+            sitemap_url="https://attacker.example/sitemap.xml",
+        )
 
 
 def test_index_records_manual_agent_usage_for_verified_domain(tmp_path):
@@ -1144,6 +1216,55 @@ def test_platform_collection_status_api(tmp_path, monkeypatch):
     assert status.json()["ready"] is False
     assert started.status_code == 200
     assert started.json()["status"] == "skipped"
+
+
+def test_platform_sitemap_audit_api_returns_page_results(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@velora.example", "password": "password123", "org_name": "Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    added = client.post("/api/v1/domains", json={"domain": "velora.example"}, headers=headers)
+    platform_routes._service.store.mark_domain_verified(added.json()["domain"]["domain_id"], method="manual-test")
+
+    from geo_optimizer.models.results import BatchAuditPageResult, BatchAuditResult
+
+    batch = BatchAuditResult(
+        sitemap_url="https://velora.example/sitemap.xml",
+        discovered_urls=1,
+        audited_urls=1,
+        successful_urls=1,
+        average_score=91,
+        average_band="excellent",
+        pages=[
+            BatchAuditPageResult(
+                url="https://velora.example/",
+                score=91,
+                band="excellent",
+                recommendations=["Add FAQ schema"],
+            )
+        ],
+    )
+
+    with patch("geo_optimizer.saas.service.run_batch_audit", return_value=batch):
+        response = client.post(
+            "/api/v1/audit/sitemap",
+            json={"domain": "velora.example", "sitemap_url": "https://velora.example/sitemap.xml", "max_urls": 1},
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    assert response.json()["pages"][0]["recommendations"] == ["Add FAQ schema"]
+    assert response.json()["run"]["kind"] == "sitemap_audit"
 
 
 def test_platform_cookie_posts_require_csrf_token(tmp_path, monkeypatch):

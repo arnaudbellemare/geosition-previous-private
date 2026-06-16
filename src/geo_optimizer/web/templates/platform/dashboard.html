@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260615audit-dashboard" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260615audit-dashboard-pages" />
 </head>
 <body>
   <div class="dash-shell audit-console">
@@ -28,6 +28,7 @@
         <a class="active" href="#overview">Overview</a>
         <a href="#verify">Verification</a>
         <a href="#content">Content</a>
+        <a href="#pages">Pages</a>
         <a href="#links">Links</a>
         <a href="#keywords">Keywords</a>
         <a href="#schema">Schema</a>
@@ -150,6 +151,22 @@
               <button id="run-audit" type="button">Run audit</button>
             </div>
             <pre id="audit-out" class="msg"></pre>
+          </section>
+
+          <section class="dash-panel audit-panel-large" data-requires-verify id="pages">
+            <div class="audit-panel-head">
+              <div>
+                <h2>Pages from sitemap</h2>
+                <p class="msg">Audit sitemap URLs and review page-level title, meta, schema, crawler, and content fixes.</p>
+              </div>
+              <button id="run-sitemap-audit" type="button">Run page audit</button>
+            </div>
+            <div class="row">
+              <input id="sitemap-url" placeholder="https://{{EMAIL_DOMAIN}}/sitemap.xml" />
+              <input id="sitemap-max-urls" inputmode="numeric" pattern="[0-9]*" value="10" aria-label="Maximum pages" />
+            </div>
+            <pre id="sitemap-audit-out" class="msg"></pre>
+            <ul id="sitemap-pages-list" class="page-audit-list">{{SITEMAP_PAGES}}</ul>
           </section>
 
           <section class="dash-panel audit-panel-side" data-requires-verify>
@@ -383,6 +400,53 @@
         li.appendChild(label);
         li.appendChild(value);
         listEl.appendChild(li);
+      });
+    }
+    function renderSitemapPages(pages) {
+      var list = document.getElementById('sitemap-pages-list');
+      if (!list) return;
+      while (list.firstChild) list.removeChild(list.firstChild);
+      if (!pages || !pages.length) {
+        var empty = document.createElement('li');
+        empty.className = 'page-audit-empty';
+        empty.textContent = 'Run a sitemap audit to review each page.';
+        list.appendChild(empty);
+        return;
+      }
+      pages.slice(0, 25).forEach(function (page) {
+        var li = document.createElement('li');
+        li.className = 'page-audit-row';
+        var head = document.createElement('div');
+        var url = document.createElement('strong');
+        url.textContent = page.url || '';
+        var band = document.createElement('span');
+        band.textContent = page.band || 'unknown';
+        head.appendChild(url);
+        head.appendChild(band);
+        var score = document.createElement('em');
+        score.textContent = String(page.score || 0) + '/100';
+        var details = document.createElement('details');
+        var summary = document.createElement('summary');
+        summary.textContent = 'Review page fixes';
+        details.appendChild(summary);
+        var recs = Array.isArray(page.recommendations) ? page.recommendations : [];
+        if (recs.length) {
+          var ul = document.createElement('ul');
+          recs.slice(0, 5).forEach(function (rec) {
+            var item = document.createElement('li');
+            item.textContent = rec;
+            ul.appendChild(item);
+          });
+          details.appendChild(ul);
+        } else {
+          var p = document.createElement('p');
+          p.textContent = page.error || 'No priority recommendations returned for this page.';
+          details.appendChild(p);
+        }
+        li.appendChild(head);
+        li.appendChild(score);
+        li.appendChild(details);
+        list.appendChild(li);
       });
     }
     function renderVerifyPanel(panel, data) {
@@ -752,6 +816,32 @@
         setOverallScore(Number(data.score || 0));
         setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.score || 0)))) + '%');
       }
+    };
+    document.getElementById('run-sitemap-audit').onclick = async () => {
+      const domain = document.getElementById('domain-input').value.trim();
+      const sitemapUrl = document.getElementById('sitemap-url').value.trim();
+      const maxUrls = Number(document.getElementById('sitemap-max-urls').value || 10);
+      var out = document.getElementById('sitemap-audit-out');
+      out.textContent = 'Auditing sitemap pages...';
+      const res = await fetch('/api/v1/audit/sitemap', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          domain: domain,
+          sitemap_url: sitemapUrl,
+          max_urls: Math.max(1, Math.min(25, maxUrls || 10)),
+        }),
+      });
+      const data = await readApiResponse(res);
+      if (!res.ok) {
+        out.textContent = data.detail || JSON.stringify(data);
+        return;
+      }
+      out.textContent = 'Average score: ' + data.average_score + '/100 (' + data.average_band + ') · '
+        + data.audited_urls + ' pages audited from ' + data.sitemap_url;
+      renderSitemapPages(data.pages || []);
+      setOverallScore(Number(data.average_score || 0));
+      setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.average_score || 0)))) + '%');
     };
     document.getElementById('run-weekly-report').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();

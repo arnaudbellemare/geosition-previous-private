@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import smtplib
 from dataclasses import asdict
@@ -15,9 +16,11 @@ import requests
 
 from geo_optimizer.core.audit import run_full_audit
 from geo_optimizer.core.audit_serp import audit_serp
+from geo_optimizer.core.batch_audit import run_batch_audit
 from geo_optimizer.core.benchmark.runner import run_domain_benchmark
 from geo_optimizer.core.benchmark.store import BenchmarkStore
 from geo_optimizer.core.collection.normalize import batch_from_dict, batch_to_benchmark_answers
+from geo_optimizer.core.llms_generator import discover_sitemap
 from geo_optimizer.core.monitor import normalize_monitor_domain
 from geo_optimizer.core.snapshots import extract_citations
 from geo_optimizer.saas.auth import login_user, register_user, request_password_reset, reset_password, resolve_session
@@ -29,6 +32,7 @@ from geo_optimizer.saas.domain_verify import (
 )
 from geo_optimizer.saas.models import PlatformDashboard
 from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, metric_objects
+from geo_optimizer.utils.validators import url_belongs_to_domain
 
 
 class PlatformService:
@@ -427,6 +431,62 @@ class PlatformService:
             "recommendations": result.recommendations[:15],
             "run": asdict(completed) if completed else {},
         }
+
+    def run_sitemap_audit(
+        self,
+        token: str,
+        *,
+        domain: str,
+        sitemap_url: str = "",
+        max_urls: int = 10,
+    ) -> dict:
+        """Run and persist a verified-domain sitemap audit for dashboard page review."""
+        user, org = self.require_session(token)
+        del user
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+
+        max_urls = max(1, min(int(max_urls or 10), 25))
+        base_url = normalize_monitor_domain(normalized)
+        sitemap = sitemap_url.strip() or discover_sitemap(base_url) or f"{base_url.rstrip('/')}/sitemap.xml"
+        if not url_belongs_to_domain(sitemap, normalized):
+            raise ValueError("Sitemap URL must belong to the verified domain")
+
+        run = self.store.create_run(org.org_id, kind="sitemap_audit", domain=normalized)
+        self.store.mark_run_running(run.run_id, org.org_id)
+        try:
+            result = run_batch_audit(sitemap, use_cache=True, max_urls=max_urls, concurrency=3)
+        except Exception as exc:
+            self.store.fail_run(run.run_id, org.org_id, error=str(exc))
+            raise
+
+        pages = [asdict(page) for page in result.pages]
+        payload = {
+            "kind": "sitemap_audit",
+            "sitemap_url": result.sitemap_url,
+            "discovered_urls": result.discovered_urls,
+            "audited_urls": result.audited_urls,
+            "successful_urls": result.successful_urls,
+            "failed_urls": result.failed_urls,
+            "average_score": result.average_score,
+            "average_band": result.average_band,
+            "average_score_breakdown": result.average_score_breakdown,
+            "pages": pages,
+            "top_pages": [asdict(page) for page in result.top_pages],
+            "worst_pages": [asdict(page) for page in result.worst_pages],
+        }
+        summary = json.dumps(payload, separators=(",", ":"))
+        completed = self.store.complete_run(
+            run.run_id,
+            org.org_id,
+            score=int(round(result.average_score)),
+            band=result.average_band,
+            result_summary=summary,
+        )
+        payload["run"] = asdict(completed) if completed else {}
+        return payload
 
     def run_benchmark(
         self,
