@@ -19,6 +19,7 @@ from geo_optimizer.saas.models import (
     OrgBenchmarkLink,
     OrgCompetitor,
     OrgPrompt,
+    PageAuditRecord,
     PlatformRun,
     PlatformUser,
     SessionInfo,
@@ -26,7 +27,7 @@ from geo_optimizer.saas.models import (
     WeeklyEvidenceMetric,
     WeeklyEvidenceRun,
 )
-from geo_optimizer.saas.store import _normalize_domain, _slugify
+from geo_optimizer.saas.store import _int_or_none, _normalize_domain, _slugify
 
 _TABLE_USERS = "geo_platform_users"
 _TABLE_ORGS = "geo_organizations"
@@ -38,6 +39,7 @@ _TABLE_COMPETITORS = "geo_org_competitors"
 _TABLE_PROMPTS = "geo_org_prompts"
 _TABLE_BENCHMARKS = "geo_org_benchmark_runs"
 _TABLE_RUNS = "geo_platform_runs"
+_TABLE_PAGE_AUDITS = "geo_page_audits"
 _TABLE_AGENT_USAGE = "geo_agent_usage_events"
 _TABLE_WEEKLY_EVIDENCE = "geo_weekly_evidence_runs"
 
@@ -388,7 +390,15 @@ class SupabasePlatformStore:
             for r in rows
         ]
 
-    def create_run(self, org_id: int, *, kind: str, domain: str, status: str = "queued") -> PlatformRun:
+    def create_run(
+        self,
+        org_id: int,
+        *,
+        kind: str,
+        domain: str,
+        status: str = "queued",
+        result_summary: str = "",
+    ) -> PlatformRun:
         rows = self._request(
             "POST",
             _TABLE_RUNS,
@@ -397,6 +407,7 @@ class SupabasePlatformStore:
                 "kind": kind,
                 "domain": _normalize_domain(domain),
                 "status": status,
+                "result_summary": result_summary,
             },
         )
         return self._row_run(rows[0])
@@ -476,6 +487,86 @@ class SupabasePlatformStore:
             params["kind"] = f"eq.{kind}"
         rows = self._request("GET", _TABLE_RUNS, params=params)
         return [self._row_run(row) for row in rows]
+
+    def replace_page_audits(
+        self,
+        org_id: int,
+        *,
+        run_id: int,
+        domain: str,
+        sitemap_url: str,
+        pages: list[dict[str, object]],
+    ) -> list[PageAuditRecord]:
+        self._request(
+            "DELETE",
+            _TABLE_PAGE_AUDITS,
+            params={"org_id": f"eq.{org_id}", "run_id": f"eq.{run_id}"},
+            prefer="return=minimal",
+        )
+        normalized = _normalize_domain(domain)
+        body = [
+            {
+                "org_id": org_id,
+                "run_id": run_id,
+                "domain": normalized,
+                "page_url": str(page.get("page_url") or page.get("url") or "")[:1000],
+                "sitemap_url": sitemap_url[:1000],
+                "score": int(page.get("score") or 0),
+                "band": str(page.get("band") or "")[:64],
+                "http_status": _int_or_none(page.get("http_status")),
+                "error": str(page.get("error") or "")[:1000],
+                "score_breakdown_json": page.get("score_breakdown") or {},
+                "title_issues_json": page.get("title_issues") or [],
+                "meta_issues_json": page.get("meta_issues") or [],
+                "schema_issues_json": page.get("schema_issues") or [],
+                "recommendations_json": page.get("recommendations") or [],
+            }
+            for page in pages
+        ]
+        if not body:
+            return []
+        rows = self._request("POST", _TABLE_PAGE_AUDITS, json_body=body)
+        return [self._with_page_history(self._row_page_audit(row)) for row in rows]
+
+    def list_page_audits(
+        self,
+        org_id: int,
+        *,
+        domain: str = "",
+        run_id: int | None = None,
+        limit: int = 100,
+    ) -> list[PageAuditRecord]:
+        params: dict[str, str] = {
+            "org_id": f"eq.{org_id}",
+            "order": "created_at.desc,id.desc",
+            "limit": str(limit if run_id is not None else max(limit * 5, limit)),
+        }
+        if domain:
+            params["domain"] = f"eq.{_normalize_domain(domain)}"
+        if run_id is not None:
+            params["run_id"] = f"eq.{run_id}"
+        rows = self._request("GET", _TABLE_PAGE_AUDITS, params=params)
+        records = [self._row_page_audit(row) for row in rows]
+        if run_id is None:
+            latest_by_url: dict[str, PageAuditRecord] = {}
+            for record in records:
+                if record.page_url not in latest_by_url:
+                    latest_by_url[record.page_url] = record
+            records = list(latest_by_url.values())[:limit]
+        return [self._with_page_history(record) for record in records]
+
+    def page_audit_history(self, org_id: int, *, page_url: str, limit: int = 12) -> list[PageAuditRecord]:
+        rows = self._request(
+            "GET",
+            _TABLE_PAGE_AUDITS,
+            params={
+                "org_id": f"eq.{org_id}",
+                "page_url": f"eq.{page_url}",
+                "order": "created_at.desc,id.desc",
+                "limit": str(limit),
+            },
+        )
+        return [self._with_page_history(self._row_page_audit(row)) for row in rows]
 
     def create_weekly_evidence_run(
         self,
@@ -734,6 +825,46 @@ class SupabasePlatformStore:
             completed_at=row.get("completed_at"),
         )
 
+    def _row_page_audit(self, row: dict) -> PageAuditRecord:
+        return PageAuditRecord(
+            page_audit_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            run_id=int(row["run_id"]),
+            domain=row["domain"],
+            page_url=row["page_url"],
+            sitemap_url=row.get("sitemap_url") or "",
+            score=int(row.get("score") or 0),
+            band=row.get("band") or "",
+            http_status=int(row["http_status"]) if row.get("http_status") is not None else None,
+            error=row.get("error") or "",
+            score_breakdown=self._json_dict(row.get("score_breakdown_json")),
+            title_issues=self._json_list(row.get("title_issues_json")),
+            meta_issues=self._json_list(row.get("meta_issues_json")),
+            schema_issues=self._json_list(row.get("schema_issues_json")),
+            recommendations=self._json_list(row.get("recommendations_json")),
+            created_at=str(row.get("created_at", "")),
+        )
+
+    def _with_page_history(self, record: PageAuditRecord) -> PageAuditRecord:
+        rows = self._request(
+            "GET",
+            _TABLE_PAGE_AUDITS,
+            params={
+                "org_id": f"eq.{record.org_id}",
+                "page_url": f"eq.{record.page_url}",
+                "id": f"lt.{record.page_audit_id}",
+                "select": "score",
+                "order": "id.desc",
+                "limit": "1",
+            },
+        )
+        if not rows:
+            return record
+        previous = int(rows[0].get("score") or 0)
+        record.previous_score = previous
+        record.score_delta = record.score - previous
+        return record
+
     def _row_weekly_evidence_run(self, row: dict) -> WeeklyEvidenceRun:
         metrics_raw = row.get("metrics_json") or []
         if isinstance(metrics_raw, str):
@@ -806,6 +937,28 @@ class SupabasePlatformStore:
             evidence=evidence,
             created_at=str(row.get("created_at", "")),
         )
+
+    @staticmethod
+    def _json_dict(raw: object) -> dict[str, object]:
+        if isinstance(raw, dict):
+            return raw
+        try:
+            parsed = json.loads(str(raw or "{}"))
+        except json.JSONDecodeError:
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    @staticmethod
+    def _json_list(raw: object) -> list[str]:
+        if isinstance(raw, list):
+            return [str(item) for item in raw]
+        try:
+            parsed = json.loads(str(raw or "[]"))
+        except json.JSONDecodeError:
+            return []
+        if not isinstance(parsed, list):
+            return []
+        return [str(item) for item in parsed]
 
     @staticmethod
     def _metric_to_dict(metric: WeeklyEvidenceMetric) -> dict[str, object]:

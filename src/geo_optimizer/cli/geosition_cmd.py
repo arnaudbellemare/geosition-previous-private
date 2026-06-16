@@ -24,7 +24,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import click
 
@@ -58,6 +58,10 @@ def _platform_url(host: str, port: int, path: str = DEFAULT_PLATFORM_PATH) -> st
 
 def _health_url(host: str, port: int) -> str:
     return f"http://{host}:{port}/health"
+
+
+def _platform_api_url(base_url: str, path: str) -> str:
+    return f"{base_url.rstrip('/')}/{path.lstrip('/')}"
 
 
 def _server_reachable(host: str, port: int, timeout: float = 0.5) -> bool:
@@ -886,6 +890,39 @@ def update(source: Optional[str]) -> None:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", package_source])
 
 
+def _run_hosted_platform_worker_once(*, platform_url: str, worker_token: str, domain: str = "") -> None:
+    """Poll hosted GEOSITION worker queues once."""
+    for path, label in (
+        ("/api/v1/audit/sitemap/run", "page audit"),
+        ("/api/v1/collection/run", "hosted collection"),
+    ):
+        payload = json.dumps({"domain": domain, "providers": []}).encode("utf-8")
+        request = Request(  # noqa: S310 - operator-configured platform URL for hosted worker mode.
+            _platform_api_url(platform_url, path),
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "X-GEOSITION-Worker-Token": worker_token,
+            },
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=120) as response:  # noqa: S310 - see Request construction above.
+                body = response.read().decode("utf-8")
+        except (OSError, URLError, ValueError) as exc:
+            click.echo(f"Hosted {label} poll failed: {exc}")
+            continue
+        try:
+            data = json.loads(body or "{}")
+        except json.JSONDecodeError:
+            click.echo(f"Hosted {label} poll returned non-JSON response.")
+            continue
+        status = str(data.get("status") or data.get("run", {}).get("status") or "unknown")
+        reason = str(data.get("reason") or data.get("next_step") or "")
+        suffix = f" ({reason})" if reason else ""
+        click.echo(f"Hosted {label}: {status}{suffix}")
+
+
 @geosition.group()
 def worker() -> None:
     """Run scheduled benchmark and telemetry jobs."""
@@ -896,6 +933,9 @@ def worker() -> None:
 @click.option("--interval", default=300, show_default=True, type=int, help="Seconds between worker polls.")
 @click.option("--answers-file", type=click.Path(path_type=Path), default=None, help="Canonical or legacy answers JSON for due benchmarks.")
 @click.option("--benchmark-db", type=click.Path(path_type=Path), default=None, help="Benchmark database path.")
+@click.option("--platform-url", default="", help="Hosted GEOSITION platform URL, e.g. https://geositionai.com.")
+@click.option("--worker-token", default="", help="Hosted worker token. Defaults to GEOSITION_WORKER_TOKEN.")
+@click.option("--domain", default="", help="Optional verified domain filter for hosted worker jobs.")
 @click.option("--no-audit", is_flag=True, help="Skip site audit during scheduled benchmark runs.")
 @click.option(
     "--allow-shared-answers",
@@ -907,6 +947,9 @@ def worker_start(
     interval: int,
     answers_file: Optional[Path],
     benchmark_db: Optional[Path],
+    platform_url: str,
+    worker_token: str,
+    domain: str,
     no_audit: bool,
     allow_shared_answers: bool,
 ) -> None:
@@ -921,11 +964,21 @@ def worker_start(
     env_answers = os.environ.get("GEOSITION_WORKER_ANSWERS_FILE", "").strip()
     answers_path = answers_file or (Path(env_answers).expanduser() if env_answers else None)
     store = BenchmarkStore(benchmark_db) if benchmark_db else BenchmarkStore()
+    hosted_platform_url = platform_url.strip() or os.environ.get("GEOSITION_PLATFORM_URL", "").strip()
+    hosted_worker_token = worker_token.strip() or os.environ.get("GEOSITION_WORKER_TOKEN", "").strip()
+    hosted_domain = domain.strip() or os.environ.get("GEOSITION_WORKER_DOMAIN", "").strip()
 
     click.echo("GEOSITION worker started.")
     click.echo("DNS verification permits the workspace; answers/log integrations provide telemetry evidence.")
 
     while True:
+        if hosted_platform_url and hosted_worker_token:
+            _run_hosted_platform_worker_once(
+                platform_url=hosted_platform_url,
+                worker_token=hosted_worker_token,
+                domain=hosted_domain,
+            )
+
         rows = due_schedules(store=store)
         if not rows:
             click.echo("No due benchmark schedules.")

@@ -1221,6 +1221,7 @@ def test_platform_collection_status_api(tmp_path, monkeypatch):
 def test_platform_sitemap_audit_api_returns_page_results(tmp_path, monkeypatch):
     db = tmp_path / "platform.db"
     monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.setenv("GEOSITION_WORKER_TOKEN", "worker-secret")
     from geo_optimizer.web import app as web_app
     from geo_optimizer.web import platform_routes
 
@@ -1256,15 +1257,25 @@ def test_platform_sitemap_audit_api_returns_page_results(tmp_path, monkeypatch):
     )
 
     with patch("geo_optimizer.saas.service.run_batch_audit", return_value=batch):
-        response = client.post(
+        queued = client.post(
             "/api/v1/audit/sitemap",
             json={"domain": "velora.example", "sitemap_url": "https://velora.example/sitemap.xml", "max_urls": 1},
             headers=headers,
         )
+        response = client.post(
+            "/api/v1/audit/sitemap/run",
+            json={"domain": "velora.example"},
+            headers={"X-GEOSITION-Worker-Token": "worker-secret"},
+        )
 
+    assert queued.status_code == 200
+    assert queued.json()["status"] == "queued"
     assert response.status_code == 200
     assert response.json()["pages"][0]["recommendations"] == ["Add FAQ schema"]
     assert response.json()["run"]["kind"] == "sitemap_audit"
+    pages = client.get("/api/v1/audit/pages?domain=velora.example", headers=headers)
+    assert pages.status_code == 200
+    assert pages.json()["pages"][0]["page_url"] == "https://velora.example/"
 
 
 def test_platform_cookie_posts_require_csrf_token(tmp_path, monkeypatch):

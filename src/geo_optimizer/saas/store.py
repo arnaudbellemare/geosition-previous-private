@@ -19,6 +19,7 @@ from geo_optimizer.saas.models import (
     OrgBenchmarkLink,
     OrgCompetitor,
     OrgPrompt,
+    PageAuditRecord,
     PlatformRun,
     PlatformUser,
     SessionInfo,
@@ -45,6 +46,15 @@ def _normalize_domain(domain: str) -> str:
 def _slugify(value: str) -> str:
     slug = _SLUG_RE.sub("-", value.lower()).strip("-")
     return slug[:48] or "org"
+
+
+def _int_or_none(value: object) -> int | None:
+    if value is None or value == "":
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 class PlatformStore:
@@ -170,6 +180,27 @@ class PlatformStore:
                     FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS page_audits (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    org_id INTEGER NOT NULL,
+                    run_id INTEGER NOT NULL,
+                    domain TEXT NOT NULL,
+                    page_url TEXT NOT NULL,
+                    sitemap_url TEXT NOT NULL DEFAULT '',
+                    score INTEGER NOT NULL DEFAULT 0,
+                    band TEXT NOT NULL DEFAULT '',
+                    http_status INTEGER,
+                    error TEXT NOT NULL DEFAULT '',
+                    score_breakdown_json TEXT NOT NULL DEFAULT '{}',
+                    title_issues_json TEXT NOT NULL DEFAULT '[]',
+                    meta_issues_json TEXT NOT NULL DEFAULT '[]',
+                    schema_issues_json TEXT NOT NULL DEFAULT '[]',
+                    recommendations_json TEXT NOT NULL DEFAULT '[]',
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE,
+                    FOREIGN KEY (run_id) REFERENCES platform_runs(id) ON DELETE CASCADE
+                );
+
                 CREATE TABLE IF NOT EXISTS weekly_evidence_runs (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     org_id INTEGER NOT NULL,
@@ -215,6 +246,11 @@ class PlatformStore:
                 CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens (user_id);
                 CREATE INDEX IF NOT EXISTS idx_domains_org ON verified_domains (org_id);
                 CREATE INDEX IF NOT EXISTS idx_platform_runs_org ON platform_runs (org_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_page_audits_org_domain
+                    ON page_audits (org_id, domain, created_at);
+                CREATE INDEX IF NOT EXISTS idx_page_audits_org_page
+                    ON page_audits (org_id, page_url, created_at);
+                CREATE INDEX IF NOT EXISTS idx_page_audits_run ON page_audits (run_id);
                 CREATE INDEX IF NOT EXISTS idx_weekly_evidence_org_domain
                     ON weekly_evidence_runs (org_id, domain, generated_at);
                 CREATE INDEX IF NOT EXISTS idx_agent_usage_org_domain
@@ -578,15 +614,23 @@ class PlatformStore:
             for r in rows
         ]
 
-    def create_run(self, org_id: int, *, kind: str, domain: str, status: str = "queued") -> PlatformRun:
+    def create_run(
+        self,
+        org_id: int,
+        *,
+        kind: str,
+        domain: str,
+        status: str = "queued",
+        result_summary: str = "",
+    ) -> PlatformRun:
         created_at = _now_iso()
         with self._connect() as conn:
             cursor = conn.execute(
                 """
-                INSERT INTO platform_runs (org_id, kind, domain, status, created_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO platform_runs (org_id, kind, domain, status, result_summary, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (org_id, kind, _normalize_domain(domain), status, created_at),
+                (org_id, kind, _normalize_domain(domain), status, result_summary, created_at),
             )
             run_id = int(cursor.lastrowid or 0)
         return PlatformRun(
@@ -595,6 +639,7 @@ class PlatformStore:
             kind=kind,
             domain=_normalize_domain(domain),
             status=status,
+            result_summary=result_summary,
             created_at=created_at,
         )
 
@@ -711,6 +756,109 @@ class PlatformStore:
                 tuple(params),
             ).fetchall()
         return [self._row_run(row) for row in rows]
+
+    def replace_page_audits(
+        self,
+        org_id: int,
+        *,
+        run_id: int,
+        domain: str,
+        sitemap_url: str,
+        pages: list[dict[str, object]],
+    ) -> list[PageAuditRecord]:
+        """Replace the page audit rows for one run with normalized durable rows."""
+        created_at = _now_iso()
+        normalized = _normalize_domain(domain)
+        with self._connect() as conn:
+            conn.execute("DELETE FROM page_audits WHERE org_id = ? AND run_id = ?", (org_id, run_id))
+            inserted_ids: list[int] = []
+            for page in pages:
+                cursor = conn.execute(
+                    """
+                    INSERT INTO page_audits (
+                        org_id, run_id, domain, page_url, sitemap_url, score, band, http_status, error,
+                        score_breakdown_json, title_issues_json, meta_issues_json, schema_issues_json,
+                        recommendations_json, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        org_id,
+                        run_id,
+                        normalized,
+                        str(page.get("page_url") or page.get("url") or "")[:1000],
+                        sitemap_url[:1000],
+                        int(page.get("score") or 0),
+                        str(page.get("band") or "")[:64],
+                        _int_or_none(page.get("http_status")),
+                        str(page.get("error") or "")[:1000],
+                        json.dumps(page.get("score_breakdown") or {}, ensure_ascii=False, default=str)[:8000],
+                        json.dumps(page.get("title_issues") or [], ensure_ascii=False, default=str)[:4000],
+                        json.dumps(page.get("meta_issues") or [], ensure_ascii=False, default=str)[:4000],
+                        json.dumps(page.get("schema_issues") or [], ensure_ascii=False, default=str)[:4000],
+                        json.dumps(page.get("recommendations") or [], ensure_ascii=False, default=str)[:8000],
+                        created_at,
+                    ),
+                )
+                inserted_ids.append(int(cursor.lastrowid or 0))
+            if not inserted_ids:
+                return []
+            placeholders = ",".join("?" for _ in inserted_ids)
+            rows = conn.execute(
+                f"SELECT * FROM page_audits WHERE id IN ({placeholders}) ORDER BY id ASC",
+                tuple(inserted_ids),
+            ).fetchall()
+        return [self._with_page_history(record) for record in [self._row_page_audit(row) for row in rows]]
+
+    def list_page_audits(
+        self,
+        org_id: int,
+        *,
+        domain: str = "",
+        run_id: int | None = None,
+        limit: int = 100,
+    ) -> list[PageAuditRecord]:
+        """List latest page audit records for an org/domain, or records for a specific run."""
+        params: list[object] = [org_id]
+        where = "org_id = ?"
+        if domain:
+            where += " AND domain = ?"
+            params.append(_normalize_domain(domain))
+        if run_id is not None:
+            where += " AND run_id = ?"
+            params.append(run_id)
+            query = f"SELECT * FROM page_audits WHERE {where} ORDER BY created_at DESC, id DESC LIMIT ?"
+            params.append(limit)
+        else:
+            query = f"""
+                SELECT pa.* FROM page_audits pa
+                JOIN (
+                    SELECT page_url, MAX(id) AS max_id
+                    FROM page_audits
+                    WHERE {where}
+                    GROUP BY page_url
+                ) latest ON latest.max_id = pa.id
+                ORDER BY pa.created_at DESC, pa.id DESC
+                LIMIT ?
+            """
+            params.append(limit)
+        with self._connect() as conn:
+            rows = conn.execute(query, tuple(params)).fetchall()
+        return [self._with_page_history(self._row_page_audit(row)) for row in rows]
+
+    def page_audit_history(self, org_id: int, *, page_url: str, limit: int = 12) -> list[PageAuditRecord]:
+        """Return score history for one audited URL."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM page_audits
+                WHERE org_id = ? AND page_url = ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT ?
+                """,
+                (org_id, page_url, limit),
+            ).fetchall()
+        records = [self._row_page_audit(row) for row in rows]
+        return [self._with_page_history(record) for record in records]
 
     def create_weekly_evidence_run(
         self,
@@ -1046,6 +1194,44 @@ class PlatformStore:
             completed_at=row["completed_at"],
         )
 
+    def _row_page_audit(self, row: sqlite3.Row) -> PageAuditRecord:
+        return PageAuditRecord(
+            page_audit_id=int(row["id"]),
+            org_id=int(row["org_id"]),
+            run_id=int(row["run_id"]),
+            domain=row["domain"],
+            page_url=row["page_url"],
+            sitemap_url=row["sitemap_url"] or "",
+            score=int(row["score"] or 0),
+            band=row["band"] or "",
+            http_status=int(row["http_status"]) if row["http_status"] is not None else None,
+            error=row["error"] or "",
+            score_breakdown=self._loads_dict(row["score_breakdown_json"]),
+            title_issues=self._loads_list(row["title_issues_json"]),
+            meta_issues=self._loads_list(row["meta_issues_json"]),
+            schema_issues=self._loads_list(row["schema_issues_json"]),
+            recommendations=self._loads_list(row["recommendations_json"]),
+            created_at=row["created_at"],
+        )
+
+    def _with_page_history(self, record: PageAuditRecord) -> PageAuditRecord:
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT score FROM page_audits
+                WHERE org_id = ? AND page_url = ? AND id < ?
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (record.org_id, record.page_url, record.page_audit_id),
+            ).fetchone()
+        if row is None:
+            return record
+        previous = int(row["score"] or 0)
+        record.previous_score = previous
+        record.score_delta = record.score - previous
+        return record
+
     def _row_weekly_evidence_run(self, row: sqlite3.Row) -> WeeklyEvidenceRun:
         try:
             metrics_raw = json.loads(row["metrics_json"] or "[]")
@@ -1114,6 +1300,24 @@ class PlatformStore:
             evidence=evidence,
             created_at=row["created_at"],
         )
+
+    @staticmethod
+    def _loads_dict(raw: object) -> dict[str, object]:
+        try:
+            parsed = json.loads(str(raw or "{}"))
+        except json.JSONDecodeError:
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    @staticmethod
+    def _loads_list(raw: object) -> list[str]:
+        try:
+            parsed = json.loads(str(raw or "[]"))
+        except json.JSONDecodeError:
+            return []
+        if not isinstance(parsed, list):
+            return []
+        return [str(item) for item in parsed]
 
     @staticmethod
     def _metric_to_dict(metric: WeeklyEvidenceMetric) -> dict[str, object]:

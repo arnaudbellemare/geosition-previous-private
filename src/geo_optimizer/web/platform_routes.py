@@ -91,6 +91,12 @@ class SitemapAuditBody(BaseModel):
     domain: str
     sitemap_url: str = ""
     max_urls: int = Field(default=10, ge=1, le=25)
+    run_now: bool = False
+
+
+class PageAuditHistoryBody(BaseModel):
+    page_url: str
+    limit: int = Field(default=12, ge=1, le=50)
 
 
 class VerifyBody(BaseModel):
@@ -305,16 +311,44 @@ def _latest_sitemap_pages_html(runs) -> str:
     return '<li class="page-audit-empty">Run a sitemap audit to review each page.</li>'
 
 
+def _page_audit_records_html(pages) -> str:
+    payload = []
+    for page in pages[:50]:
+        payload.append(
+            {
+                "page_url": page.page_url,
+                "score": page.score,
+                "band": page.band,
+                "error": page.error,
+                "recommendations": page.recommendations,
+                "title_issues": page.title_issues,
+                "meta_issues": page.meta_issues,
+                "schema_issues": page.schema_issues,
+                "previous_score": page.previous_score,
+                "score_delta": page.score_delta,
+            }
+        )
+    return _sitemap_pages_html(payload) if payload else '<li class="page-audit-empty">Run a sitemap audit to review each page.</li>'
+
+
 def _sitemap_pages_html(pages: list[object]) -> str:
     html = ""
     for raw_page in pages[:25]:
         if not isinstance(raw_page, dict):
             continue
-        url = str(raw_page.get("url", ""))
+        url = str(raw_page.get("page_url") or raw_page.get("url") or "")
         score = raw_page.get("score", 0)
         band = str(raw_page.get("band", ""))
         error = str(raw_page.get("error") or "")
         recs = raw_page.get("recommendations") or []
+        delta = raw_page.get("score_delta")
+        delta_label = ""
+        if delta is not None:
+            try:
+                numeric_delta = int(delta)
+                delta_label = f" ({'+' if numeric_delta > 0 else ''}{numeric_delta})"
+            except (TypeError, ValueError):
+                delta_label = ""
         rec_html = ""
         if isinstance(recs, list) and recs:
             rec_html = "<ul>" + "".join(f"<li>{_html(str(rec))}</li>" for rec in recs[:5]) + "</ul>"
@@ -325,7 +359,7 @@ def _sitemap_pages_html(pages: list[object]) -> str:
         html += (
             '<li class="page-audit-row">'
             f'<div><strong>{_html(url)}</strong><span>{_html(band or "unknown")}</span></div>'
-            f'<em>{_html(score)}/100</em>'
+            f"<em>{_html(score)}/100{_html(delta_label)}</em>"
             f"<details><summary>Review page fixes</summary>{rec_html}</details>"
             "</li>"
         )
@@ -674,7 +708,7 @@ async def platform_dashboard_page(request: Request):
     if not runs_html:
         runs_html = "<li>No platform runs yet.</li>"
     html = html.replace("{{RUNS}}", runs_html)
-    html = html.replace("{{SITEMAP_PAGES}}", _latest_sitemap_pages_html(dash.recent_runs))
+    html = html.replace("{{SITEMAP_PAGES}}", _page_audit_records_html(dash.recent_page_audits))
     weekly_reports_html = ""
     for report in dash.recent_weekly_reports:
         weekly_reports_html += _weekly_report_item(report)
@@ -827,6 +861,7 @@ async def api_dashboard(token: str = Depends(require_token)):
         "prompts": [asdict(p) for p in dash.prompts],
         "recent_benchmarks": [asdict(b) for b in dash.recent_benchmarks],
         "recent_runs": [asdict(r) for r in dash.recent_runs],
+        "recent_page_audits": [asdict(p) for p in dash.recent_page_audits],
         "recent_weekly_reports": [asdict(r) for r in dash.recent_weekly_reports],
         "index_summary": asdict(dash.index_summary),
     }
@@ -916,7 +951,15 @@ async def api_audit(body: DomainBody, token: str = Depends(require_expensive_wri
 @router.post("/api/v1/audit/sitemap")
 async def api_sitemap_audit(body: SitemapAuditBody, token: str = Depends(require_expensive_write_token)):
     try:
-        return _get_service().run_sitemap_audit(
+        service = _get_service()
+        if body.run_now:
+            return service.run_sitemap_audit(
+                token,
+                domain=body.domain,
+                sitemap_url=body.sitemap_url,
+                max_urls=body.max_urls,
+            )
+        return service.queue_sitemap_audit(
             token,
             domain=body.domain,
             sitemap_url=body.sitemap_url,
@@ -925,7 +968,38 @@ async def api_sitemap_audit(body: SitemapAuditBody, token: str = Depends(require
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise _platform_internal_error("Sitemap audit failed", exc) from exc
+        raise _platform_internal_error("Sitemap audit queue failed", exc) from exc
+
+
+@router.post("/api/v1/audit/sitemap/run")
+async def api_sitemap_audit_run(body: HostedCollectionBody, _worker_token: str = Depends(require_worker_token)):
+    try:
+        return _get_service().run_next_sitemap_audit(domain=body.domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise _platform_internal_error("Sitemap audit worker failed", exc) from exc
+
+
+@router.get("/api/v1/audit/pages")
+async def api_page_audits(
+    domain: str = "",
+    run_id: Optional[int] = None,  # noqa: UP045 - Pydantic/typing compatibility on Python 3.9.
+    limit: int = 100,
+    token: str = Depends(require_token),
+):
+    try:
+        return _get_service().list_page_audits(token, domain=domain, run_id=run_id, limit=max(1, min(limit, 200)))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/v1/audit/pages/history")
+async def api_page_audit_history(body: PageAuditHistoryBody, token: str = Depends(require_token)):
+    try:
+        return _get_service().page_audit_history(token, page_url=body.page_url, limit=body.limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/api/v1/visibility/summary")

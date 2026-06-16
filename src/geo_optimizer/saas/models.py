@@ -125,6 +125,30 @@ class PlatformRun:
 
 
 @dataclass
+class PageAuditRecord:
+    """Durable page-level audit result for sitemap/history views."""
+
+    page_audit_id: int = 0
+    org_id: int = 0
+    run_id: int = 0
+    domain: str = ""
+    page_url: str = ""
+    sitemap_url: str = ""
+    score: int = 0
+    band: str = ""
+    http_status: int | None = None
+    error: str = ""
+    score_breakdown: dict[str, object] = field(default_factory=dict)
+    title_issues: list[str] = field(default_factory=list)
+    meta_issues: list[str] = field(default_factory=list)
+    schema_issues: list[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
+    created_at: str = ""
+    previous_score: int | None = None
+    score_delta: int | None = None
+
+
+@dataclass
 class AgentUsageEvent:
     """Observed AI-agent answer usage for a verified content owner domain."""
 
@@ -183,6 +207,7 @@ class PlatformDashboard:
     prompts: list[OrgPrompt] = field(default_factory=list)
     recent_benchmarks: list[OrgBenchmarkLink] = field(default_factory=list)
     recent_runs: list[PlatformRun] = field(default_factory=list)
+    recent_page_audits: list[PageAuditRecord] = field(default_factory=list)
     recent_weekly_reports: list[WeeklyEvidenceRun] = field(default_factory=list)
     index_summary: IndexTelemetrySummary = field(default_factory=IndexTelemetrySummary)
     primary_verified_domain: str = ""

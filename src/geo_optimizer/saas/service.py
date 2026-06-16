@@ -35,6 +35,13 @@ from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, met
 from geo_optimizer.utils.validators import url_belongs_to_domain
 
 
+def _score_value(value: object) -> float:
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 class PlatformService:
     """Orchestrates tenant operations on top of PlatformStore."""
 
@@ -265,6 +272,9 @@ class PlatformService:
             prompts=self.store.list_prompts(org.org_id),
             recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
             recent_runs=self.store.list_runs(org.org_id),
+            recent_page_audits=(
+                self.store.list_page_audits(org.org_id, domain=primary, limit=50) if primary else []
+            ),
             recent_weekly_reports=self.store.list_weekly_evidence_runs(org.org_id, domain=primary),
             index_summary=self.store.index_summary(org.org_id, domain=primary),
             primary_verified_domain=primary,
@@ -440,7 +450,11 @@ class PlatformService:
         sitemap_url: str = "",
         max_urls: int = 10,
     ) -> dict:
-        """Run and persist a verified-domain sitemap audit for dashboard page review."""
+        """Run and persist a verified-domain sitemap audit immediately.
+
+        Kept for local/dev callers; production browser flows should use
+        queue_sitemap_audit() plus a worker calling run_next_sitemap_audit().
+        """
         user, org = self.require_session(token)
         del user
         normalized = self._normalize_domain(domain)
@@ -456,15 +470,107 @@ class PlatformService:
 
         run = self.store.create_run(org.org_id, kind="sitemap_audit", domain=normalized)
         self.store.mark_run_running(run.run_id, org.org_id)
+        return self._execute_sitemap_audit_run(
+            org_id=org.org_id,
+            run_id=run.run_id,
+            domain=normalized,
+            sitemap_url=sitemap,
+            max_urls=max_urls,
+        )
+
+    def queue_sitemap_audit(
+        self,
+        token: str,
+        *,
+        domain: str,
+        sitemap_url: str = "",
+        max_urls: int = 10,
+    ) -> dict:
+        """Queue a sitemap page audit so the browser request stays fast."""
+        user, org = self.require_session(token)
+        del user
+        normalized = self._normalize_domain(domain)
+        if not normalized:
+            raise ValueError("domain is required")
+        self._require_verified(org.org_id, normalized)
+
+        max_urls = max(1, min(int(max_urls or 10), 25))
+        base_url = normalize_monitor_domain(normalized)
+        sitemap = sitemap_url.strip() or discover_sitemap(base_url) or f"{base_url.rstrip('/')}/sitemap.xml"
+        if not url_belongs_to_domain(sitemap, normalized):
+            raise ValueError("Sitemap URL must belong to the verified domain")
+
+        queue_payload = {
+            "kind": "sitemap_audit",
+            "status": "queued",
+            "sitemap_url": sitemap,
+            "max_urls": max_urls,
+        }
+        run = self.store.create_run(
+            org.org_id,
+            kind="sitemap_audit",
+            domain=normalized,
+            status="queued",
+            result_summary=json.dumps(queue_payload, separators=(",", ":")),
+        )
+        return {
+            "status": "queued",
+            "sitemap_url": sitemap,
+            "max_urls": max_urls,
+            "run": asdict(run),
+            "pages": [
+                self._page_record_dict(page)
+                for page in self.store.list_page_audits(org.org_id, domain=normalized, limit=50)
+            ],
+            "next_step": "A GEOSITION worker will audit sitemap pages and update this dashboard.",
+        }
+
+    def run_next_sitemap_audit(self, *, domain: str = "") -> dict:
+        """Claim and execute the next queued sitemap audit run."""
+        claimed = self.store.claim_next_run(kind="sitemap_audit", domain=domain)
+        if claimed is None:
+            return {"status": "idle", "reason": "no_queued_sitemap_audit_run", "run": {}}
+        payload = self._queued_sitemap_payload(claimed.result_summary)
+        sitemap = str(payload.get("sitemap_url") or "").strip()
+        max_urls = max(1, min(int(payload.get("max_urls") or 10), 25))
         try:
-            result = run_batch_audit(sitemap, use_cache=True, max_urls=max_urls, concurrency=3)
+            return self._execute_sitemap_audit_run(
+                org_id=claimed.org_id,
+                run_id=claimed.run_id,
+                domain=claimed.domain,
+                sitemap_url=sitemap,
+                max_urls=max_urls,
+            )
         except Exception as exc:
-            self.store.fail_run(run.run_id, org.org_id, error=str(exc))
+            self.store.fail_run(claimed.run_id, claimed.org_id, error=str(exc))
             raise
 
-        pages = [asdict(page) for page in result.pages]
+    def _execute_sitemap_audit_run(
+        self,
+        *,
+        org_id: int,
+        run_id: int,
+        domain: str,
+        sitemap_url: str,
+        max_urls: int,
+    ) -> dict:
+        try:
+            result = run_batch_audit(sitemap_url, use_cache=True, max_urls=max_urls, concurrency=3)
+        except Exception as exc:
+            self.store.fail_run(run_id, org_id, error=str(exc))
+            raise
+
+        pages = self._page_payloads_from_batch(result.pages)
+        page_records = self.store.replace_page_audits(
+            org_id,
+            run_id=run_id,
+            domain=domain,
+            sitemap_url=result.sitemap_url,
+            pages=pages,
+        )
         payload = {
             "kind": "sitemap_audit",
+            "status": "completed",
             "sitemap_url": result.sitemap_url,
             "discovered_urls": result.discovered_urls,
             "audited_urls": result.audited_urls,
@@ -473,20 +579,114 @@ class PlatformService:
             "average_score": result.average_score,
             "average_band": result.average_band,
             "average_score_breakdown": result.average_score_breakdown,
-            "pages": pages,
+            "pages": [self._page_record_dict(record) for record in page_records],
             "top_pages": [asdict(page) for page in result.top_pages],
             "worst_pages": [asdict(page) for page in result.worst_pages],
         }
         summary = json.dumps(payload, separators=(",", ":"))
         completed = self.store.complete_run(
-            run.run_id,
-            org.org_id,
+            run_id,
+            org_id,
             score=int(round(result.average_score)),
             band=result.average_band,
             result_summary=summary,
         )
         payload["run"] = asdict(completed) if completed else {}
         return payload
+
+    def list_page_audits(
+        self,
+        token: str,
+        *,
+        domain: str = "",
+        run_id: int | None = None,
+        limit: int = 100,
+    ) -> dict:
+        """Return durable page audit records for a verified domain."""
+        user, org = self.require_session(token)
+        del user
+        normalized = self._normalize_domain(domain or self._primary_domain(org.org_id))
+        if not normalized:
+            raise ValueError("Add and verify a domain before viewing page audits.")
+        self._require_verified(org.org_id, normalized)
+        pages = self.store.list_page_audits(org.org_id, domain=normalized, run_id=run_id, limit=limit)
+        return {"domain": normalized, "pages": [self._page_record_dict(page) for page in pages]}
+
+    def page_audit_history(self, token: str, *, page_url: str, limit: int = 12) -> dict:
+        """Return historical page scores for one URL owned by the workspace."""
+        user, org = self.require_session(token)
+        del user
+        page_url = page_url.strip()
+        if not page_url:
+            raise ValueError("page_url is required")
+        domain = self._normalize_domain(urlparse(page_url).hostname or page_url)
+        self._require_verified(org.org_id, domain)
+        records = self.store.page_audit_history(org.org_id, page_url=page_url, limit=limit)
+        return {"page_url": page_url, "history": [self._page_record_dict(record) for record in records]}
+
+    @staticmethod
+    def _page_record_dict(record) -> dict:
+        payload = asdict(record)
+        payload["url"] = payload.get("page_url", "")
+        return payload
+
+    @staticmethod
+    def _queued_sitemap_payload(raw: str) -> dict[str, object]:
+        try:
+            payload = json.loads(raw or "{}")
+        except json.JSONDecodeError:
+            payload = {}
+        return payload if isinstance(payload, dict) else {}
+
+    @staticmethod
+    def _page_payloads_from_batch(pages: list) -> list[dict[str, object]]:
+        payloads = []
+        for page in pages:
+            raw = asdict(page)
+            recommendations = [str(item) for item in raw.get("recommendations") or []]
+            title_issues, meta_issues, schema_issues = PlatformService._page_issue_buckets(
+                recommendations=recommendations,
+                score_breakdown=dict(raw.get("score_breakdown") or {}),
+            )
+            payloads.append(
+                {
+                    "page_url": str(raw.get("url") or ""),
+                    "url": str(raw.get("url") or ""),
+                    "score": int(raw.get("score") or 0),
+                    "band": str(raw.get("band") or ""),
+                    "http_status": raw.get("http_status"),
+                    "error": str(raw.get("error") or ""),
+                    "score_breakdown": dict(raw.get("score_breakdown") or {}),
+                    "title_issues": title_issues,
+                    "meta_issues": meta_issues,
+                    "schema_issues": schema_issues,
+                    "recommendations": recommendations,
+                }
+            )
+        return payloads
+
+    @staticmethod
+    def _page_issue_buckets(
+        *,
+        recommendations: list[str],
+        score_breakdown: dict[str, object],
+    ) -> tuple[list[str], list[str], list[str]]:
+        title: list[str] = []
+        meta: list[str] = []
+        schema: list[str] = []
+        for rec in recommendations:
+            lowered = rec.lower()
+            if "title" in lowered or "heading" in lowered or "h1" in lowered:
+                title.append(rec)
+            if "meta" in lowered or "description" in lowered or "robots" in lowered:
+                meta.append(rec)
+            if "schema" in lowered or "json-ld" in lowered or "structured data" in lowered:
+                schema.append(rec)
+        if _score_value(score_breakdown.get("Meta Tags")) <= 0 and not meta:
+            meta.append("Review title, description, canonical, and robots meta tags.")
+        if _score_value(score_breakdown.get("Schema JSON-LD")) <= 0 and not schema:
+            schema.append("Add or repair JSON-LD schema so AI crawlers can classify the page.")
+        return title[:5], meta[:5], schema[:5]
 
     def run_benchmark(
         self,

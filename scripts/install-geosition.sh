@@ -75,5 +75,14 @@ Try:
   # open /platform, enter your domain, create account, verify DNS TXT
   geosition worker start --once --answers-file answers.json
 
+Hosted queue worker:
+  export GEOSITION_PLATFORM_URL="https://geositionai.com"
+  export GEOSITION_WORKER_TOKEN="your-vercel-worker-token"
+  geosition worker start --once
+
+That worker drains queued sitemap page audits and hosted collection jobs.
+Weekly snapshots can also ingest crawler-log evidence through /api/v1/index/crawler-log
+and persist page scores in geo_page_audits once the Supabase migration is applied.
+
 You may need to restart your terminal first.
 EOF

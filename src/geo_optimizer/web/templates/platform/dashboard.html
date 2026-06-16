@@ -418,21 +418,26 @@
         li.className = 'page-audit-row';
         var head = document.createElement('div');
         var url = document.createElement('strong');
-        url.textContent = page.url || '';
+        url.textContent = page.page_url || page.url || '';
         var band = document.createElement('span');
         band.textContent = page.band || 'unknown';
         head.appendChild(url);
         head.appendChild(band);
         var score = document.createElement('em');
-        score.textContent = String(page.score || 0) + '/100';
+        var delta = page.score_delta;
+        score.textContent = String(page.score || 0) + '/100' + (delta === null || delta === undefined ? '' : ' (' + (delta > 0 ? '+' : '') + delta + ')');
         var details = document.createElement('details');
         var summary = document.createElement('summary');
         summary.textContent = 'Review page fixes';
         details.appendChild(summary);
-        var recs = Array.isArray(page.recommendations) ? page.recommendations : [];
+        var recs = []
+          .concat(Array.isArray(page.title_issues) ? page.title_issues : [])
+          .concat(Array.isArray(page.meta_issues) ? page.meta_issues : [])
+          .concat(Array.isArray(page.schema_issues) ? page.schema_issues : [])
+          .concat(Array.isArray(page.recommendations) ? page.recommendations : []);
         if (recs.length) {
           var ul = document.createElement('ul');
-          recs.slice(0, 5).forEach(function (rec) {
+          recs.slice(0, 8).forEach(function (rec) {
             var item = document.createElement('li');
             item.textContent = rec;
             ul.appendChild(item);
@@ -448,6 +453,37 @@
         li.appendChild(details);
         list.appendChild(li);
       });
+    }
+    async function refreshPageAudits(domain) {
+      if (!domain) {
+        renderSitemapPages([]);
+        return;
+      }
+      var res = await fetch('/api/v1/audit/pages?domain=' + encodeURIComponent(domain) + '&limit=100', { headers: authHeaders() });
+      var data = await readApiResponse(res);
+      renderSitemapPages(res.ok ? (data.pages || []) : []);
+    }
+    async function refreshSitemapAuditStatus(domain, opts) {
+      opts = opts || {};
+      var out = document.getElementById('sitemap-audit-out');
+      if (!domain) return null;
+      var res = await fetch('/api/v1/runs?kind=sitemap_audit', { headers: authHeaders() });
+      var data = await readApiResponse(res);
+      var run = res.ok && data.runs && data.runs.length ? data.runs[0] : null;
+      if (!run) {
+        if (!opts.quiet) out.textContent = 'No page audit runs yet.';
+        return null;
+      }
+      var score = run.score === null || run.score === undefined ? '--' : String(run.score) + '/100';
+      out.textContent = 'Page audit ' + run.status + ' · ' + score + (run.result_summary && run.result_summary[0] !== '{' ? ' · ' + run.result_summary : '');
+      if (run.status === 'completed') {
+        await refreshPageAudits(domain);
+        if (run.score !== null && run.score !== undefined) {
+          setOverallScore(Number(run.score || 0));
+          setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(run.score || 0)))) + '%');
+        }
+      }
+      return run;
     }
     function renderVerifyPanel(panel, data) {
       panel.textContent = '';
@@ -728,6 +764,8 @@
       var activeDomain = hasVerified ? d.primary_verified_domain : '';
       refreshVisibilitySummary(activeDomain);
       refreshCollectionStatus(activeDomain);
+      refreshPageAudits(activeDomain);
+      refreshSitemapAuditStatus(activeDomain, { quiet: true });
       renderIndexSummary(hasVerified ? d.index_summary : {});
       renderWeeklyReports(hasVerified ? d.recent_weekly_reports : []);
       fillList(
@@ -822,7 +860,7 @@
       const sitemapUrl = document.getElementById('sitemap-url').value.trim();
       const maxUrls = Number(document.getElementById('sitemap-max-urls').value || 10);
       var out = document.getElementById('sitemap-audit-out');
-      out.textContent = 'Auditing sitemap pages...';
+      out.textContent = 'Queueing page audit...';
       const res = await fetch('/api/v1/audit/sitemap', {
         method: 'POST',
         headers: authHeaders(),
@@ -837,11 +875,16 @@
         out.textContent = data.detail || JSON.stringify(data);
         return;
       }
-      out.textContent = 'Average score: ' + data.average_score + '/100 (' + data.average_band + ') · '
-        + data.audited_urls + ' pages audited from ' + data.sitemap_url;
+      out.textContent = 'Page audit queued for ' + data.sitemap_url + '. A GEOSITION worker will update this list.';
       renderSitemapPages(data.pages || []);
-      setOverallScore(Number(data.average_score || 0));
-      setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.average_score || 0)))) + '%');
+      var attempts = 0;
+      var timer = window.setInterval(async function () {
+        attempts += 1;
+        var run = await refreshSitemapAuditStatus(domain, { quiet: true });
+        if (!run || run.status === 'completed' || run.status === 'failed' || attempts >= 30) {
+          window.clearInterval(timer);
+        }
+      }, 4000);
     };
     document.getElementById('run-weekly-report').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
