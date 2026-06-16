@@ -272,13 +272,29 @@ class PlatformService:
             prompts=self.store.list_prompts(org.org_id),
             recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
             recent_runs=self.store.list_runs(org.org_id),
-            recent_page_audits=(
-                self.store.list_page_audits(org.org_id, domain=primary, limit=50) if primary else []
-            ),
-            recent_weekly_reports=self.store.list_weekly_evidence_runs(org.org_id, domain=primary),
+            recent_page_audits=self._dashboard_page_audits(org.org_id, domain=primary),
+            recent_weekly_reports=self._dashboard_weekly_reports(org.org_id, domain=primary),
             index_summary=self.store.index_summary(org.org_id, domain=primary),
             primary_verified_domain=primary,
         )
+
+    def _dashboard_page_audits(self, org_id: int, *, domain: str) -> list:
+        """Best-effort optional page rows for dashboard rendering during staged migrations."""
+        if not domain:
+            return []
+        try:
+            return self.store.list_page_audits(org_id, domain=domain, limit=50)
+        except RuntimeError:
+            return []
+
+    def _dashboard_weekly_reports(self, org_id: int, *, domain: str) -> list:
+        """Best-effort optional weekly rows for dashboard rendering during staged migrations."""
+        if not domain:
+            return []
+        try:
+            return self.store.list_weekly_evidence_runs(org_id, domain=domain)
+        except RuntimeError:
+            return []
 
     def list_weekly_reports(self, token: str, *, domain: str = "", limit: int = 12) -> list[dict]:
         """List durable weekly evidence reports for a verified domain."""

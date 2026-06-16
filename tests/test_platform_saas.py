@@ -73,6 +73,27 @@ def test_register_and_session(tmp_path):
     assert dash.user.email == "owner@acme-corp.test"
 
 
+def test_dashboard_tolerates_missing_optional_tables(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@partial-migration.test", password="password123", org_name="Partial")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "partial-migration.test")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    def missing_table(*_args, **_kwargs):
+        raise RuntimeError("Supabase GET optional table failed: relation does not exist")
+
+    monkeypatch.setattr(store, "list_page_audits", missing_table)
+    monkeypatch.setattr(store, "list_weekly_evidence_runs", missing_table)
+
+    dash = service.dashboard(token)
+
+    assert dash.primary_verified_domain == "partial-migration.test"
+    assert dash.recent_page_audits == []
+    assert dash.recent_weekly_reports == []
+
+
 def test_password_reset_updates_password_and_invalidates_sessions(tmp_path, monkeypatch):
     monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
     store = PlatformStore(tmp_path / "platform.db")
