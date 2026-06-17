@@ -86,12 +86,14 @@ def test_dashboard_tolerates_missing_optional_tables(tmp_path, monkeypatch):
 
     monkeypatch.setattr(store, "list_page_audits", missing_table)
     monkeypatch.setattr(store, "list_weekly_evidence_runs", missing_table)
+    monkeypatch.setattr(store, "index_summary", missing_table)
 
     dash = service.dashboard(token)
 
     assert dash.primary_verified_domain == "partial-migration.test"
     assert dash.recent_page_audits == []
     assert dash.recent_weekly_reports == []
+    assert dash.index_summary.total_events == 0
 
 
 def test_password_reset_updates_password_and_invalidates_sessions(tmp_path, monkeypatch):
@@ -469,6 +471,52 @@ def test_sitemap_audit_records_page_results(tmp_path):
     assert result["pages"][1]["recommendations"] == ["Add explicit pricing details"]
     summary = json.loads(service.list_runs(token, kind="sitemap_audit")["runs"][0]["result_summary"])
     assert summary["pages"][0]["url"] == "https://velora.example/"
+
+
+def test_sitemap_audit_returns_results_when_page_storage_is_missing(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@velora.example", password="password123")
+    token = out["session"]["token"]
+    domain_info = service.add_website_domain(token, "velora.example")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    from geo_optimizer.models.results import BatchAuditPageResult, BatchAuditResult
+
+    batch = BatchAuditResult(
+        sitemap_url="https://velora.example/sitemap.xml",
+        discovered_urls=1,
+        audited_urls=1,
+        successful_urls=1,
+        average_score=71,
+        average_band="good",
+        pages=[
+            BatchAuditPageResult(
+                url="https://velora.example/",
+                score=71,
+                band="good",
+                recommendations=["Add stronger entity details"],
+            )
+        ],
+    )
+    monkeypatch.setattr(
+        store,
+        "replace_page_audits",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("relation geo_page_audits does not exist")),
+    )
+
+    with patch("geo_optimizer.saas.service.run_batch_audit", return_value=batch):
+        result = service.run_sitemap_audit(
+            token,
+            domain="velora.example",
+            sitemap_url="https://velora.example/sitemap.xml",
+            max_urls=1,
+        )
+
+    assert result["status"] == "completed"
+    assert result["average_score"] == 71
+    assert result["pages"][0]["url"] == "https://velora.example/"
+    assert "storage is not ready" in result["storage_warning"]
 
 
 def test_sitemap_audit_rejects_external_sitemap(tmp_path):

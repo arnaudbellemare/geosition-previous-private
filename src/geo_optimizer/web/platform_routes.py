@@ -981,8 +981,14 @@ async def api_sitemap_audit(body: SitemapAuditBody, token: str = Depends(require
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
     except Exception as exc:
-        raise _platform_internal_error("Sitemap audit queue failed", exc) from exc
+        _logger.exception("Sitemap audit failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Page audit could not complete right now. Check the sitemap URL and try again.",
+        ) from exc
 
 
 @router.post("/api/v1/audit/sitemap/run")
@@ -991,8 +997,11 @@ async def api_sitemap_audit_run(body: HostedCollectionBody, _worker_token: str =
         return _get_service().run_next_sitemap_audit(domain=body.domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
     except Exception as exc:
-        raise _platform_internal_error("Sitemap audit worker failed", exc) from exc
+        _logger.exception("Sitemap audit worker failed")
+        raise HTTPException(status_code=502, detail="Queued page audit worker failed. Try again soon.") from exc
 
 
 @router.get("/api/v1/audit/pages")
@@ -1155,5 +1164,11 @@ async def api_benchmark_run(request: Request, token: str = Depends(require_expen
         return _get_service().run_benchmark(token, domain=domain, answers_payload=answers)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
     except Exception as exc:
-        raise _platform_internal_error("Benchmark run failed", exc) from exc
+        _logger.exception("Benchmark run failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Benchmark could not complete right now. Check answers JSON and try again.",
+        ) from exc

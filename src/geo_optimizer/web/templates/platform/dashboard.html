@@ -880,29 +880,39 @@
         out.textContent = data.detail || JSON.stringify(data);
         return;
       }
-      out.textContent = data.status === 'queued'
-        ? 'Page audit queued for ' + data.sitemap_url + '. A GEOSITION worker will update this list.'
-        : 'Average score: ' + data.average_score + '/100 (' + data.average_band + ') · ' + data.audited_urls + ' pages audited.';
+      out.textContent = data.error
+        ? data.error
+        : (
+            data.status === 'queued'
+              ? 'Page audit queued for ' + data.sitemap_url + '. A GEOSITION worker will update this list.'
+              : 'Average score: ' + data.average_score + '/100 (' + data.average_band + ') · ' + data.audited_urls + ' pages audited.'
+          );
+      if (data.storage_warning) out.textContent += '\n' + data.storage_warning;
       renderSitemapPages(data.pages || []);
       if (data.average_score !== undefined) {
         setOverallScore(Number(data.average_score || 0));
         setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.average_score || 0)))) + '%');
       }
-      var attempts = 0;
-      var timer = window.setInterval(async function () {
-        attempts += 1;
-        var run = await refreshSitemapAuditStatus(domain, { quiet: true });
-        if (!run || run.status === 'completed' || run.status === 'failed' || attempts >= 30) {
-          window.clearInterval(timer);
-        }
-      }, 4000);
+      if (data.status === 'queued') {
+        var attempts = 0;
+        var timer = window.setInterval(async function () {
+          attempts += 1;
+          var run = await refreshSitemapAuditStatus(domain, { quiet: true });
+          if (!run || run.status === 'completed' || run.status === 'failed' || attempts >= 30) {
+            window.clearInterval(timer);
+          }
+        }, 4000);
+      }
     };
     document.getElementById('run-weekly-report').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
       let answers = null;
       const rawAnswers = document.getElementById('answers-json').value.trim();
       if (rawAnswers) {
-        try { answers = JSON.parse(rawAnswers); } catch (e) { alert('Invalid JSON'); return; }
+        try { answers = JSON.parse(rawAnswers); } catch (e) {
+          document.getElementById('weekly-report-out').textContent = 'Invalid answers JSON. Weekly reports can run without answers, or you can paste canonical answers JSON from hosted collection.';
+          return;
+        }
       }
       const res = await fetch('/api/v1/reports/weekly/run', {
         method: 'POST',

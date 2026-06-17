@@ -31,7 +31,7 @@ from geo_optimizer.saas.domain_verify import (
     https_verify_url,
     verify_domain,
 )
-from geo_optimizer.saas.models import PlatformDashboard
+from geo_optimizer.saas.models import IndexTelemetrySummary, PlatformDashboard
 from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, metric_objects
 from geo_optimizer.utils.validators import url_belongs_to_domain
 
@@ -275,7 +275,7 @@ class PlatformService:
             recent_runs=self.store.list_runs(org.org_id),
             recent_page_audits=self._dashboard_page_audits(org.org_id, domain=primary),
             recent_weekly_reports=self._dashboard_weekly_reports(org.org_id, domain=primary),
-            index_summary=self.store.index_summary(org.org_id, domain=primary),
+            index_summary=self._dashboard_index_summary(org.org_id, domain=primary),
             primary_verified_domain=primary,
         )
 
@@ -296,6 +296,13 @@ class PlatformService:
             return self.store.list_weekly_evidence_runs(org_id, domain=domain)
         except RuntimeError:
             return []
+
+    def _dashboard_index_summary(self, org_id: int, *, domain: str) -> IndexTelemetrySummary:
+        """Best-effort Index metrics for dashboard rendering during staged migrations."""
+        try:
+            return self.store.index_summary(org_id, domain=domain)
+        except RuntimeError:
+            return IndexTelemetrySummary(domain=domain)
 
     def list_weekly_reports(self, token: str, *, domain: str = "", limit: int = 12) -> list[dict]:
         """List durable weekly evidence reports for a verified domain."""
@@ -380,7 +387,7 @@ class PlatformService:
         generated = datetime.now(timezone.utc)
         period_start = (generated - timedelta(days=7)).isoformat()
         period_end = generated.isoformat()
-        index = self.store.index_summary(org_id, domain=domain)
+        index = self._dashboard_index_summary(org_id, domain=domain)
         pages = self._dashboard_page_audits(org_id, domain=domain)
         latest_score = pages[0].score if pages else None
         score = int(latest_score) if latest_score is not None else 0
@@ -682,17 +689,49 @@ class PlatformService:
         try:
             result = run_batch_audit(sitemap_url, use_cache=True, max_urls=max_urls, concurrency=3)
         except Exception as exc:
-            self.store.fail_run(run_id, org_id, error=str(exc))
-            raise
+            failed = self.store.fail_run(run_id, org_id, error=str(exc))
+            return {
+                "kind": "sitemap_audit",
+                "status": "failed",
+                "sitemap_url": sitemap_url,
+                "discovered_urls": 0,
+                "audited_urls": 0,
+                "successful_urls": 0,
+                "failed_urls": 0,
+                "average_score": 0,
+                "average_band": "failed",
+                "average_score_breakdown": {},
+                "pages": [],
+                "top_pages": [],
+                "worst_pages": [],
+                "error": (
+                    "GEOSITION could not audit sitemap pages right now. "
+                    "Confirm the sitemap URL is public and belongs to the verified domain."
+                ),
+                "technical_error": str(exc)[:240],
+                "run": asdict(failed) if failed else {},
+            }
 
         pages = self._page_payloads_from_batch(result.pages)
-        page_records = self.store.replace_page_audits(
-            org_id,
-            run_id=run_id,
-            domain=domain,
-            sitemap_url=result.sitemap_url,
-            pages=pages,
-        )
+        storage_warning = ""
+        try:
+            page_records = self.store.replace_page_audits(
+                org_id,
+                run_id=run_id,
+                domain=domain,
+                sitemap_url=result.sitemap_url,
+                pages=pages,
+            )
+            page_payload = [self._page_record_dict(record) for record in page_records]
+        except RuntimeError as exc:
+            storage_warning = (
+                "Page audit completed, but page-level storage is not ready yet. "
+                "Apply the Supabase page-audit migration to save historical rows."
+            )
+            page_payload = pages
+            storage_error = str(exc)[:240]
+        else:
+            storage_error = ""
         payload = {
             "kind": "sitemap_audit",
             "status": "completed",
@@ -704,10 +743,13 @@ class PlatformService:
             "average_score": result.average_score,
             "average_band": result.average_band,
             "average_score_breakdown": result.average_score_breakdown,
-            "pages": [self._page_record_dict(record) for record in page_records],
+            "pages": page_payload,
             "top_pages": [asdict(page) for page in result.top_pages],
             "worst_pages": [asdict(page) for page in result.worst_pages],
         }
+        if storage_warning:
+            payload["storage_warning"] = storage_warning
+            payload["technical_error"] = storage_error
         summary = json.dumps(payload, separators=(",", ":"))
         completed = self.store.complete_run(
             run_id,
@@ -734,7 +776,15 @@ class PlatformService:
         if not normalized:
             raise ValueError("Add and verify a domain before viewing page audits.")
         self._require_verified(org.org_id, normalized)
-        pages = self.store.list_page_audits(org.org_id, domain=normalized, run_id=run_id, limit=limit)
+        try:
+            pages = self.store.list_page_audits(org.org_id, domain=normalized, run_id=run_id, limit=limit)
+        except RuntimeError as exc:
+            return {
+                "domain": normalized,
+                "pages": [],
+                "warning": "Page audit storage is not ready yet. Apply the Supabase page-audit migration.",
+                "technical_error": str(exc)[:240],
+            }
         return {"domain": normalized, "pages": [self._page_record_dict(page) for page in pages]}
 
     def page_audit_history(self, token: str, *, page_url: str, limit: int = 12) -> dict:
