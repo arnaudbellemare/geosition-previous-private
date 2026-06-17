@@ -848,7 +848,11 @@
       const res = await fetch('/api/v1/audit', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
       const data = await readApiResponse(res);
       document.getElementById('audit-out').textContent = res.ok
-        ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
+        ? (
+            data.error
+              ? data.error + '\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
+              : 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
+          )
         : (data.detail || JSON.stringify(data));
       if (res.ok) {
         setOverallScore(Number(data.score || 0));
@@ -860,7 +864,7 @@
       const sitemapUrl = document.getElementById('sitemap-url').value.trim();
       const maxUrls = Number(document.getElementById('sitemap-max-urls').value || 10);
       var out = document.getElementById('sitemap-audit-out');
-      out.textContent = 'Queueing page audit...';
+      out.textContent = 'Running page audit...';
       const res = await fetch('/api/v1/audit/sitemap', {
         method: 'POST',
         headers: authHeaders(),
@@ -868,6 +872,7 @@
           domain: domain,
           sitemap_url: sitemapUrl,
           max_urls: Math.max(1, Math.min(25, maxUrls || 10)),
+          run_now: true,
         }),
       });
       const data = await readApiResponse(res);
@@ -875,8 +880,14 @@
         out.textContent = data.detail || JSON.stringify(data);
         return;
       }
-      out.textContent = 'Page audit queued for ' + data.sitemap_url + '. A GEOSITION worker will update this list.';
+      out.textContent = data.status === 'queued'
+        ? 'Page audit queued for ' + data.sitemap_url + '. A GEOSITION worker will update this list.'
+        : 'Average score: ' + data.average_score + '/100 (' + data.average_band + ') · ' + data.audited_urls + ' pages audited.';
       renderSitemapPages(data.pages || []);
+      if (data.average_score !== undefined) {
+        setOverallScore(Number(data.average_score || 0));
+        setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.average_score || 0)))) + '%');
+      }
       var attempts = 0;
       var timer = window.setInterval(async function () {
         attempts += 1;
@@ -901,6 +912,8 @@
       const data = await readApiResponse(res);
       document.getElementById('weekly-report-out').textContent = res.ok
         ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + data.summary
+          + (data.collection_mode === 'stored_evidence_fallback' ? '\\nUsing stored evidence because live collection was unavailable.' : '')
+          + (data.persistence_warning ? '\\n' + data.persistence_warning : '')
         : (data.detail || JSON.stringify(data));
       if (res.ok) {
         refreshLists();
@@ -909,7 +922,15 @@
     document.getElementById('run-benchmark').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
       let answers;
-      try { answers = JSON.parse(document.getElementById('answers-json').value); } catch (e) { alert('Invalid JSON'); return; }
+      const rawAnswers = document.getElementById('answers-json').value.trim();
+      if (!rawAnswers) {
+        document.getElementById('benchmark-out').textContent = 'Benchmark needs answers.json from hosted collection or the tracker export. Queue hosted collection first, or paste canonical answers JSON here.';
+        return;
+      }
+      try { answers = JSON.parse(rawAnswers); } catch (e) {
+        document.getElementById('benchmark-out').textContent = 'Invalid answers JSON. Paste an object like {\"answers\":[{\"query_text\":\"...\",\"answer_text\":\"...\",\"provider\":\"perplexity\"}]}.';
+        return;
+      }
       const res = await fetch('/api/v1/benchmark/run', {
         method: 'POST',
         headers: authHeaders(),

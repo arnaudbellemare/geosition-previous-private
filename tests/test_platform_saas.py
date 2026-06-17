@@ -399,14 +399,16 @@ def test_site_audit_records_failed_platform_run(tmp_path):
     domain_info = service.add_website_domain(token, "velora.example")
     store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
 
-    with (
-        patch(
-            "geo_optimizer.saas.service.run_full_audit",
-            side_effect=RuntimeError("audit worker crashed"),
-        ),
-        pytest.raises(RuntimeError, match="audit worker crashed"),
+    with patch(
+        "geo_optimizer.saas.service.run_full_audit",
+        side_effect=RuntimeError("audit worker crashed"),
     ):
-        service.run_site_audit(token, domain="velora.example")
+        result = service.run_site_audit(token, domain="velora.example")
+
+    assert result["score"] == 0
+    assert result["band"] == "failed"
+    assert "could not complete" in result["error"]
+    assert result["technical_error"] == "audit worker crashed"
 
     runs = service.list_runs(token)["runs"]
     assert runs[0]["kind"] == "audit"
@@ -1525,6 +1527,27 @@ def test_weekly_evidence_service_requires_verified_domain_and_persists(tmp_path,
     latest = service.latest_weekly_report(token, domain="example.com")
     assert latest["score"] == 82
     assert service.dashboard(token).recent_weekly_reports[0].score == 82
+
+
+def test_weekly_evidence_service_falls_back_to_stored_evidence(tmp_path, monkeypatch):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    token = registered["session"]["token"]
+    domain = service.add_website_domain(token, "example.com")["domain"]
+    store.mark_domain_verified(domain["domain_id"], method="test")
+
+    monkeypatch.setattr(
+        "geo_optimizer.saas.service.build_weekly_evidence_report",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("live audit failed")),
+    )
+
+    report = service.run_weekly_evidence_report(token, domain="example.com", lighthouse_provider="none")
+
+    assert report["collection_mode"] == "stored_evidence_fallback"
+    assert report["score"] == 0
+    assert report["report"]["status"] == "completed"
+    assert "stored-evidence weekly snapshot" in report["summary"]
 
 
 def test_weekly_evidence_api_run_persists_report(tmp_path, monkeypatch):

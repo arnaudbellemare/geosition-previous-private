@@ -904,8 +904,14 @@ async def api_weekly_report_run(body: WeeklyReportBody, token: str = Depends(req
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
     except Exception as exc:
-        raise _platform_internal_error("Weekly report run failed", exc) from exc
+        _logger.exception("Weekly report run failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Weekly report could not complete live collection right now. Try again after audit data is available.",
+        ) from exc
 
 
 @router.post("/api/v1/domains")
@@ -946,6 +952,14 @@ async def api_audit(body: DomainBody, token: str = Depends(require_expensive_wri
         return _get_service().run_site_audit(token, body.domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
+    except Exception as exc:
+        _logger.exception("Site audit failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Site audit could not complete right now. Check the domain is publicly reachable and try again.",
+        ) from exc
 
 
 @router.post("/api/v1/audit/sitemap")

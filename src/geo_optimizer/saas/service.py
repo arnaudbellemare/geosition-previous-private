@@ -7,6 +7,7 @@ import json
 import os
 import smtplib
 from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from html import escape
 from pathlib import Path
@@ -338,28 +339,121 @@ class PlatformService:
 
         bench_db = os.environ.get("GEO_BENCHMARK_DB")
         benchmark_store = BenchmarkStore(Path(bench_db) if bench_db else resolve_benchmark_db_path())
-        report = build_weekly_evidence_report(
-            normalized,
-            answers_payload=answers_payload,
-            competitors=competitors,
-            lighthouse_provider=lighthouse_provider,
-            benchmark_store=benchmark_store,
-        )
-        record = self.store.create_weekly_evidence_run(
-            org.org_id,
-            domain=normalized,
-            period_start=str(report["period_start"]),
-            period_end=str(report["period_end"]),
-            status="completed",
-            score=int(report["score"]),
-            band=str(report["band"]),
-            metrics=metric_objects(list(report.get("metrics", []))),
-            summary=str(report["summary"]),
-            action_plan=dict(report.get("action_plan", {})),
-            generated_at=str(report["generated_at"]),
-        )
-        report["report"] = asdict(record)
+        try:
+            report = build_weekly_evidence_report(
+                normalized,
+                answers_payload=answers_payload,
+                competitors=competitors,
+                lighthouse_provider=lighthouse_provider,
+                benchmark_store=benchmark_store,
+            )
+            report["collection_mode"] = "live"
+        except Exception as exc:
+            report = self._fallback_weekly_evidence_report(org.org_id, normalized, error=str(exc))
+
+        try:
+            record = self.store.create_weekly_evidence_run(
+                org.org_id,
+                domain=normalized,
+                period_start=str(report["period_start"]),
+                period_end=str(report["period_end"]),
+                status="completed",
+                score=int(report["score"]),
+                band=str(report["band"]),
+                metrics=metric_objects(list(report.get("metrics", []))),
+                summary=str(report["summary"]),
+                action_plan=dict(report.get("action_plan", {})),
+                generated_at=str(report["generated_at"]),
+            )
+            report["report"] = asdict(record)
+        except RuntimeError as exc:
+            report["report"] = {}
+            report["persistence_warning"] = (
+                "Weekly report was generated but could not be saved. "
+                "Apply the Supabase weekly evidence migration and try again."
+            )
+            report["technical_error"] = str(exc)[:240]
         return report
+
+    def _fallback_weekly_evidence_report(self, org_id: int, domain: str, *, error: str) -> dict:
+        """Build a no-network weekly snapshot from already stored platform evidence."""
+        generated = datetime.now(timezone.utc)
+        period_start = (generated - timedelta(days=7)).isoformat()
+        period_end = generated.isoformat()
+        index = self.store.index_summary(org_id, domain=domain)
+        pages = self._dashboard_page_audits(org_id, domain=domain)
+        latest_score = pages[0].score if pages else None
+        score = int(latest_score) if latest_score is not None else 0
+        if score <= 0 and index.total_events:
+            score = min(100, int(round(index.citation_rate * 70 + index.top_recommendation_rate * 30)))
+        band = "excellent" if score >= 86 else "good" if score >= 68 else "foundation" if score >= 36 else "collecting"
+        metrics = [
+            {
+                "key": "stored_page_audits",
+                "label": "Stored page audits",
+                "value": str(len(pages)),
+                "unit": "pages",
+                "status": "good" if pages else "watch",
+                "evidence_ref": "page_audits",
+            },
+            {
+                "key": "index_events",
+                "label": "Index evidence events",
+                "value": str(index.total_events),
+                "unit": "events",
+                "status": "good" if index.total_events else "watch",
+                "evidence_ref": "index",
+            },
+            {
+                "key": "citation_rate",
+                "label": "Citation rate",
+                "value": f"{index.citation_rate:.0%}",
+                "unit": "percent",
+                "status": "good" if index.citation_rate > 0 else "watch",
+                "evidence_ref": "index",
+            },
+        ]
+        if latest_score is not None:
+            metrics.insert(
+                0,
+                {
+                    "key": "latest_page_score",
+                    "label": "Latest page score",
+                    "value": f"{latest_score}/100",
+                    "unit": "score",
+                    "status": "good" if latest_score >= 68 else "watch",
+                    "evidence_ref": "page_audits",
+                },
+            )
+        return {
+            "schema_version": "weekly_evidence.v1",
+            "domain": domain,
+            "url": normalize_monitor_domain(domain),
+            "period_start": period_start,
+            "period_end": period_end,
+            "generated_at": period_end,
+            "score": score,
+            "band": band,
+            "summary": (
+                "Generated a stored-evidence weekly snapshot. Live audit collection was unavailable, "
+                "so this report uses page-audit and Index evidence already saved for the workspace."
+            ),
+            "metrics": metrics,
+            "sources": {
+                "page_audits": {"checked": bool(pages), "count": len(pages)},
+                "index": {"checked": True, "events": index.total_events},
+                "live_collection": {"checked": False, "reason": error[:240]},
+            },
+            "action_plan": {
+                "actions": [
+                    "Run a page audit after the worker or live audit endpoint is available.",
+                    "Record AI answer evidence or run benchmark collection to populate citation trends.",
+                    "Apply recommendations from the latest page audit rows.",
+                ]
+            },
+            "collection_mode": "stored_evidence_fallback",
+            "technical_error": error[:240],
+        }
 
     def add_website_domain(self, token: str, domain: str) -> dict:
         """Register website domain; must align with workspace email domain."""
@@ -435,8 +529,23 @@ class PlatformService:
         try:
             result = run_full_audit(url, use_cache=True)
         except Exception as exc:
-            self.store.fail_run(run.run_id, org.org_id, error=str(exc))
-            raise
+            failed = self.store.fail_run(run.run_id, org.org_id, error=str(exc))
+            return {
+                "url": url,
+                "score": 0,
+                "band": "failed",
+                "error": (
+                    "GEOSITION could not complete the live site audit right now. "
+                    "Check that the verified homepage is publicly reachable and try again."
+                ),
+                "technical_error": str(exc)[:240],
+                "recommendations": [
+                    "Confirm the homepage returns a public 200 response.",
+                    "Confirm robots/firewall rules allow GEOSITION to fetch the page.",
+                    "Run the audit again after the site is reachable.",
+                ],
+                "run": asdict(failed) if failed else {},
+            }
 
         summary = f"{len(result.recommendations[:15])} priority recommendations"
         if result.error:
