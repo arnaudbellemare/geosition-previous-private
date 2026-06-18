@@ -260,6 +260,21 @@ class PlatformService:
             raise PermissionError("Invalid or expired session")
         return resolved
 
+    def storage_health(self, token: str) -> dict[str, object]:
+        """Return platform storage readiness for the authenticated workspace."""
+        self.require_session(token)
+        checker = getattr(self.store, "storage_health", None)
+        if checker is None:
+            return {
+                "backend": type(self.store).__name__,
+                "ok": False,
+                "required_migrations": [],
+                "missing_migrations": [],
+                "tables": [],
+                "error": "Platform store does not expose storage health checks.",
+            }
+        return checker()
+
     def dashboard(self, token: str) -> PlatformDashboard:
         user, org = self.require_session(token)
         domains = self.store.list_domains(org.org_id)

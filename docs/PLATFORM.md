@@ -21,7 +21,20 @@ GEO_PLATFORM_BACKEND=supabase
 ```
 
 Set `GEO_PLATFORM_BACKEND=supabase` to make missing Supabase config fail fast instead of using temporary SQLite.
-Apply `supabase/migrations/002_geo_platform.sql` before opening registration in production.
+Apply every Supabase migration in order before opening registration in production:
+
+```bash
+for migration in supabase/migrations/*.sql; do
+  psql "$POSTGRES_URL_NON_POOLING" -v ON_ERROR_STOP=1 -f "$migration"
+done
+```
+
+The current required platform migrations are:
+
+- `002_geo_platform.sql` — accounts, sessions, domains, benchmarks, runs, Index events.
+- `003_weekly_evidence_runs.sql` — durable weekly evidence reports.
+- `004_platform_feature_storage_backfill.sql` — idempotent backfill for projects that ran an older `002` before
+  page-audit and weekly-report storage existed.
 
 Password reset email in production can use Plunk (open-source email), a no-SMTP automation webhook, or SMTP fallback.
 For Plunk, use Plunk Cloud or a self-hosted Plunk instance:

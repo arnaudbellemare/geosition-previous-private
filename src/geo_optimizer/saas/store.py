@@ -30,6 +30,21 @@ from geo_optimizer.saas.models import (
 from geo_optimizer.storage.paths import resolve_platform_db_path
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
+_REQUIRED_SQLITE_TABLES = (
+    "platform_users",
+    "organizations",
+    "memberships",
+    "sessions",
+    "password_reset_tokens",
+    "verified_domains",
+    "org_competitors",
+    "org_prompts",
+    "org_benchmark_runs",
+    "platform_runs",
+    "page_audits",
+    "weekly_evidence_runs",
+    "agent_usage_events",
+)
 
 
 def _now_iso() -> str:
@@ -71,6 +86,28 @@ class PlatformStore:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
+
+    def storage_health(self) -> dict[str, object]:
+        """Return whether the local platform database has the expected feature tables."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+        existing = {str(row["name"]) for row in rows}
+        tables = [
+            {
+                "table": table,
+                "ok": table in existing,
+                "migration": "sqlite_init",
+                "error": "" if table in existing else "Missing local SQLite table",
+            }
+            for table in _REQUIRED_SQLITE_TABLES
+        ]
+        return {
+            "backend": "sqlite",
+            "ok": all(bool(table["ok"]) for table in tables),
+            "required_migrations": ["sqlite_init"],
+            "missing_migrations": [],
+            "tables": tables,
+        }
 
     def _init_db(self) -> None:
         with self._connect() as conn:

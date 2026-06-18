@@ -42,6 +42,21 @@ _TABLE_RUNS = "geo_platform_runs"
 _TABLE_PAGE_AUDITS = "geo_page_audits"
 _TABLE_AGENT_USAGE = "geo_agent_usage_events"
 _TABLE_WEEKLY_EVIDENCE = "geo_weekly_evidence_runs"
+_REQUIRED_SUPABASE_TABLES = (
+    (_TABLE_USERS, "002_geo_platform.sql"),
+    (_TABLE_ORGS, "002_geo_platform.sql"),
+    (_TABLE_MEMBERSHIPS, "002_geo_platform.sql"),
+    (_TABLE_SESSIONS, "002_geo_platform.sql"),
+    (_TABLE_PASSWORD_RESETS, "002_geo_platform.sql"),
+    (_TABLE_DOMAINS, "002_geo_platform.sql"),
+    (_TABLE_COMPETITORS, "002_geo_platform.sql"),
+    (_TABLE_PROMPTS, "002_geo_platform.sql"),
+    (_TABLE_BENCHMARKS, "002_geo_platform.sql"),
+    (_TABLE_RUNS, "002_geo_platform.sql"),
+    (_TABLE_AGENT_USAGE, "002_geo_platform.sql"),
+    (_TABLE_PAGE_AUDITS, "004_platform_feature_storage_backfill.sql"),
+    (_TABLE_WEEKLY_EVIDENCE, "004_platform_feature_storage_backfill.sql"),
+)
 
 
 def _now_iso() -> str:
@@ -84,6 +99,36 @@ class SupabasePlatformStore:
             return []
         data = response.json()
         return data if isinstance(data, list) else [data]
+
+    def storage_health(self) -> dict[str, object]:
+        """Check whether Supabase exposes every table required by the platform UI."""
+        tables: list[dict[str, object]] = []
+        for table, migration in _REQUIRED_SUPABASE_TABLES:
+            try:
+                self._request("GET", table, params={"select": "*", "limit": "0"})
+            except RuntimeError as exc:
+                tables.append(
+                    {
+                        "table": table,
+                        "ok": False,
+                        "migration": migration,
+                        "error": str(exc)[:300],
+                    }
+                )
+            else:
+                tables.append({"table": table, "ok": True, "migration": migration, "error": ""})
+        missing_migrations = sorted({str(table["migration"]) for table in tables if not table["ok"]})
+        return {
+            "backend": "supabase",
+            "ok": not missing_migrations,
+            "required_migrations": [
+                "002_geo_platform.sql",
+                "003_weekly_evidence_runs.sql",
+                "004_platform_feature_storage_backfill.sql",
+            ],
+            "missing_migrations": missing_migrations,
+            "tables": tables,
+        }
 
     def create_user(self, email: str, email_domain: str, password_hash: str) -> PlatformUser:
         rows = self._request(

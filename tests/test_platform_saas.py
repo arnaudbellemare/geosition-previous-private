@@ -73,6 +73,20 @@ def test_register_and_session(tmp_path):
     assert dash.user.email == "owner@acme-corp.test"
 
 
+def test_storage_health_reports_page_and_weekly_tables(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@storage-health.test", password="password123", org_name="Storage Health")
+    token = out["session"]["token"]
+
+    health = service.storage_health(token)
+    tables = {str(item["table"]): item for item in health["tables"]}
+
+    assert health["ok"] is True
+    assert tables["page_audits"]["ok"] is True
+    assert tables["weekly_evidence_runs"]["ok"] is True
+
+
 def test_dashboard_tolerates_missing_optional_tables(tmp_path, monkeypatch):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
