@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png?v=geosition-icon-20260617" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260615audit-dashboard-pages" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260618skill-files" />
 </head>
 <body>
   <div class="dash-shell audit-console">
@@ -34,6 +34,7 @@
         <a href="#schema">Schema</a>
       </nav>
       <div class="audit-actions">
+        <button class="audit-action audit-action-primary" id="copy-skill-files" type="button">Copy Skill Files</button>
         <a class="audit-action" href="/platform/index">Export</a>
         <button class="audit-action" id="new-audit" type="button">New Audit</button>
         <button class="audit-action muted" id="logout" type="button">Sign out</button>
@@ -316,7 +317,82 @@
       </div>
     </main>
   </div>
+  <div class="skill-modal" id="skill-files-modal" role="dialog" aria-modal="true" aria-labelledby="skill-modal-title" hidden>
+    <div class="skill-modal-backdrop" data-skill-close></div>
+    <section class="skill-modal-panel">
+      <div class="skill-modal-head">
+        <span>AI TOOL HANDOFF</span>
+        <button id="close-skill-modal" type="button" aria-label="Close skill file instructions">Close</button>
+      </div>
+      <h2 id="skill-modal-title">Copy Skill Files</h2>
+      <p>
+        Each pattern highlights the files that matter most: core AI logic, agent implementations, tool definitions,
+        CLI commands, and GEOSITION skill contracts.
+      </p>
+      <ol class="skill-modal-steps">
+        <li>
+          <strong>Click Copy Skill Files in the toolbar</strong>
+          <span>Copy the curated GEOSITION AI context bundle for this workspace.</span>
+        </li>
+        <li>
+          <strong>Paste into Cursor, Claude, or any AI tool</strong>
+          <span>The AI receives the code paths, docs, and operating context it needs.</span>
+        </li>
+        <li>
+          <strong>Iterate with GEOSITION AI</strong>
+          <span>Free patterns include the core bundle. Client, Pro, and Premium access unlock extension skills and CLI runs for every pattern.</span>
+        </li>
+      </ol>
+      <div class="skill-modal-actions">
+        <button id="copy-skill-files-modal" type="button">Copy Skill Files</button>
+        <a href="/docs" target="_blank" rel="noreferrer">Open docs</a>
+      </div>
+      <textarea id="skill-files-manual" readonly aria-label="GEOSITION skill files context"></textarea>
+    </section>
+  </div>
+  <div class="skill-copy-toast" id="skill-copy-toast" role="status" aria-live="polite" hidden>Skill files copied.</div>
   <script__NONCE_ATTR__>
+    var SKILL_FILES_CONTEXT = [
+      'GEOSITION AI SKILL FILES',
+      '',
+      'Use this as the context bundle for Cursor, Claude, Codex, or another AI tool.',
+      '',
+      'Product state:',
+      '- Free patterns: copy this curated skill bundle for the core workflow.',
+      '- Client / paid access: unlock GEOSITION AI extension skills and CLI runs across every pattern.',
+      '',
+      'Core AI logic:',
+      '- src/geo_optimizer/core/audit.py',
+      '- src/geo_optimizer/core/batch_audit.py',
+      '- src/geo_optimizer/core/citability/',
+      '- src/geo_optimizer/core/benchmark/',
+      '- src/geo_optimizer/core/collection/',
+      '',
+      'Agent and tool definitions:',
+      '- src/geo_optimizer/mcp/server.py',
+      '- src/geo_optimizer/skills/catalog/',
+      '- src/geo_optimizer/cli/main.py',
+      '- src/geo_optimizer/cli/audit_cmd.py',
+      '- src/geo_optimizer/cli/geosition_cmd.py',
+      '',
+      'Platform and SaaS flow:',
+      '- src/geo_optimizer/saas/service.py',
+      '- src/geo_optimizer/saas/store.py',
+      '- src/geo_optimizer/saas/supabase_store.py',
+      '- src/geo_optimizer/web/platform_routes.py',
+      '- src/geo_optimizer/web/templates/platform/dashboard.html',
+      '',
+      'Docs to keep open:',
+      '- docs/geo-audit.md',
+      '- docs/scoring-rubric.md',
+      '- docs/mcp-server.md',
+      '- docs/PLATFORM.md',
+      '- SKILL.md',
+      '',
+      'Suggested prompt:',
+      'You are working inside GEOSITION AI. Use the listed files as the source of truth. Help improve the verified domain by running the CLI/MCP workflow, reading audit evidence, proposing concrete fixes, and validating whether GEO, SEO, CRO, crawler access, schema, and AI citation readiness improve over time.'
+    ].join('\\n');
+
     function token() {
       return '';
     }
@@ -336,6 +412,65 @@
         return JSON.parse(text);
       } catch (err) {
         return { detail: text || res.statusText || 'Request failed' };
+      }
+    }
+    function setSkillModal(open) {
+      var modal = document.getElementById('skill-files-modal');
+      if (!modal) return;
+      var manual = document.getElementById('skill-files-manual');
+      if (manual && !manual.value) manual.value = SKILL_FILES_CONTEXT;
+      modal.hidden = !open;
+      document.body.classList.toggle('skill-modal-open', open);
+      if (open) {
+        var copyButton = document.getElementById('copy-skill-files-modal');
+        if (copyButton) copyButton.focus();
+      }
+    }
+    function showSkillToast(message) {
+      var toast = document.getElementById('skill-copy-toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.hidden = false;
+      window.clearTimeout(showSkillToast._timer);
+      showSkillToast._timer = window.setTimeout(function () {
+        toast.hidden = true;
+      }, 2600);
+    }
+    async function copySkillFiles() {
+      try {
+        await navigator.clipboard.writeText(SKILL_FILES_CONTEXT);
+        showSkillToast('Skill files copied. Paste them into Cursor, Claude, or your AI tool.');
+      } catch (err) {
+        var manual = document.getElementById('skill-files-manual');
+        if (manual) {
+          manual.hidden = false;
+          manual.focus();
+          manual.select();
+        }
+        showSkillToast('Copy blocked. The skill bundle is selected in the modal.');
+      }
+    }
+    function initSkillFilesPrompt() {
+      var toolbarButton = document.getElementById('copy-skill-files');
+      var modalButton = document.getElementById('copy-skill-files-modal');
+      var closeButton = document.getElementById('close-skill-modal');
+      if (toolbarButton) {
+        toolbarButton.onclick = async function () {
+          setSkillModal(true);
+          await copySkillFiles();
+        };
+      }
+      if (modalButton) modalButton.onclick = copySkillFiles;
+      if (closeButton) closeButton.onclick = function () { setSkillModal(false); };
+      document.querySelectorAll('[data-skill-close]').forEach(function (el) {
+        el.onclick = function () { setSkillModal(false); };
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') setSkillModal(false);
+      });
+      if (!window.sessionStorage.getItem('geositionSkillFilesPromptSeen')) {
+        window.sessionStorage.setItem('geositionSkillFilesPromptSeen', '1');
+        window.setTimeout(function () { setSkillModal(true); }, 550);
       }
     }
     function fillList(listEl, items, labelFn) {
@@ -958,6 +1093,7 @@
         refreshLists();
       }
     };
+    initSkillFilesPrompt();
     refreshLists();
   </script>
 </body>

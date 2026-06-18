@@ -173,6 +173,15 @@ def test_platform_auth_templates_parse_non_json_api_errors():
         assert "await res.json()" not in html
 
 
+def test_dashboard_includes_skill_files_copy_prompt():
+    html = (_PLATFORM_TEMPLATE_DIR / "dashboard.html").read_text(encoding="utf-8")
+
+    assert "Copy Skill Files" in html
+    assert "SKILL_FILES_CONTEXT" in html
+    assert "Cursor, Claude, or any AI tool" in html
+    assert "Client, Pro, and Premium access unlock extension skills and CLI runs" in html
+
+
 def test_password_reset_unknown_email_is_generic(tmp_path):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)

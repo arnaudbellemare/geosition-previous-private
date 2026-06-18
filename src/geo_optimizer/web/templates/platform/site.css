@@ -6404,3 +6404,202 @@ h1, h2, h3, h4 {
     grid-template-columns: 1fr;
   }
 }
+
+.audit-action.audit-action-primary {
+  background: #1f1f22;
+  border-color: #1f1f22;
+  color: #fff;
+}
+
+.audit-action.audit-action-primary:hover {
+  background: #050506;
+  border-color: #050506;
+  color: #fff;
+}
+
+.skill-modal[hidden],
+.skill-copy-toast[hidden] {
+  display: none;
+}
+
+.skill-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+}
+
+.skill-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(22, 22, 24, 0.34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.skill-modal-panel {
+  position: relative;
+  z-index: 1;
+  width: min(39rem, 100%);
+  max-height: min(82vh, 46rem);
+  overflow: auto;
+  border: 1px solid rgba(26, 26, 28, 0.12);
+  border-radius: 8px;
+  background: #fffffd;
+  box-shadow: 0 28px 90px rgba(18, 18, 20, 0.18);
+  padding: 1.1rem;
+  color: #343438;
+}
+
+.skill-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.skill-modal-head span {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  color: #8d8d91;
+  letter-spacing: 0;
+}
+
+.skill-modal-head button,
+.skill-modal-actions button,
+.skill-modal-actions a {
+  min-height: 2.25rem;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 34, 38, 0.16);
+  background: #fff;
+  color: #444448;
+  padding: 0 0.8rem;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.skill-modal h2 {
+  margin: 0 0 0.6rem;
+  color: #242427;
+  font-size: clamp(1.6rem, 2.8vw, 2.15rem);
+  line-height: 1.08;
+  letter-spacing: 0;
+}
+
+.skill-modal p {
+  margin: 0;
+  max-width: 35rem;
+  color: #67676c;
+  line-height: 1.6;
+}
+
+.skill-modal-steps {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1.15rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-modal-steps li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.7rem;
+  align-items: start;
+  border: 1px solid rgba(34, 34, 38, 0.1);
+  border-radius: 8px;
+  background: #f7f7f5;
+  padding: 0.82rem;
+}
+
+.skill-modal-steps li::before {
+  content: counter(list-item);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #fff;
+  color: #2f2f33;
+  font-weight: 750;
+  border: 1px solid rgba(34, 34, 38, 0.12);
+}
+
+.skill-modal-steps strong,
+.skill-modal-steps span {
+  grid-column: 2;
+}
+
+.skill-modal-steps strong {
+  color: #333337;
+  font-size: 0.94rem;
+}
+
+.skill-modal-steps span {
+  color: #707075;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.skill-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.skill-modal-actions button {
+  background: #1f1f22;
+  border-color: #1f1f22;
+  color: #fff;
+}
+
+#skill-files-manual {
+  width: 100%;
+  min-height: 7rem;
+  margin-top: 0.85rem;
+  border: 1px solid rgba(34, 34, 38, 0.12);
+  border-radius: 8px;
+  background: #f7f7f5;
+  color: #56565a;
+  padding: 0.8rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.skill-copy-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 90;
+  max-width: min(26rem, calc(100vw - 2rem));
+  border: 1px solid rgba(34, 34, 38, 0.12);
+  border-radius: 8px;
+  background: #1f1f22;
+  color: #fff;
+  padding: 0.82rem 0.95rem;
+  font-size: 0.88rem;
+  box-shadow: 0 18px 50px rgba(18, 18, 20, 0.18);
+}
+
+body.skill-modal-open {
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .skill-modal {
+    align-items: end;
+    padding: 0.75rem;
+  }
+
+  .skill-modal-panel {
+    max-height: 88vh;
+  }
+}
