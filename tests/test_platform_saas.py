@@ -179,7 +179,57 @@ def test_dashboard_includes_skill_files_copy_prompt():
     assert "Copy Skill Files" in html
     assert "SKILL_FILES_CONTEXT" in html
     assert "Cursor, Claude, or any AI tool" in html
-    assert "Client, Pro, and Premium access unlock extension skills and CLI runs" in html
+    assert "Paid access is for recurring GEOSITION AI automation" in html
+
+
+def test_dashboard_explains_first_run_loop_and_report_deltas():
+    html = (_PLATFORM_TEMPLATE_DIR / "dashboard.html").read_text(encoding="utf-8")
+
+    assert "First run loop" in html
+    assert "Verify domain" in html
+    assert "Run page audit" in html
+    assert "Run benchmark" in html
+    assert "Copy skill files" in html
+    assert "Fix the pages" in html
+    assert "Re-run and prove delta" in html
+    assert "before/after by URL and prompt" in html
+
+
+def test_landing_targets_agencies_and_specific_automation_plans():
+    html = (_PLATFORM_TEMPLATE_DIR / "landing.html").read_text(encoding="utf-8")
+
+    assert "Built first for agencies" in html
+    assert "Client GEO visibility" in html
+    assert "Paid access is recurring automation" in html
+    assert "Skill files and extension access" in html
+    assert "GEOSITION AI extension skills" in html
+    assert "Managed CLI automation" in html
+    assert "Weekly before/after reports" in html
+
+
+def test_platform_report_renderers_surface_url_and_prompt_deltas():
+    from geo_optimizer.saas.models import WeeklyEvidenceRun
+    from geo_optimizer.web import platform_routes
+
+    page_html = platform_routes._sitemap_pages_html(
+        [
+            {
+                "page_url": "https://example.com/service",
+                "score": 81,
+                "previous_score": 62,
+                "score_delta": 19,
+                "band": "good",
+                "recommendations": ["Add explicit pricing and fresh proof."],
+            }
+        ]
+    )
+    weekly_html = platform_routes._weekly_report_item(
+        WeeklyEvidenceRun(domain="example.com", status="completed", score=81, summary="Weekly proof")
+    )
+
+    assert "Before 62/100 -> after 81/100" in page_html
+    assert "delta +19" in page_html
+    assert "Before/after deltas by URL and prompt" in weekly_html
 
 
 def test_password_reset_unknown_email_is_generic(tmp_path):
@@ -1595,6 +1645,9 @@ def test_weekly_evidence_service_requires_verified_domain_and_persists(tmp_path,
     report = service.run_weekly_evidence_report(token, domain="example.com", lighthouse_provider="none")
 
     assert report["score"] == 82
+    assert report["deltas"]["summary"].startswith("URL deltas use page audit history")
+    assert "urls" in report["deltas"]
+    assert "prompts" in report["deltas"]
     latest = service.latest_weekly_report(token, domain="example.com")
     assert latest["score"] == 82
     assert service.dashboard(token).recent_weekly_reports[0].score == 82

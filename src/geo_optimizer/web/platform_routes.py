@@ -341,6 +341,7 @@ def _sitemap_pages_html(pages: list[object]) -> str:
         band = str(raw_page.get("band", ""))
         error = str(raw_page.get("error") or "")
         recs = raw_page.get("recommendations") or []
+        previous_score = raw_page.get("previous_score")
         delta = raw_page.get("score_delta")
         delta_label = ""
         if delta is not None:
@@ -349,6 +350,11 @@ def _sitemap_pages_html(pages: list[object]) -> str:
                 delta_label = f" ({'+' if numeric_delta > 0 else ''}{numeric_delta})"
             except (TypeError, ValueError):
                 delta_label = ""
+        score_detail = f"After {_html(score)}/100"
+        if previous_score is not None:
+            score_detail = f"Before {_html(previous_score)}/100 -> after {_html(score)}/100"
+        if delta_label:
+            score_detail = f"{score_detail} · delta {_html(delta_label.strip(' ()'))}"
         rec_html = ""
         if isinstance(recs, list) and recs:
             rec_html = "<ul>" + "".join(f"<li>{_html(str(rec))}</li>" for rec in recs[:5]) + "</ul>"
@@ -359,7 +365,7 @@ def _sitemap_pages_html(pages: list[object]) -> str:
         html += (
             '<li class="page-audit-row">'
             f'<div><strong>{_html(url)}</strong><span>{_html(band or "unknown")}</span></div>'
-            f"<em>{_html(score)}/100{_html(delta_label)}</em>"
+            f"<em>{score_detail}</em>"
             f"<details><summary>Review page fixes</summary>{rec_html}</details>"
             "</li>"
         )
@@ -370,12 +376,14 @@ def _weekly_report_item(report) -> str:
     """Render a concise weekly report row for the dashboard."""
     score = "--" if report.score is None else f"{report.score}/100"
     detail = report.summary or report.status
+    delta_copy = "Before/after deltas by URL and prompt are included when page audits and benchmarks exist."
     return (
         '<li class="platform-run-row">'
         f"<span><strong>Weekly evidence</strong> · {_html(report.domain)}</span>"
         f'<span class="run-status run-status-{_html(report.status)}">{_html(report.status)}</span>'
         f"<span>{_html(score)}</span>"
         f"<small>{_html(detail)}</small>"
+        f"<small>{_html(delta_copy)}</small>"
         "</li>"
     )
 

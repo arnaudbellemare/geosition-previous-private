@@ -373,6 +373,8 @@ class PlatformService:
         except Exception as exc:
             report = self._fallback_weekly_evidence_report(org.org_id, normalized, error=str(exc))
 
+        self._attach_weekly_delta_evidence(report, org.org_id, normalized)
+
         try:
             record = self.store.create_weekly_evidence_run(
                 org.org_id,
@@ -396,6 +398,44 @@ class PlatformService:
             )
             report["technical_error"] = str(exc)[:240]
         return report
+
+    def _attach_weekly_delta_evidence(self, report: dict, org_id: int, domain: str) -> None:
+        """Attach URL and prompt deltas from stored evidence to a weekly report payload."""
+        pages = self._dashboard_page_audits(org_id, domain=domain)
+        index = self._dashboard_index_summary(org_id, domain=domain)
+        url_deltas: list[dict[str, object]] = []
+        for page in pages[:25]:
+            url_deltas.append(
+                {
+                    "url": page.page_url,
+                    "before_score": page.previous_score,
+                    "after_score": page.score,
+                    "delta": page.score_delta,
+                    "status": "baseline" if page.score_delta is None else "changed",
+                    "recommendations": page.recommendations[:5],
+                }
+            )
+        prompt_deltas: list[dict[str, object]] = []
+        for query, count in list(index.top_queries.items())[:25]:
+            cited_count = sum(1 for event in index.recent_events if event.query == query and event.cited)
+            prompt_deltas.append(
+                {
+                    "prompt": query,
+                    "before_citations": None,
+                    "after_citations": count,
+                    "delta": None,
+                    "status": "baseline",
+                    "note": (
+                        f"{count} observed answer event(s); {cited_count} top cited page match(es). "
+                        "Run the same prompt set again to calculate before/after prompt deltas."
+                    ),
+                }
+            )
+        report["deltas"] = {
+            "urls": url_deltas,
+            "prompts": prompt_deltas,
+            "summary": "URL deltas use page audit history; prompt deltas use repeated benchmark or Index evidence.",
+        }
 
     def _fallback_weekly_evidence_report(self, org_id: int, domain: str, *, error: str) -> dict:
         """Build a no-network weekly snapshot from already stored platform evidence."""

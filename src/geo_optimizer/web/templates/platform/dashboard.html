@@ -115,6 +115,48 @@
           </div>
         </section>
 
+        <section class="first-run-loop dash-panel" aria-labelledby="first-run-title">
+          <div class="first-run-head">
+            <div>
+              <span class="audit-status-pill">First run loop</span>
+              <h2 id="first-run-title">Do these in order, then repeat every week.</h2>
+            </div>
+            <p>GEOSITION works when every fix is tied to proof: verified domain, audited URLs, prompt benchmarks, AI-ready files, implementation, then another run showing the delta.</p>
+          </div>
+          <ol class="first-run-steps">
+            <li>
+              <span>1</span>
+              <strong>Verify domain</strong>
+              <p>Add DNS TXT or HTTPS file ownership so every result belongs to the right client workspace.</p>
+            </li>
+            <li data-requires-verify>
+              <span>2</span>
+              <strong>Run page audit</strong>
+              <p>Load sitemap URLs and collect page-level title, meta, schema, crawler, content, and score deltas.</p>
+            </li>
+            <li data-requires-verify>
+              <span>3</span>
+              <strong>Run benchmark</strong>
+              <p>Test target prompts against competitors and record which answers cite your URLs.</p>
+            </li>
+            <li data-requires-verify>
+              <span>4</span>
+              <strong>Copy skill files</strong>
+              <p>Paste the GEOSITION AI context into Cursor, Claude, Codex, or your client delivery workflow.</p>
+            </li>
+            <li data-requires-verify>
+              <span>5</span>
+              <strong>Fix the pages</strong>
+              <p>Apply the AI recommendations to the URLs and prompts with the largest visible gap.</p>
+            </li>
+            <li data-requires-verify>
+              <span>6</span>
+              <strong>Re-run and prove delta</strong>
+              <p>Repeat page audits and benchmarks so reports show before/after movement by URL and prompt.</p>
+            </li>
+          </ol>
+        </section>
+
         <div class="audit-dashboard-grid">
           <section class="dash-panel audit-panel-large" id="verify">
             <div class="audit-panel-head">
@@ -340,7 +382,7 @@
         </li>
         <li>
           <strong>Iterate with GEOSITION AI</strong>
-          <span>Free patterns include the core bundle. Client, Pro, and Premium access unlock extension skills and CLI runs for every pattern.</span>
+          <span>Free workspaces include the core bundle. Paid access is for recurring GEOSITION AI automation: extension skills, scheduled CLI runs, and weekly client proof reports.</span>
         </li>
       </ol>
       <div class="skill-modal-actions">
@@ -358,8 +400,8 @@
       'Use this as the context bundle for Cursor, Claude, Codex, or another AI tool.',
       '',
       'Product state:',
-      '- Free patterns: copy this curated skill bundle for the core workflow.',
-      '- Client / paid access: unlock GEOSITION AI extension skills and CLI runs across every pattern.',
+      '- Free workspaces: copy this curated core skill bundle for the manual verify -> audit -> benchmark -> fix -> re-run workflow.',
+      '- Paid access: recurring GEOSITION AI automation, extension skills, scheduled CLI runs, and weekly before/after client reports.',
       '',
       'Core AI logic:',
       '- src/geo_optimizer/core/audit.py',
@@ -855,7 +897,7 @@
         reports || [],
         function (report) {
           var score = report.score === null || report.score === undefined ? '--' : String(report.score) + '/100';
-          return score + ' · ' + (report.band || report.status || 'report') + ' · ' + (report.summary || report.domain || '');
+          return score + ' · ' + (report.band || report.status || 'report') + ' · ' + (report.summary || report.domain || '') + ' · before/after by URL and prompt when audits and benchmarks exist';
         }
       );
     }
@@ -986,7 +1028,7 @@
         ? (
             data.error
               ? data.error + '\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
-              : 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
+              : 'Score: ' + data.score + '/100 (' + data.band + ')\\nBefore/after proof: URL deltas from page audits and prompt deltas from benchmark or Index evidence.\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
           )
         : (data.detail || JSON.stringify(data));
       if (res.ok) {
