@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png?v=geosition-icon-20260617" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260618skill-files" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260621first-run-loop" />
 </head>
 <body>
   <div class="dash-shell audit-console">
@@ -1099,6 +1099,7 @@
       const data = await readApiResponse(res);
       document.getElementById('weekly-report-out').textContent = res.ok
         ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + data.summary
+          + '\\nBefore/after proof: URL deltas from page audits and prompt deltas from benchmark or Index evidence.'
           + (data.collection_mode === 'stored_evidence_fallback' ? '\\nUsing stored evidence because live collection was unavailable.' : '')
           + (data.persistence_warning ? '\\n' + data.persistence_warning : '')
         : (data.detail || JSON.stringify(data));
