@@ -195,11 +195,12 @@ def test_dashboard_explains_first_run_loop_and_report_deltas():
     assert "before/after by URL and prompt" in html
 
 
-def test_landing_targets_agencies_and_specific_automation_plans():
+def test_landing_keeps_automation_plans_without_agency_path_section():
     html = (_PLATFORM_TEMPLATE_DIR / "landing.html").read_text(encoding="utf-8")
 
-    assert "Built first for agencies" in html
-    assert "Client GEO visibility" in html
+    assert "Built first for agencies" not in html
+    assert "Client GEO visibility" not in html
+    assert 'href="#agencies"' not in html
     assert "Paid access is recurring automation" in html
     assert "Skill files and extension access" in html
     assert "GEOSITION AI extension skills" in html
