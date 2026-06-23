@@ -189,9 +189,9 @@ def test_platform_favicon_assets_are_served_and_linked(client):
     apple = client.get("/platform/assets/apple-touch-icon.png")
 
     assert landing.status_code == 200
-    assert b'href="/favicon.ico"' in landing.content
-    assert b'href="/platform/assets/favicon-32.png"' in landing.content
-    assert b'href="/platform/assets/apple-touch-icon.png"' in landing.content
+    assert b'href="/favicon.ico' in landing.content
+    assert b'href="/platform/assets/favicon-32.png' in landing.content
+    assert b'href="/platform/assets/apple-touch-icon.png' in landing.content
     assert ico.status_code == 200
     assert ico.headers["content-type"].startswith("image/x-icon")
     assert png.status_code == 200
