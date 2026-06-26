@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -983,7 +984,8 @@ async def api_sitemap_audit(body: SitemapAuditBody, token: str = Depends(require
     try:
         service = _get_service()
         if body.run_now:
-            return service.run_sitemap_audit(
+            return await asyncio.to_thread(
+                service.run_sitemap_audit,
                 token,
                 domain=body.domain,
                 sitemap_url=body.sitemap_url,
@@ -1010,7 +1012,7 @@ async def api_sitemap_audit(body: SitemapAuditBody, token: str = Depends(require
 @router.post("/api/v1/audit/sitemap/run")
 async def api_sitemap_audit_run(body: HostedCollectionBody, _worker_token: str = Depends(require_worker_token)):
     try:
-        return _get_service().run_next_sitemap_audit(domain=body.domain)
+        return await asyncio.to_thread(_get_service().run_next_sitemap_audit, domain=body.domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:

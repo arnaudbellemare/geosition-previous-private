@@ -782,7 +782,7 @@ async def benchmark_run_api(request: Request, body: BenchmarkRunRequest):
         answers=answers,
         schedule=body.schedule,
         audit_url=audit_url,
-        use_cache=True,
+            use_cache=False,
     )
     return dataclasses.asdict(result)
 

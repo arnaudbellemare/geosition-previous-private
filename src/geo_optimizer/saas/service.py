@@ -589,7 +589,7 @@ class PlatformService:
         run = self.store.create_run(org.org_id, kind="audit", domain=normalized)
         self.store.mark_run_running(run.run_id, org.org_id)
         try:
-            result = run_full_audit(url, use_cache=True)
+            result = run_full_audit(url, use_cache=False)
         except Exception as exc:
             failed = self.store.fail_run(run.run_id, org.org_id, error=str(exc))
             return {
@@ -742,7 +742,7 @@ class PlatformService:
         max_urls: int,
     ) -> dict:
         try:
-            result = run_batch_audit(sitemap_url, use_cache=True, max_urls=max_urls, concurrency=3)
+            result = run_batch_audit(sitemap_url, use_cache=False, max_urls=max_urls, concurrency=3)
         except Exception as exc:
             failed = self.store.fail_run(run_id, org_id, error=str(exc))
             return {
@@ -953,7 +953,7 @@ class PlatformService:
                 competitors=competitors,
                 answers=answer_rows,
                 audit_url=normalize_monitor_domain(normalized),
-                use_cache=True,
+                use_cache=False,
                 store=benchmark_store,
             )
         except Exception as exc:

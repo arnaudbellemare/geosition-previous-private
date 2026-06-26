@@ -56,6 +56,62 @@ _MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 # ---------------------------------------------------------------------------
 
 _MAX_SITEMAP_DEPTH = 3  # Maximum sitemap index recursion depth
+_REDIRECT_STATUSES = {301, 302, 303, 307, 308}
+
+
+def _response_status(response) -> int:
+    """Return an integer status code while staying compatible with legacy mocks."""
+    status = getattr(response, "status_code", 200)
+    return status if isinstance(status, int) else 200
+
+
+def _request_sitemap_url(session, method: str, url: str, *, timeout: int) -> tuple[requests.Response, str]:
+    """Fetch a sitemap-related URL with explicit, SSRF-safe redirect handling."""
+    original_domain = (urlparse(url).hostname or "").lower()
+    ok, reason, current_ips = resolve_and_validate_url(url)
+    if not ok:
+        raise requests.exceptions.RequestException(f"Unsafe sitemap URL: {reason}")
+
+    active_session = session
+    owned_sessions = []
+    current_url = url
+
+    try:
+        for redirect_count in range(11):
+            request = active_session.head if method.upper() == "HEAD" else active_session.get
+            response = request(current_url, headers=HEADERS, timeout=timeout, allow_redirects=False)
+            status = _response_status(response)
+            if status not in _REDIRECT_STATUSES:
+                return response, current_url
+
+            if redirect_count >= 10:
+                raise requests.exceptions.TooManyRedirects("Too many sitemap redirects")
+
+            location = str(getattr(response, "headers", {}).get("Location", "")).strip()
+            if hasattr(response, "close"):
+                response.close()
+            if not location:
+                raise requests.exceptions.RequestException("Sitemap redirect without Location header")
+
+            next_url = urljoin(current_url, location)
+            if not url_belongs_to_domain(next_url, original_domain):
+                raise requests.exceptions.RequestException(f"Sitemap redirected outside domain: {next_url}")
+            ok, reason, next_ips = resolve_and_validate_url(next_url)
+            if not ok:
+                raise requests.exceptions.RequestException(f"Unsafe sitemap redirect: {reason}")
+
+            current_url = next_url
+            if next_ips != current_ips:
+                current_ips = next_ips
+                active_session = create_session_with_retry(
+                    total_retries=2,
+                    backoff_factor=0.5,
+                    pinned_ips=current_ips,
+                )
+                owned_sessions.append(active_session)
+    finally:
+        for owned in owned_sessions:
+            owned.close()
 
 
 def fetch_sitemap(
@@ -116,7 +172,7 @@ def fetch_sitemap(
         session = create_session_with_retry(pinned_ips=pinned_ips)
 
     try:
-        r = session.get(sitemap_url, headers=HEADERS, timeout=15)
+        r, sitemap_url = _request_sitemap_url(session, "GET", sitemap_url, timeout=15)
         r.raise_for_status()
 
         # Size check: prevents DoS from oversized sitemaps (fix #181)
@@ -517,7 +573,7 @@ def _discover_sitemap_inner(
     base_domain = parsed_base.netloc
     robots_url = urljoin(base_url, "/robots.txt")
     try:
-        r = session.get(robots_url, headers=HEADERS, timeout=5)
+        r, _robots_final_url = _request_sitemap_url(session, "GET", robots_url, timeout=5)
         for line in r.text.splitlines():
             if line.lower().startswith("sitemap:"):
                 sitemap_url = line.split(":", 1)[1].strip()
@@ -540,29 +596,29 @@ def _discover_sitemap_inner(
     for path in common_paths:
         url = urljoin(base_url, path)
         try:
-            r = session.head(url, headers=HEADERS, timeout=5)
+            r, final_url = _request_sitemap_url(session, "HEAD", url, timeout=5)
             if r.status_code == 200:
-                logger.info("Sitemap found: %s", url)
+                logger.info("Sitemap found: %s", final_url)
                 if on_status:
-                    on_status(f"Sitemap found: {url}")
-                return url
+                    on_status(f"Sitemap found: {final_url}")
+                return final_url
             if r.status_code == 405:
                 logger.debug("HEAD 405 for %s, fallback to GET", url)
-                r_get = session.get(url, headers=HEADERS, timeout=5)
+                r_get, final_url = _request_sitemap_url(session, "GET", url, timeout=5)
                 if r_get.status_code == 200:
-                    logger.info("Sitemap found (via GET): %s", url)
+                    logger.info("Sitemap found (via GET): %s", final_url)
                     if on_status:
-                        on_status(f"Sitemap found: {url}")
-                    return url
-        except OSError:
+                        on_status(f"Sitemap found: {final_url}")
+                    return final_url
+        except (requests.exceptions.RequestException, OSError):
             try:
-                r_get = session.get(url, headers=HEADERS, timeout=5)
+                r_get, final_url = _request_sitemap_url(session, "GET", url, timeout=5)
                 if r_get.status_code == 200:
-                    logger.info("Sitemap found (via GET fallback): %s", url)
+                    logger.info("Sitemap found (via GET fallback): %s", final_url)
                     if on_status:
-                        on_status(f"Sitemap found: {url}")
-                    return url
-            except OSError:
+                        on_status(f"Sitemap found: {final_url}")
+                    return final_url
+            except (requests.exceptions.RequestException, OSError):
                 continue
 
     logger.warning("No sitemap found automatically for %s", base_url)

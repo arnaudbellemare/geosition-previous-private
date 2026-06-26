@@ -41,7 +41,7 @@ def build_weekly_evidence_report(
     sources: dict[str, Any] = {}
     action_items: list[str] = []
 
-    audit = run_full_audit(url, use_cache=True)
+    audit = run_full_audit(url, use_cache=False)
     metrics.append(
         WeeklyEvidenceMetric(
             key="geo_audit_score",
@@ -303,7 +303,7 @@ def _run_optional_benchmark(
         competitors=competitors,
         answers=answer_rows,
         audit_url=url,
-        use_cache=True,
+        use_cache=False,
         store=benchmark_store,
     )
     return {

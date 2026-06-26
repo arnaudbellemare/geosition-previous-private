@@ -1792,6 +1792,25 @@ class TestFetchSitemap:
         assert urls[1].lastmod == "2024-01-01"
 
     @patch("geo_optimizer.core.llms_generator.create_session_with_retry")
+    def test_fetch_sitemap_follows_same_domain_redirect(self, mock_create):
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <url><loc>https://example.com/redirected-page</loc></url>
+        </urlset>"""
+        mock_session = MagicMock()
+        redirect_resp = Mock(status_code=301, headers={"Location": "/sitemap-index.xml"})
+        final_resp = Mock(status_code=200, headers={})
+        final_resp.content = xml.encode()
+        final_resp.raise_for_status = Mock()
+        mock_session.get.side_effect = [redirect_resp, final_resp]
+        mock_create.return_value = mock_session
+
+        urls = fetch_sitemap("https://example.com/sitemap.xml")
+
+        assert [entry.url for entry in urls] == ["https://example.com/redirected-page"]
+        assert mock_session.get.call_args_list[0].kwargs["allow_redirects"] is False
+
+    @patch("geo_optimizer.core.llms_generator.create_session_with_retry")
     def test_sitemap_index(self, mock_create):
         """Sitemap index should recursively fetch sub-sitemaps."""
         index_xml = """<?xml version="1.0" encoding="UTF-8"?>
@@ -1962,6 +1981,22 @@ class TestDiscoverSitemap:
         url = discover_sitemap("https://example.com", on_status=msgs.append)
         assert url is not None
         assert any("Sitemap found" in m for m in msgs)
+
+    @patch("geo_optimizer.core.llms_generator.create_session_with_retry")
+    def test_discover_from_common_path_redirect(self, mock_create):
+        mock_session = MagicMock()
+        robots_resp = Mock()
+        robots_resp.text = "User-agent: *\nDisallow:\n"
+        redirect_resp = Mock(status_code=301, headers={"Location": "/sitemap-index.xml"})
+        final_resp = Mock(status_code=200, headers={})
+        mock_session.get.return_value = robots_resp
+        mock_session.head.side_effect = [redirect_resp, final_resp]
+        mock_create.return_value = mock_session
+
+        url = discover_sitemap("https://example.com")
+
+        assert url == "https://example.com/sitemap-index.xml"
+        assert mock_session.head.call_args_list[0].kwargs["allow_redirects"] is False
 
 
 # ============================================================================

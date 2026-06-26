@@ -459,6 +459,7 @@ def test_site_audit_records_platform_run(tmp_path):
         )
         result = service.run_site_audit(token, domain="velora.example")
 
+    mock_audit.assert_called_once_with("https://velora.example", use_cache=False)
     assert result["run"]["kind"] == "audit"
     assert result["run"]["status"] == "completed"
     assert result["run"]["score"] == 88
@@ -535,7 +536,7 @@ def test_sitemap_audit_records_page_results(tmp_path):
 
     run_batch.assert_called_once_with(
         "https://velora.example/sitemap.xml",
-        use_cache=True,
+        use_cache=False,
         max_urls=2,
         concurrency=3,
     )
@@ -1498,6 +1499,60 @@ def test_collection_run_endpoint_requires_worker_token_and_claims_queue(tmp_path
     runs = client.get("/api/v1/runs?kind=collection", headers=headers).json()["runs"]
     assert runs[0]["status"] == "completed"
     assert len(runs) == 1
+
+
+def test_platform_sitemap_audit_run_now_does_not_call_asyncio_run_in_event_loop(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "lead@velora.example", "password": "password123", "org_name": "Velora"},
+    )
+    token = reg.json()["session"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    added = client.post("/api/v1/domains", json={"domain": "velora.example"}, headers=headers)
+    platform_routes._service.store.mark_domain_verified(added.json()["domain"]["domain_id"], method="manual-test")
+
+    from geo_optimizer.models.results import BatchAuditPageResult, BatchAuditResult
+
+    batch = BatchAuditResult(
+        sitemap_url="https://velora.example/sitemap.xml",
+        discovered_urls=1,
+        audited_urls=1,
+        successful_urls=1,
+        average_score=87,
+        average_band="excellent",
+        pages=[
+            BatchAuditPageResult(
+                url="https://velora.example/",
+                score=87,
+                band="excellent",
+                recommendations=["Keep llms.txt fresh"],
+            )
+        ],
+    )
+
+    with patch("geo_optimizer.saas.service.run_batch_audit", return_value=batch):
+        response = client.post(
+            "/api/v1/audit/sitemap",
+            json={
+                "domain": "velora.example",
+                "sitemap_url": "https://velora.example/sitemap.xml",
+                "max_urls": 1,
+                "run_now": True,
+            },
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+    assert response.json()["pages"][0]["recommendations"] == ["Keep llms.txt fresh"]
 
 
 def test_platform_api_rejects_unknown_verification_method(tmp_path, monkeypatch):
