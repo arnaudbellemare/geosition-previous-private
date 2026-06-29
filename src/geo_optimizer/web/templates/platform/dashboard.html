@@ -44,14 +44,14 @@
       <div class="container audit-canvas">
         <section class="audit-hero dash-panel dash-welcome" id="overview">
           <div class="audit-page-copy">
-            <p class="auth-step">Step 3 of 4 · Verify domain</p>
+            <p class="auth-step" id="onboarding-step-label">Step 3 of 4 · Verify domain</p>
             <h1>{{ORG_NAME}} visibility audit</h1>
             <p class="audit-url"><span aria-hidden="true">◎</span> https://{{EMAIL_DOMAIN}}</p>
             <div class="audit-chip-row" aria-label="Workspace setup">
-              <span>Domain entered</span>
-              <span>Account created</span>
-              <span class="current">Verify ownership</span>
-              <span>Benchmark and track value</span>
+              <span data-onboarding-chip="domain">Domain entered</span>
+              <span data-onboarding-chip="account">Account created</span>
+              <span class="current" data-onboarding-chip="verify">Verify ownership</span>
+              <span data-onboarding-chip="benchmark">Benchmark and track value</span>
             </div>
           </div>
           <div class="audit-score-ring" id="overall-score-ring" style="--score: 0">
@@ -758,6 +758,13 @@
       if (banner) banner.hidden = !locked;
       var nextAction = document.getElementById('growth-next-action');
       if (nextAction) nextAction.textContent = locked ? 'Verify' : 'Benchmark';
+      var stepLabel = document.getElementById('onboarding-step-label');
+      if (stepLabel) stepLabel.textContent = locked ? 'Step 3 of 4 · Verify domain' : 'Step 4 of 4 · Benchmark and track value';
+      document.querySelectorAll('[data-onboarding-chip]').forEach(function (chip) {
+        var key = chip.getAttribute('data-onboarding-chip');
+        chip.classList.toggle('current', locked ? key === 'verify' : key === 'benchmark');
+        chip.classList.toggle('complete', locked ? key === 'domain' || key === 'account' : key !== 'benchmark');
+      });
       document.querySelectorAll('[data-requires-verify]').forEach(function (el) {
         el.classList.toggle('is-locked', locked);
         el.querySelectorAll('button, input, textarea, select').forEach(function (ctrl) {
@@ -1020,17 +1027,24 @@
         : (run.result_summary || data.reason || 'Collection status updated.');
       refreshCollectionStatus(domain);
     };
+    function renderReportText(value) {
+      return String(value || '')
+        .replace(/\\r\\n/g, '\n')
+        .replace(/\\n/g, '\n')
+        .replace(/\\t/g, '\t');
+    }
     document.getElementById('run-audit').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
       const res = await fetch('/api/v1/audit', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
       const data = await readApiResponse(res);
-      document.getElementById('audit-out').textContent = res.ok
+      var auditText = res.ok
         ? (
             data.error
               ? data.error + '\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
               : 'Score: ' + data.score + '/100 (' + data.band + ')\\nBefore/after proof: URL deltas from page audits and prompt deltas from benchmark or Index evidence.\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
           )
         : (data.detail || JSON.stringify(data));
+      document.getElementById('audit-out').textContent = renderReportText(auditText);
       if (res.ok) {
         setOverallScore(Number(data.score || 0));
         setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.score || 0)))) + '%');
@@ -1054,16 +1068,16 @@
       });
       const data = await readApiResponse(res);
       if (!res.ok) {
-        out.textContent = data.detail || JSON.stringify(data);
+        out.textContent = renderReportText(data.detail || JSON.stringify(data));
         return;
       }
-      out.textContent = data.error
+      out.textContent = renderReportText(data.error
         ? data.error
         : (
             data.status === 'queued'
               ? 'Page audit queued for ' + data.sitemap_url + '. A GEOSITION worker will update this list.'
               : 'Average score: ' + data.average_score + '/100 (' + data.average_band + ') · ' + data.audited_urls + ' pages audited.'
-          );
+          ));
       if (data.storage_warning) out.textContent += '\n' + data.storage_warning;
       renderSitemapPages(data.pages || []);
       if (data.average_score !== undefined) {
@@ -1097,12 +1111,13 @@
         body: JSON.stringify({ domain, answers, lighthouse_provider: 'none' }),
       });
       const data = await readApiResponse(res);
-      document.getElementById('weekly-report-out').textContent = res.ok
+      var weeklyText = res.ok
         ? 'Score: ' + data.score + '/100 (' + data.band + ')\\n' + data.summary
           + '\\nBefore/after proof: URL deltas from page audits and prompt deltas from benchmark or Index evidence.'
           + (data.collection_mode === 'stored_evidence_fallback' ? '\\nUsing stored evidence because live collection was unavailable.' : '')
           + (data.persistence_warning ? '\\n' + data.persistence_warning : '')
         : (data.detail || JSON.stringify(data));
+      document.getElementById('weekly-report-out').textContent = renderReportText(weeklyText);
       if (res.ok) {
         refreshLists();
       }
