@@ -4619,6 +4619,215 @@ h1, h2, h3, h4 {
   color: #6c6c70;
 }
 
+.audit-result {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 0.85rem;
+  color: #4b4b4f;
+}
+
+.audit-result-empty {
+  min-height: 5rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px dashed var(--audit-line);
+  border-radius: 8px;
+  background: rgba(250, 250, 249, 0.66);
+  color: #8a8a8f;
+  font-size: 0.92rem;
+}
+
+.audit-result-empty p {
+  margin: 0;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+
+.audit-result-header {
+  display: grid;
+  grid-template-columns: minmax(8.25rem, 0.28fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+.audit-score-stamp,
+.audit-proof-ledger,
+.audit-recommendations {
+  border: 1px solid var(--audit-line);
+  border-radius: 8px;
+  background: rgba(250, 250, 249, 0.76);
+}
+
+.audit-score-stamp {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 8rem;
+  padding: 1rem;
+}
+
+.audit-score-stamp span,
+.audit-proof-ledger span {
+  color: #8c8c90;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.audit-score-stamp strong {
+  margin-top: 0.3rem;
+  color: #3f403f;
+  font-size: clamp(2.35rem, 6vw, 4.25rem);
+  font-weight: 760;
+  line-height: 0.92;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-score-stamp em {
+  margin-top: 0.35rem;
+  color: #79797d;
+  font-size: 0.9rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.audit-result-copy {
+  display: grid;
+  align-content: center;
+  min-height: 8rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--audit-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.audit-result-copy h3 {
+  margin: 0;
+  color: #464649;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.audit-result-copy p,
+.audit-result-muted {
+  margin: 0.45rem 0 0;
+  color: #77777c;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.audit-proof-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+.audit-proof-ledger > div {
+  padding: 0.9rem 1rem;
+}
+
+.audit-proof-ledger > div + div {
+  border-left: 1px solid var(--audit-line);
+}
+
+.audit-proof-ledger strong {
+  display: block;
+  margin-top: 0.25rem;
+  color: #4d4d51;
+  font-size: 1rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-proof-ledger p {
+  margin: 0.3rem 0 0;
+  color: #85858a;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.audit-recommendations {
+  padding: 1rem;
+}
+
+.audit-recommendations h4 {
+  margin: 0 0 0.75rem;
+  color: #4e4e52;
+  font-size: 0.92rem;
+}
+
+.audit-recommendations ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-recommendations li {
+  display: grid;
+  grid-template-columns: 1.7rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  border-top: 1px dotted var(--audit-line);
+}
+
+.audit-recommendations li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.audit-recommendations li:last-child {
+  padding-bottom: 0;
+}
+
+.audit-recommendations li span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--audit-line);
+  border-radius: 999px;
+  color: #66666a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-recommendations li p {
+  margin: 0;
+  color: #58585c;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.audit-result-excellent .audit-score-stamp {
+  border-color: rgba(24, 90, 64, 0.22);
+  background: rgba(24, 90, 64, 0.06);
+}
+
+.audit-result-good .audit-score-stamp {
+  border-color: rgba(88, 100, 76, 0.22);
+  background: rgba(88, 100, 76, 0.07);
+}
+
+.audit-result-foundation .audit-score-stamp {
+  border-color: rgba(133, 104, 43, 0.24);
+  background: rgba(133, 104, 43, 0.07);
+}
+
+.audit-result-critical .audit-score-stamp,
+.audit-result-failed .audit-score-stamp,
+.audit-result-error {
+  border-color: rgba(138, 47, 32, 0.22);
+  background: rgba(138, 47, 32, 0.06);
+}
+
 .audit-domain-list {
   padding-left: 0;
   list-style: none;
@@ -4837,6 +5046,20 @@ h1, h2, h3, h4 {
   .audit-console .visibility-metrics.compact,
   .visibility-columns {
     grid-template-columns: 1fr;
+  }
+
+  .audit-result-header,
+  .audit-proof-ledger {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-score-stamp {
+    min-height: auto;
+  }
+
+  .audit-proof-ledger > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--audit-line);
   }
 
   .page-audit-row {

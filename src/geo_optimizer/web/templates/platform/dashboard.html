@@ -193,7 +193,9 @@
               </div>
               <button id="run-audit" type="button">Run audit</button>
             </div>
-            <pre id="audit-out" class="msg"></pre>
+            <div id="audit-out" class="audit-result audit-result-empty" aria-live="polite">
+              <p>Run an audit to turn crawler, schema, content, and AI-readiness checks into a fix list.</p>
+            </div>
           </section>
 
           <section class="dash-panel audit-panel-large" data-requires-verify id="pages">
@@ -775,6 +777,23 @@
         el.classList.toggle('is-disabled', locked);
       });
     }
+    function updateDomainStatusNote(domain, verified) {
+      var note = document.getElementById('domain-status-note');
+      if (!note || !domain) return;
+      var title = note.querySelector('strong');
+      var items = note.querySelectorAll('li');
+      if (verified) {
+        if (title) title.textContent = domain + ' is verified.';
+        if (items[0]) items[0].textContent = 'Run a GEO site audit to capture the current score and fix queue.';
+        if (items[1]) items[1].textContent = 'Run page audits from the sitemap to collect URL-level issues.';
+        if (items[2]) items[2].textContent = 'Run benchmarks weekly to prove before/after movement by URL and prompt.';
+      } else {
+        if (title) title.textContent = domain + ' is added. Verify it next.';
+        if (items[0]) items[0].textContent = 'Choose DNS TXT or HTTPS file from the pending domain above.';
+        if (items[1]) items[1].textContent = 'Add that record or file in your website/DNS provider.';
+        if (items[2]) items[2].textContent = 'Click Check DNS or Check HTTPS file here. Once verified, audits and benchmarks unlock.';
+      }
+    }
 
     async function refreshVisibilitySummary(domain) {
       var empty = document.getElementById('visibility-empty');
@@ -946,6 +965,7 @@
       var hasVerified = (d.domains || []).some(function (dom) { return dom.status === 'verified'; });
       setWorkspaceLocked(!hasVerified);
       var activeDomain = hasVerified ? d.primary_verified_domain : '';
+      updateDomainStatusNote(activeDomain || initialDomainFromUrl || (d.domains && d.domains[0] ? d.domains[0].domain : ''), hasVerified);
       refreshVisibilitySummary(activeDomain);
       refreshCollectionStatus(activeDomain);
       refreshPageAudits(activeDomain);
@@ -1033,18 +1053,101 @@
         .replace(/\\n/g, '\n')
         .replace(/\\t/g, '\t');
     }
+    function appendText(parent, tagName, text, className) {
+      var el = document.createElement(tagName);
+      if (className) el.className = className;
+      el.textContent = renderReportText(text);
+      parent.appendChild(el);
+      return el;
+    }
+    function scoreTone(score, band, hasError) {
+      if (hasError || band === 'failed') return 'failed';
+      if (score >= 86 || band === 'excellent') return 'excellent';
+      if (score >= 68 || band === 'good') return 'good';
+      if (score >= 36 || band === 'foundation') return 'foundation';
+      return 'critical';
+    }
+    function renderAuditResult(data, ok) {
+      var root = document.getElementById('audit-out');
+      while (root.firstChild) root.removeChild(root.firstChild);
+      root.className = 'audit-result';
+      if (!ok) {
+        root.classList.add('audit-result-error');
+        appendText(root, 'strong', 'Audit could not run');
+        appendText(root, 'p', data.detail || JSON.stringify(data), 'audit-result-muted');
+        return;
+      }
+
+      var score = Number(data.score || 0);
+      var band = data.band || (data.error ? 'failed' : 'pending');
+      var tone = scoreTone(score, band, Boolean(data.error));
+      root.classList.add('audit-result-' + tone);
+
+      var header = document.createElement('div');
+      header.className = 'audit-result-header';
+      root.appendChild(header);
+
+      var scoreBox = document.createElement('div');
+      scoreBox.className = 'audit-score-stamp';
+      appendText(scoreBox, 'span', data.error ? 'Audit blocked' : 'Score:');
+      appendText(scoreBox, 'strong', String(score));
+      appendText(scoreBox, 'em', '/100 · ' + band);
+      header.appendChild(scoreBox);
+
+      var copy = document.createElement('div');
+      copy.className = 'audit-result-copy';
+      appendText(copy, 'h3', data.error ? 'Scanner needs access before GEOSITION can score this site.' : 'Visibility baseline captured.');
+      appendText(
+        copy,
+        'p',
+        data.error
+          ? data.error
+          : 'GEOSITION saved this run as the before state. Apply the fixes below, then re-run audits and benchmarks to prove movement by URL and prompt.'
+      );
+      header.appendChild(copy);
+
+      var proof = document.createElement('div');
+      proof.className = 'audit-proof-ledger';
+      var before = document.createElement('div');
+      appendText(before, 'span', 'Before');
+      appendText(before, 'strong', data.error ? 'No reachable baseline' : score + '/100 ' + band);
+      appendText(before, 'p', data.url || 'Verified homepage audit');
+      proof.appendChild(before);
+      var after = document.createElement('div');
+      appendText(after, 'span', 'After');
+      appendText(after, 'strong', 'Re-run to prove delta');
+      appendText(after, 'p', 'Page audits and AI benchmarks will show which URLs and prompts improved.');
+      proof.appendChild(after);
+      root.appendChild(proof);
+
+      var recs = (data.recommendations || []).slice(0, 6);
+      var listBlock = document.createElement('div');
+      listBlock.className = 'audit-recommendations';
+      appendText(listBlock, 'h4', recs.length ? 'Fix queue' : 'No immediate fixes returned');
+      if (recs.length) {
+        var list = document.createElement('ul');
+        recs.forEach(function (rec, index) {
+          var item = document.createElement('li');
+          var marker = document.createElement('span');
+          marker.textContent = String(index + 1);
+          item.appendChild(marker);
+          appendText(item, 'p', rec);
+          list.appendChild(item);
+        });
+        listBlock.appendChild(list);
+      } else {
+        appendText(listBlock, 'p', 'Run a benchmark next so GEOSITION can compare prompt visibility against competitors.', 'audit-result-muted');
+      }
+      root.appendChild(listBlock);
+    }
     document.getElementById('run-audit').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
+      var auditOut = document.getElementById('audit-out');
+      auditOut.className = 'audit-result audit-result-empty';
+      auditOut.textContent = 'Running live GEO audit...';
       const res = await fetch('/api/v1/audit', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
       const data = await readApiResponse(res);
-      var auditText = res.ok
-        ? (
-            data.error
-              ? data.error + '\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
-              : 'Score: ' + data.score + '/100 (' + data.band + ')\\nBefore/after proof: URL deltas from page audits and prompt deltas from benchmark or Index evidence.\\n' + (data.recommendations || []).slice(0, 5).join('\\n')
-          )
-        : (data.detail || JSON.stringify(data));
-      document.getElementById('audit-out').textContent = renderReportText(auditText);
+      renderAuditResult(data, res.ok);
       if (res.ok) {
         setOverallScore(Number(data.score || 0));
         setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.score || 0)))) + '%');
