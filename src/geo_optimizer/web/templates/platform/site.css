@@ -6994,10 +6994,14 @@ body.skill-modal-open {
   margin-bottom: 1.2rem;
 }
 
+.first-run-head .audit-status-pill {
+  margin-bottom: 0.7rem;
+}
+
 .first-run-head h2 {
-  margin: 0.45rem 0 0;
+  margin: 0;
   font-size: clamp(1.35rem, 2vw, 2rem);
-  line-height: 1.06;
+  line-height: 1.12;
   color: #1f1f22;
 }
 
