@@ -7149,3 +7149,181 @@ body.skill-modal-open {
     border-right: 0;
   }
 }
+
+/* Dashboard process polish: keep the first-run workflow compact, legible, and stateful. */
+.audit-console .audit-priorities {
+  display: none;
+}
+
+.audit-console .first-run-loop {
+  margin-top: 1.15rem;
+  padding: 1.35rem;
+  border-color: rgba(34, 34, 38, 0.1);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.audit-console .first-run-head {
+  display: grid;
+  grid-template-columns: minmax(0, 0.62fr) minmax(18rem, 0.38fr);
+  gap: 1.25rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.audit-console .first-run-head .audit-status-pill {
+  margin-bottom: 0.6rem;
+}
+
+.audit-console .first-run-head h2 {
+  margin: 0;
+  max-width: 42rem;
+  color: #202124;
+  font-size: 1.72rem;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.audit-console .first-run-head p {
+  margin: 0;
+  color: #65666a;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.audit-console .first-run-steps {
+  position: relative;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(34, 34, 38, 0.1);
+  border-radius: 8px;
+  background: #fbfbfa;
+}
+
+.audit-console .first-run-steps li {
+  position: relative;
+  min-height: 10.5rem;
+  padding: 1rem;
+  border-right: 1px solid rgba(34, 34, 38, 0.08);
+  background: #fafaf8;
+}
+
+.audit-console .first-run-steps li:last-child {
+  border-right: 0;
+}
+
+.audit-console .first-run-steps li::after {
+  content: "";
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  top: 3.08rem;
+  height: 1px;
+  background: rgba(34, 34, 38, 0.12);
+}
+
+.audit-console .first-run-steps li > span {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.15rem;
+  height: 2.15rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid rgba(34, 34, 38, 0.12);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #2e3031;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.audit-console .first-run-steps strong {
+  display: block;
+  margin: 0;
+  color: #2a2b2d;
+  font-size: 0.98rem;
+  line-height: 1.22;
+}
+
+.audit-console .first-run-steps p {
+  margin: 0.42rem 0 0;
+  color: #6b6c70;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.audit-console .first-run-steps li.is-locked {
+  opacity: 0.56;
+}
+
+.audit-console .audit-dashboard-grid {
+  margin-top: 1.45rem;
+}
+
+.audit-console .audit-panel-head {
+  gap: 1rem;
+}
+
+.audit-console .dash-panel h2,
+.audit-console .dash-panel h3 {
+  text-wrap: balance;
+}
+
+.audit-console .dash-panel .msg {
+  text-wrap: pretty;
+}
+
+.audit-console .skill-modal-panel {
+  box-shadow: 0 24px 80px rgba(18, 18, 20, 0.22);
+}
+
+@media (max-width: 1180px) {
+  .audit-console .first-run-head {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-console .first-run-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .audit-console .first-run-steps li:nth-child(3n) {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .audit-console .first-run-head h2 {
+    font-size: 1.42rem;
+  }
+
+  .audit-console .first-run-loop {
+    padding: 1rem;
+  }
+
+  .audit-console .first-run-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-console .first-run-steps li {
+    min-height: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(34, 34, 38, 0.08);
+  }
+
+  .audit-console .first-run-steps li:last-child {
+    border-bottom: 0;
+  }
+
+  .audit-console .first-run-steps li::after {
+    display: none;
+  }
+}
