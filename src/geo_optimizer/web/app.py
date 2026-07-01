@@ -44,7 +44,7 @@ app = FastAPI(
     title="GEOSITION",
     description="Audit your website's visibility to AI search engines",
     version=__version__,
-    docs_url="/docs",
+    docs_url="/api/docs",
     redoc_url=None,
 )
 
@@ -415,10 +415,12 @@ _DOCS_PAGES = {
     "ai-bots-reference": "AI Bots Reference",
     "ci-cd": "CI/CD Integration",
     "scoring-rubric": "Scoring Rubric",
+    "skill-files": "Skill Files",
     "troubleshooting": "Troubleshooting",
 }
 
 
+@app.get("/docs", response_class=HTMLResponse)
 @app.get("/docs/", response_class=HTMLResponse)
 async def docs_index(request: Request):
     """Documentation index — redirect to the main docs page."""

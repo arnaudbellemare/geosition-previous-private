@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png?v=geosition-icon-20260617" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260629-first-run-spacing" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260630-docs-skill-files" />
 </head>
 <body>
   <div class="dash-shell audit-console">
@@ -365,31 +365,31 @@
     <div class="skill-modal-backdrop" data-skill-close></div>
     <section class="skill-modal-panel">
       <div class="skill-modal-head">
-        <span>AI TOOL HANDOFF</span>
+        <span>CLIENT IMPLEMENTATION HANDOFF</span>
         <button id="close-skill-modal" type="button" aria-label="Close skill file instructions">Close</button>
       </div>
       <h2 id="skill-modal-title">Copy Skill Files</h2>
       <p>
-        Each pattern highlights the files that matter most: core AI logic, agent implementations, tool definitions,
-        CLI commands, and GEOSITION skill contracts.
+        Skill Files give an AI coding tool the GEOSITION context it needs to help implement fixes for this
+        workspace: the audit workflow, important code paths, CLI commands, docs, and the proof loop clients pay for.
       </p>
       <ol class="skill-modal-steps">
         <li>
-          <strong>Click Copy Skill Files in the toolbar</strong>
-          <span>Copy the curated GEOSITION AI context bundle for this workspace.</span>
+          <strong>Copy the workspace bundle</strong>
+          <span>It includes the files and docs an AI tool should use as source-of-truth context.</span>
         </li>
         <li>
-          <strong>Paste into Cursor, Claude, or any AI tool</strong>
-          <span>The AI receives the code paths, docs, and operating context it needs.</span>
+          <strong>Paste it into Cursor, Claude, or any AI tool</strong>
+          <span>The AI can then help fix pages using GEOSITION evidence instead of guessing.</span>
         </li>
         <li>
-          <strong>Iterate with GEOSITION AI</strong>
-          <span>Free workspaces include the core bundle. Paid access is for recurring GEOSITION AI automation: extension skills, scheduled CLI runs, and weekly client proof reports.</span>
+          <strong>Fix, re-run, and prove movement</strong>
+          <span>Free users get the manual bundle. Paid access is for recurring GEOSITION AI automation: extension skills, scheduled CLI runs, and weekly client proof reports.</span>
         </li>
       </ol>
       <div class="skill-modal-actions">
         <button id="copy-skill-files-modal" type="button">Copy Skill Files</button>
-        <a href="/docs" target="_blank" rel="noreferrer">Open docs</a>
+        <a href="/docs/skill-files" target="_blank" rel="noreferrer">What are Skill Files?</a>
       </div>
       <textarea id="skill-files-manual" readonly aria-label="GEOSITION skill files context"></textarea>
     </section>
@@ -436,6 +436,52 @@
       'Suggested prompt:',
       'You are working inside GEOSITION AI. Use the listed files as the source of truth. Help improve the verified domain by running the CLI/MCP workflow, reading audit evidence, proposing concrete fixes, and validating whether GEO, SEO, CRO, crawler access, schema, and AI citation readiness improve over time.'
     ].join('\\n');
+
+    SKILL_FILES_CONTEXT = [
+      'GEOSITION AI SKILL FILES',
+      '',
+      'Use this as a handoff bundle for Cursor, Claude, Codex, or another AI implementation tool.',
+      '',
+      'Client value:',
+      '- Gives the AI the GEOSITION workflow, code paths, docs, and guardrails before it suggests changes.',
+      '- Helps turn audit findings into concrete fixes for crawler access, schema, metadata, content, and benchmarks.',
+      '- Keeps the loop measurable: verify -> audit -> page audit -> benchmark -> fix -> re-run -> report delta.',
+      '',
+      'Free vs paid:',
+      '- Free workspaces: copy this core bundle and run the workflow manually.',
+      '- Paid access: recurring GEOSITION AI automation, extension skills, scheduled CLI runs, and weekly before/after client reports.',
+      '',
+      'Core AI logic:',
+      '- src/geo_optimizer/core/audit.py',
+      '- src/geo_optimizer/core/batch_audit.py',
+      '- src/geo_optimizer/core/citability/',
+      '- src/geo_optimizer/core/benchmark/',
+      '- src/geo_optimizer/core/collection/',
+      '',
+      'Agent and tool definitions:',
+      '- src/geo_optimizer/mcp/server.py',
+      '- src/geo_optimizer/skills/catalog/',
+      '- src/geo_optimizer/cli/main.py',
+      '- src/geo_optimizer/cli/audit_cmd.py',
+      '- src/geo_optimizer/cli/geosition_cmd.py',
+      '',
+      'Platform and SaaS flow:',
+      '- src/geo_optimizer/saas/service.py',
+      '- src/geo_optimizer/saas/store.py',
+      '- src/geo_optimizer/saas/supabase_store.py',
+      '- src/geo_optimizer/web/platform_routes.py',
+      '- src/geo_optimizer/web/templates/platform/dashboard.html',
+      '',
+      'Docs to keep open:',
+      '- docs/geo-audit.md',
+      '- docs/scoring-rubric.md',
+      '- docs/mcp-server.md',
+      '- docs/PLATFORM.md',
+      '- src/geo_optimizer/web/docs/skill-files.md',
+      '',
+      'Suggested prompt:',
+      'Use this GEOSITION Skill Files bundle as source-of-truth context. Help improve this verified domain by reading audit evidence, prioritizing the highest-impact fixes, changing the right files, and telling me what to re-run to prove the before/after delta.'
+    ].join('\n');
 
     function token() {
       return '';

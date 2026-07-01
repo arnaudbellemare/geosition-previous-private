@@ -6814,21 +6814,19 @@ h1, h2, h3, h4 {
   position: absolute;
   inset: 0;
   background: rgba(22, 22, 24, 0.34);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .skill-modal-panel {
   position: relative;
   z-index: 1;
-  width: min(39rem, 100%);
-  max-height: min(82vh, 46rem);
+  width: min(45rem, 100%);
+  max-height: min(86vh, 48rem);
   overflow: auto;
   border: 1px solid rgba(26, 26, 28, 0.12);
   border-radius: 8px;
   background: #fffffd;
-  box-shadow: 0 28px 90px rgba(18, 18, 20, 0.18);
-  padding: 1.1rem;
+  box-shadow: 0 24px 72px rgba(18, 18, 20, 0.18);
+  padding: 1.25rem;
   color: #343438;
 }
 
@@ -6841,7 +6839,7 @@ h1, h2, h3, h4 {
 }
 
 .skill-modal-head span {
-  font-family: "JetBrains Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.72rem;
   color: #8d8d91;
   letter-spacing: 0;
@@ -6850,12 +6848,15 @@ h1, h2, h3, h4 {
 .skill-modal-head button,
 .skill-modal-actions button,
 .skill-modal-actions a {
-  min-height: 2.25rem;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
   border: 1px solid rgba(34, 34, 38, 0.16);
+  border-radius: 8px;
   background: #fff;
   color: #444448;
-  padding: 0 0.8rem;
+  padding: 0 0.85rem;
   font: inherit;
   font-size: 0.86rem;
   font-weight: 650;
@@ -6863,50 +6864,54 @@ h1, h2, h3, h4 {
 }
 
 .skill-modal h2 {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.65rem;
   color: #242427;
-  font-size: clamp(1.6rem, 2.8vw, 2.15rem);
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
   line-height: 1.08;
   letter-spacing: 0;
 }
 
 .skill-modal p {
   margin: 0;
-  max-width: 35rem;
+  max-width: 39rem;
   color: #67676c;
-  line-height: 1.6;
+  line-height: 1.58;
+  text-wrap: pretty;
 }
 
 .skill-modal-steps {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.7rem;
   margin: 1.15rem 0;
   padding: 0;
   list-style: none;
+  counter-reset: skill-step;
 }
 
 .skill-modal-steps li {
+  counter-increment: skill-step;
   display: grid;
-  grid-template-columns: 2rem 1fr;
-  gap: 0.7rem;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  gap: 0.75rem;
   align-items: start;
   border: 1px solid rgba(34, 34, 38, 0.1);
   border-radius: 8px;
   background: #f7f7f5;
-  padding: 0.82rem;
+  padding: 0.85rem;
 }
 
 .skill-modal-steps li::before {
-  content: counter(list-item);
+  content: counter(skill-step);
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid rgba(34, 34, 38, 0.12);
   border-radius: 50%;
   background: #fff;
   color: #2f2f33;
   font-weight: 750;
-  border: 1px solid rgba(34, 34, 38, 0.12);
+  font-variant-numeric: tabular-nums;
 }
 
 .skill-modal-steps strong,
@@ -6916,12 +6921,12 @@ h1, h2, h3, h4 {
 
 .skill-modal-steps strong {
   color: #333337;
-  font-size: 0.94rem;
+  font-size: 0.96rem;
 }
 
 .skill-modal-steps span {
   color: #707075;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   line-height: 1.45;
 }
 
@@ -6940,17 +6945,18 @@ h1, h2, h3, h4 {
 
 #skill-files-manual {
   width: 100%;
-  min-height: 7rem;
-  margin-top: 0.85rem;
+  min-height: 8.5rem;
+  margin-top: 0.9rem;
   border: 1px solid rgba(34, 34, 38, 0.12);
   border-radius: 8px;
   background: #f7f7f5;
   color: #56565a;
-  padding: 0.8rem;
+  padding: 0.85rem;
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.76rem;
-  line-height: 1.45;
+  font-size: 0.78rem;
+  line-height: 1.5;
   resize: vertical;
+  white-space: pre;
 }
 
 .skill-copy-toast {
@@ -6980,6 +6986,16 @@ body.skill-modal-open {
 
   .skill-modal-panel {
     max-height: 88vh;
+    padding: 1rem;
+  }
+
+  .skill-modal-steps li {
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+  }
+
+  .skill-modal-steps li::before {
+    width: 1.9rem;
+    height: 1.9rem;
   }
 }
 .first-run-loop {
