@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png?v=geosition-icon-20260617" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260701-locked-dashboard" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260701-domain-gate" />
 </head>
 <body>
   <div class="dash-shell audit-console">
@@ -34,9 +34,9 @@
         <a href="#schema">Schema</a>
       </nav>
       <div class="audit-actions">
-        <button class="audit-action audit-action-primary" id="copy-skill-files" type="button">Copy Skill Files</button>
+        <button class="audit-action audit-action-primary" id="copy-skill-files" type="button">Skill files</button>
         <a class="audit-action" href="/platform/index">Export</a>
-        <button class="audit-action" id="new-audit" type="button">New Audit</button>
+        <button class="audit-action" id="new-audit" type="button">Audit</button>
         <button class="audit-action muted" id="logout" type="button">Sign out</button>
       </div>
     </header>
@@ -60,38 +60,40 @@
           </div>
         </section>
 
-        <section class="audit-score-strip" data-requires-verify aria-label="Visibility score summary">
-          <div class="audit-score-tile">
-            <strong id="visibility-citation-rate">--</strong>
-            <span>Citation share</span>
-            <i style="--bar: 0%"></i>
-          </div>
-          <div class="audit-score-tile">
-            <strong id="visibility-score">--</strong>
-            <span>Benchmark</span>
-            <i style="--bar: 0%"></i>
-          </div>
-          <div class="audit-score-tile">
-            <strong id="visibility-sample">--</strong>
-            <span>Answers</span>
-            <i style="--bar: 0%"></i>
-          </div>
-          <div class="audit-score-tile">
-            <strong id="index-citation-rate">{{INDEX_CITATION_RATE}}</strong>
-            <span>Index rate</span>
-            <i style="--bar: 0%"></i>
-          </div>
-          <div class="audit-score-tile">
-            <strong id="top-value-units">{{INDEX_VALUE_UNITS}}</strong>
-            <span>Value units</span>
-            <i style="--bar: 0%"></i>
-          </div>
-        </section>
+        <div class="audit-results-gate" id="results-gate">
+          <section class="audit-score-strip" data-requires-verify aria-label="Visibility score summary">
+            <div class="audit-score-tile">
+              <strong id="visibility-citation-rate">--</strong>
+              <span>Citation share</span>
+              <i style="--bar: 0%"></i>
+            </div>
+            <div class="audit-score-tile">
+              <strong id="visibility-score">--</strong>
+              <span>Benchmark</span>
+              <i style="--bar: 0%"></i>
+            </div>
+            <div class="audit-score-tile">
+              <strong id="visibility-sample">--</strong>
+              <span>Answers</span>
+              <i style="--bar: 0%"></i>
+            </div>
+            <div class="audit-score-tile">
+              <strong id="index-citation-rate">{{INDEX_CITATION_RATE}}</strong>
+              <span>Index rate</span>
+              <i style="--bar: 0%"></i>
+            </div>
+            <div class="audit-score-tile">
+              <strong id="top-value-units">{{INDEX_VALUE_UNITS}}</strong>
+              <span>Value units</span>
+              <i style="--bar: 0%"></i>
+            </div>
+          </section>
 
-        <div id="verify-banner" class="verify-banner audit-lock-card" hidden>
-          <small>Verify ownership</small>
-          <strong>Connect this domain to unlock results.</strong>
-          <span>Add the DNS TXT record or HTTPS verification file. Once verified, GEOSITION shows scores, page issues, AI visibility benchmarks, and before/after updates.</span>
+          <div id="verify-banner" class="verify-banner audit-lock-card" hidden>
+            <small>Domain access required</small>
+            <strong>Verify ownership to unlock live GEOSITION metrics.</strong>
+            <span>Add the DNS TXT record or HTTPS verification file. Once verified, this area becomes your scores, page issues, AI visibility benchmarks, and before/after updates.</span>
+          </div>
         </div>
 
         <section class="locked-results-preview" id="locked-results-preview" aria-label="What unlocks after verification" hidden>
