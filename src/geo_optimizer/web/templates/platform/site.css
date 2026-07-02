@@ -8006,3 +8006,41 @@ body.workspace-locked .audit-console #new-audit {
     padding: 0.9rem !important;
   }
 }
+
+/* Dashboard control alignment: keep tab and button labels optically centered. */
+.audit-console .audit-tabs {
+  align-items: center !important;
+  min-height: 2.5rem !important;
+  padding: 0.16rem !important;
+}
+
+.audit-console .audit-tabs a {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 2.15rem !important;
+  min-height: 2.15rem !important;
+  padding: 0.08rem 0.7rem 0 !important;
+  border-radius: 8px !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.audit-console .audit-actions {
+  align-items: center !important;
+}
+
+.audit-console .audit-action,
+.audit-console .dash-panel button,
+.audit-console .verify-actions .verify-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 2rem !important;
+  min-height: 2rem !important;
+  padding-top: 0.08rem !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
