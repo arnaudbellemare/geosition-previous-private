@@ -9,9 +9,9 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png?v=geosition-icon-20260617" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260701-apple-lock" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260701-no-lock-flash" />
 </head>
-<body>
+<body{{BODY_ATTR}}>
   <div class="dash-shell audit-console">
     <header class="dash-top audit-topbar">
       <a class="audit-search-brand" href="/platform" aria-label="GEOSITION platform">
@@ -89,7 +89,7 @@
             </div>
           </section>
 
-          <div id="verify-banner" class="verify-banner audit-lock-card" hidden>
+          <div id="verify-banner" class="verify-banner audit-lock-card"{{VERIFY_BANNER_ATTR}}>
             <small>Domain access required</small>
             <strong>Verify ownership to unlock live GEOSITION metrics.</strong>
             <span>Add the DNS TXT record or HTTPS verification file. Once verified, this area becomes your scores, page issues, AI visibility benchmarks, and before/after updates.</span>

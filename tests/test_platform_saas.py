@@ -1118,6 +1118,8 @@ def test_platform_domain_first_signup_flow(tmp_path, monkeypatch):
     dashboard = client.get("/platform/dashboard?domain=flowco.test", headers={"Authorization": f"Bearer {token}"})
 
     assert dashboard.status_code == 200
+    assert '<body class="workspace-locked">' in dashboard.text
+    assert '<div id="verify-banner" class="verify-banner audit-lock-card">' in dashboard.text
     assert "Step 3 of 4" in dashboard.text
     assert "_geo-verify.flowco.test" in dashboard.text
     assert "https://flowco.test/.well-known/geo-verify.txt" in dashboard.text
@@ -1628,6 +1630,8 @@ def test_platform_dashboard_keeps_pending_domain_verification_instructions(tmp_p
     response = client.get("/platform/dashboard", headers=headers)
 
     assert response.status_code == 200
+    assert '<body class="workspace-locked">' in response.text
+    assert '<div id="verify-banner" class="verify-banner audit-lock-card">' in response.text
     assert "domain-row-pending" in response.text
     assert "_geo-verify.gestionvelora.com" in response.text
     assert "https://gestionvelora.com/.well-known/geo-verify.txt" in response.text
