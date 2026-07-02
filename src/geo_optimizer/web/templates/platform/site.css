@@ -7518,3 +7518,181 @@ body.skill-modal-open {
     font-size: 0.82rem;
   }
 }
+
+/* Locked dashboard: short onboarding first, results after verification. */
+.audit-console .locked-results-preview[hidden] {
+  display: none;
+}
+
+body.workspace-locked .audit-console .audit-main {
+  padding-top: 1.6rem;
+}
+
+body.workspace-locked .audit-console .audit-hero {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  padding: 2rem 2.2rem;
+}
+
+body.workspace-locked .audit-console .audit-score-ring,
+body.workspace-locked .audit-console .audit-score-strip,
+body.workspace-locked .audit-console .first-run-loop,
+body.workspace-locked .audit-console .audit-dashboard-grid > [data-requires-verify] {
+  display: none;
+}
+
+body.workspace-locked .audit-console .audit-dashboard-grid {
+  grid-template-columns: minmax(0, 56rem);
+  justify-content: center;
+  max-width: 56rem;
+  margin: 1rem auto 0;
+}
+
+body.workspace-locked .audit-console #verify {
+  min-height: 0;
+}
+
+body.workspace-locked .audit-console #verify,
+body.workspace-locked .audit-console .verify-banner,
+body.workspace-locked .audit-console .locked-results-preview {
+  width: min(56rem, 100%);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.audit-console .verify-banner.audit-lock-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.52fr) minmax(0, 0.48fr);
+  gap: 0.9rem 1.4rem;
+  align-items: center;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid rgba(34, 34, 38, 0.1);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #242529;
+  box-shadow: none;
+}
+
+.audit-console .verify-banner.audit-lock-card small {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #66686d;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.audit-console .verify-banner.audit-lock-card strong {
+  max-width: none;
+  margin: 0;
+  color: #1f2023;
+  font-family: var(--font);
+  font-size: 1.08rem;
+  font-weight: 760;
+  line-height: 1.25;
+}
+
+.audit-console .verify-banner.audit-lock-card span {
+  max-width: none;
+  margin: 0;
+  color: #696b70;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  line-height: 1.48;
+  text-transform: none;
+  text-wrap: pretty;
+}
+
+.audit-console .locked-results-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.audit-console .locked-results-preview article {
+  min-height: 7.25rem;
+  padding: 0.95rem;
+  border: 1px solid rgba(34, 34, 38, 0.09);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.audit-console .locked-results-preview span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  margin-bottom: 0.65rem;
+  border: 1px solid rgba(34, 34, 38, 0.1);
+  border-radius: 999px;
+  background: #f8f8f6;
+  color: #66686d;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.audit-console .locked-results-preview strong {
+  display: block;
+  color: #303236;
+  font-size: 0.92rem;
+  line-height: 1.2;
+}
+
+.audit-console .locked-results-preview p {
+  margin: 0.4rem 0 0;
+  color: #76787d;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.audit-console .audit-action,
+.audit-console .dash-panel button,
+.audit-console .verify-actions .verify-btn {
+  min-height: 2.2rem;
+  border-radius: 7px;
+  font-size: 0.84rem;
+}
+
+.audit-console .audit-action-primary {
+  padding-right: 0.95rem;
+  padding-left: 0.95rem;
+  background: #202124;
+  border-color: #202124;
+  color: #fff;
+}
+
+.audit-console .dash-panel button:not(:disabled),
+.audit-console .verify-actions .verify-btn:not(:disabled) {
+  color: #3f4146;
+  background: #ffffff;
+  border-color: rgba(34, 34, 38, 0.14);
+}
+
+.audit-console .dash-panel button:not(:disabled):hover,
+.audit-console .verify-actions .verify-btn:not(:disabled):hover {
+  color: #202124;
+  border-color: rgba(34, 34, 38, 0.24);
+}
+
+.audit-console .dash-panel button:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  body.workspace-locked .audit-console .audit-hero {
+    padding: 1.35rem;
+  }
+
+  .audit-console .verify-banner.audit-lock-card,
+  .audit-console .locked-results-preview {
+    grid-template-columns: 1fr;
+  }
+}

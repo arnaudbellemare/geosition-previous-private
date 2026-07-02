@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="/platform/assets/apple-touch-icon.png?v=geosition-icon-20260617" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@18..72,400;18..72,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260701-dashboard-chrome" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260701-locked-dashboard" />
 </head>
 <body>
   <div class="dash-shell audit-console">
@@ -89,10 +89,28 @@
         </section>
 
         <div id="verify-banner" class="verify-banner audit-lock-card" hidden>
-          <small>DOMAIN ACCESS REQUIRED</small>
-          <strong>This dashboard is locked until ownership is verified.</strong>
-          <span>Use DNS TXT or HTTPS file verification below. After verification, GEOSITION unlocks benchmarks, GEO/SEO/CRO audits, competitor charts, reports, and value tracking.</span>
+          <small>Verify ownership</small>
+          <strong>Connect this domain to unlock results.</strong>
+          <span>Add the DNS TXT record or HTTPS verification file. Once verified, GEOSITION shows scores, page issues, AI visibility benchmarks, and before/after updates.</span>
         </div>
+
+        <section class="locked-results-preview" id="locked-results-preview" aria-label="What unlocks after verification" hidden>
+          <article>
+            <span>1</span>
+            <strong>Live scores</strong>
+            <p>See citation share, benchmark score, page health, and crawler access in one glance.</p>
+          </article>
+          <article>
+            <span>2</span>
+            <strong>Fix list</strong>
+            <p>Get the specific pages, metadata, schema, and crawler issues that need work first.</p>
+          </article>
+          <article>
+            <span>3</span>
+            <strong>Weekly movement</strong>
+            <p>Track what improved by URL and prompt after fixes ship.</p>
+          </article>
+        </section>
 
         <section class="first-run-loop dash-panel" aria-labelledby="first-run-title">
           <div class="first-run-head">
@@ -781,8 +799,11 @@
       if (button && !button.disabled) button.focus();
     };
     function setWorkspaceLocked(locked) {
+      document.body.classList.toggle('workspace-locked', locked);
       var banner = document.getElementById('verify-banner');
       if (banner) banner.hidden = !locked;
+      var preview = document.getElementById('locked-results-preview');
+      if (preview) preview.hidden = !locked;
       var nextAction = document.getElementById('growth-next-action');
       if (nextAction) nextAction.textContent = locked ? 'Verify' : 'Benchmark';
       var stepLabel = document.getElementById('onboarding-step-label');
