@@ -1124,6 +1124,11 @@ def test_platform_domain_first_signup_flow(tmp_path, monkeypatch):
     assert "_geo-verify.flowco.test" in dashboard.text
     assert "https://flowco.test/.well-known/geo-verify.txt" in dashboard.text
     assert "geo-verify=" in dashboard.text
+    assert "Option 1 · DNS TXT record" in dashboard.text
+    assert "Name / Host" in dashboard.text
+    assert "Value / Content" in dashboard.text
+    assert "enter only" in dashboard.text
+    assert "Check DNS record" in dashboard.text
     assert "Benchmark and track value" in dashboard.text
     assert "Decision loop source: arXiv:2605.25517" in dashboard.text
     domains = client.get("/api/v1/dashboard", headers={"Authorization": f"Bearer {token}"}).json()["domains"]
@@ -1636,6 +1641,11 @@ def test_platform_dashboard_keeps_pending_domain_verification_instructions(tmp_p
     assert "_geo-verify.gestionvelora.com" in response.text
     assert "https://gestionvelora.com/.well-known/geo-verify.txt" in response.text
     assert verify_value in response.text
+    assert "Option 1 · DNS TXT record" in response.text
+    assert "Name / Host" in response.text
+    assert "Value / Content" in response.text
+    assert "enter only" in response.text
+    assert "Check DNS record" in response.text
     assert 'data-method="dns"' in response.text
     assert 'data-method="https"' in response.text
 

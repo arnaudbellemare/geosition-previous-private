@@ -255,14 +255,32 @@ def _domain_list_item(domain) -> str:
     dns_host = _html(dns_verify_hostname(domain.domain))
     verify_value = _html(f"geo-verify={domain.verify_token}")
     https_url = _html(https_verify_url(domain.domain))
+    short_dns_host = _html("_geo-verify")
     domain_id = int(domain.domain_id)
     return (
         f'<li class="domain-row domain-row-pending"><strong>{domain_name}</strong> · {status}'
         '<div class="domain-verify-inline">'
-        f"<div><span>DNS TXT</span><code>{dns_host}</code><em>=</em><code>{verify_value}</code></div>"
-        f"<div><span>HTTPS file</span><code>{https_url}</code><em>containing</em><code>{verify_value}</code></div>"
+        '<div class="verify-option verify-option-dns">'
+        '<span class="verify-option-title">Option 1 · DNS TXT record</span>'
+        '<p class="verify-option-copy">In your domain DNS settings, create one new TXT record with these fields.</p>'
+        '<dl class="verify-field-grid">'
+        '<div class="verify-field-row"><dt>Type</dt><dd><code>TXT</code></dd></div>'
+        f'<div class="verify-field-row"><dt>Name / Host</dt><dd><code>{dns_host}</code></dd></div>'
+        f'<div class="verify-field-row"><dt>Value / Content</dt><dd><code>{verify_value}</code></dd></div>'
+        '</dl>'
+        f'<p class="verify-provider-note">If your DNS provider already appends the domain, enter only '
+        f'<code>{short_dns_host}</code> for Name / Host.</p>'
+        '</div>'
+        '<div class="verify-option verify-option-https">'
+        '<span class="verify-option-title">Option 2 · HTTPS verification file</span>'
+        '<p class="verify-option-copy">If DNS is hard to change, upload this file on your website instead.</p>'
+        '<dl class="verify-field-grid">'
+        f'<div class="verify-field-row"><dt>File URL</dt><dd><code>{https_url}</code></dd></div>'
+        f'<div class="verify-field-row"><dt>File contents</dt><dd><code>{verify_value}</code></dd></div>'
+        '</dl>'
+        '</div>'
         '<div class="verify-actions">'
-        f'<button data-domain-id="{domain_id}" data-method="dns" class="verify-btn" type="button">Check DNS</button>'
+        f'<button data-domain-id="{domain_id}" data-method="dns" class="verify-btn" type="button">Check DNS record</button>'
         f'<button data-domain-id="{domain_id}" data-method="https" class="verify-btn" type="button">Check HTTPS file</button>'
         "</div></div></li>"
     )

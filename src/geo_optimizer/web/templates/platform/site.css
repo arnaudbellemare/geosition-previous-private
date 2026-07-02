@@ -8342,3 +8342,140 @@ body.workspace-locked .audit-console .domain-status-note strong {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Domain verification clarity: mirror DNS provider fields and use rectangular actions. */
+.audit-console .domain-verify-inline {
+  gap: 0.9rem !important;
+}
+
+.audit-console .verify-option {
+  display: grid !important;
+  gap: 0.62rem !important;
+  padding: 0.95rem !important;
+  border: 1px solid rgba(29, 29, 31, 0.08) !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+}
+
+.audit-console .verify-option-title {
+  color: #1d1d1f !important;
+  font-size: 0.95rem !important;
+  font-weight: 760 !important;
+  line-height: 1.2 !important;
+}
+
+.audit-console .verify-option-copy {
+  margin: 0 !important;
+  color: #6e6e73 !important;
+  font-size: 0.86rem !important;
+  font-weight: 480 !important;
+  line-height: 1.42 !important;
+}
+
+.audit-console .verify-field-grid {
+  display: grid !important;
+  gap: 0.42rem !important;
+  margin: 0 !important;
+}
+
+.audit-console .verify-field-row {
+  display: grid !important;
+  grid-template-columns: minmax(7.5rem, 0.25fr) minmax(0, 1fr) !important;
+  gap: 0.62rem !important;
+  align-items: stretch !important;
+  margin: 0 !important;
+}
+
+.audit-console .verify-field-row dt {
+  display: flex !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0.48rem 0.58rem !important;
+  border-radius: 8px !important;
+  background: #f5f5f7 !important;
+  color: #6e6e73 !important;
+  font-size: 0.78rem !important;
+  font-weight: 720 !important;
+  line-height: 1.2 !important;
+}
+
+.audit-console .verify-field-row dd {
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.audit-console .verify-field-row code {
+  display: block !important;
+  width: 100% !important;
+  min-height: 2.28rem !important;
+  padding: 0.52rem 0.62rem !important;
+  border: 1px solid rgba(29, 29, 31, 0.08) !important;
+  border-radius: 8px !important;
+  background: #f5f5f7 !important;
+  color: #1d1d1f !important;
+  font-size: 0.86rem !important;
+  line-height: 1.28 !important;
+  overflow-wrap: anywhere !important;
+  white-space: normal !important;
+}
+
+.audit-console .verify-provider-note {
+  margin: 0 !important;
+  padding: 0.58rem 0.68rem !important;
+  border: 1px solid rgba(0, 113, 227, 0.1) !important;
+  border-radius: 8px !important;
+  background: var(--audit-blue-soft, #f0f7ff) !important;
+  color: #0057b8 !important;
+  font-size: 0.82rem !important;
+  font-weight: 560 !important;
+  line-height: 1.4 !important;
+}
+
+.audit-console .verify-provider-note code {
+  display: inline !important;
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 0.08rem 0.28rem !important;
+  border: 1px solid rgba(0, 113, 227, 0.14) !important;
+  border-radius: 5px !important;
+  background: #ffffff !important;
+  color: #0057b8 !important;
+  font-size: 0.8rem !important;
+  white-space: nowrap !important;
+}
+
+body.workspace-locked .audit-console .domain-verify-inline > .verify-option {
+  padding: 0.95rem !important;
+  border: 1px solid rgba(29, 29, 31, 0.08) !important;
+  background: #ffffff !important;
+}
+
+body.workspace-locked .audit-console .domain-verify-inline > .verify-option:not(.verify-actions) {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+}
+
+body.workspace-locked .audit-console .verify-field-row {
+  grid-template-columns: minmax(7.5rem, 0.25fr) minmax(0, 1fr) !important;
+}
+
+body.workspace-locked .audit-console .verify-actions .verify-btn,
+.audit-console .verify-actions .verify-btn {
+  min-height: 2.42rem !important;
+  height: 2.42rem !important;
+  padding: 0.08rem 1rem 0 !important;
+  border-radius: 8px !important;
+  font-size: 0.84rem !important;
+  font-weight: 720 !important;
+}
+
+body.workspace-locked .audit-console .verify-actions .verify-btn {
+  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.14) !important;
+}
+
+@media (max-width: 760px) {
+  .audit-console .verify-field-row,
+  body.workspace-locked .audit-console .verify-field-row {
+    grid-template-columns: 1fr !important;
+  }
+}
