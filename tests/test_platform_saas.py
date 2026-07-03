@@ -1658,6 +1658,37 @@ def test_platform_dashboard_keeps_pending_domain_verification_instructions(tmp_p
     assert 'data-method="https"' in response.text
 
 
+def test_platform_dashboard_prefers_pending_website_domain_over_account_email_domain(tmp_path, monkeypatch):
+    """A Gmail/Outlook account should still see the owned website as the dashboard target."""
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    client = TestClient(web_app.app)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "owner@gmail.com",
+            "password": "password123",
+            "org_name": "Client Site",
+            "domain": "client-site.example",
+        },
+    )
+    token = reg.json()["session"]["token"]
+
+    response = client.get("/platform/dashboard", headers={"Authorization": f"Bearer {token}"})
+
+    assert response.status_code == 200
+    assert '<strong id="audit-domain-label">client-site.example</strong>' in response.text
+    assert "https://client-site.example" in response.text
+    assert 'id="domain-input" placeholder="www.yourcompany.com" value="client-site.example"' in response.text
+    assert 'placeholder="https://client-site.example/sitemap.xml"' in response.text
+    assert "Account email domain: <strong>gmail.com</strong>" in response.text
+
+
 def test_weekly_evidence_store_create_and_list(tmp_path):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)

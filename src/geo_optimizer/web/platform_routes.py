@@ -713,11 +713,13 @@ async def platform_dashboard_page(request: Request):
         return RedirectResponse("/platform/login", status_code=302)
     html = _render_template(request, "dashboard.html")
     has_verified_domain = any(domain.status == "verified" for domain in dash.domains)
+    display_domain = dash.primary_verified_domain or (dash.domains[0].domain if dash.domains else "")
     html = html.replace("{{BODY_ATTR}}", "" if has_verified_domain else ' class="workspace-locked"')
     html = html.replace("{{VERIFY_BANNER_ATTR}}", " hidden" if has_verified_domain else "")
     html = html.replace("{{ORG_NAME}}", _html(dash.organization.name))
     html = html.replace("{{EMAIL}}", _html(dash.user.email))
     html = html.replace("{{EMAIL_DOMAIN}}", _html(dash.organization.email_domain))
+    html = html.replace("{{DISPLAY_DOMAIN}}", _html(display_domain))
     domains_html = ""
     for domain in dash.domains:
         domains_html += _domain_list_item(domain)

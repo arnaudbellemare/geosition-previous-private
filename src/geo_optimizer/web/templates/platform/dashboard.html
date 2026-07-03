@@ -21,7 +21,7 @@
             <path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </span>
-        <strong id="audit-domain-label">{{EMAIL_DOMAIN}}</strong>
+        <strong id="audit-domain-label">{{DISPLAY_DOMAIN}}</strong>
         <em id="top-score-pill">--/100</em>
       </a>
       <nav class="audit-tabs" aria-label="Dashboard sections">
@@ -46,7 +46,7 @@
           <div class="audit-page-copy">
             <p class="auth-step" id="onboarding-step-label">Step 3 of 4 · Verify domain</p>
             <h1>{{ORG_NAME}} visibility audit</h1>
-            <p class="audit-url"><span aria-hidden="true">◎</span> https://{{EMAIL_DOMAIN}}</p>
+            <p class="audit-url"><span aria-hidden="true">◎</span> https://{{DISPLAY_DOMAIN}}</p>
             <div class="audit-chip-row" aria-label="Workspace setup">
               <span data-onboarding-chip="domain">Domain entered</span>
               <span data-onboarding-chip="account">Account created</span>
@@ -177,7 +177,7 @@
             <details class="domain-add-details">
               <summary>Add another domain</summary>
               <div class="row">
-                <input id="domain-input" placeholder="www.yourcompany.com" value="{{EMAIL_DOMAIN}}" />
+                <input id="domain-input" placeholder="www.yourcompany.com" value="{{DISPLAY_DOMAIN}}" />
                 <button id="add-domain" type="button">Add domain</button>
               </div>
               <div id="verify-panel"></div>
@@ -206,7 +206,7 @@
               <button id="run-sitemap-audit" type="button">Run page audit</button>
             </div>
             <div class="row">
-              <input id="sitemap-url" placeholder="https://{{EMAIL_DOMAIN}}/sitemap.xml" />
+              <input id="sitemap-url" placeholder="https://{{DISPLAY_DOMAIN}}/sitemap.xml" />
               <input id="sitemap-max-urls" inputmode="numeric" pattern="[0-9]*" value="10" aria-label="Maximum pages" />
             </div>
             <pre id="sitemap-audit-out" class="msg"></pre>
@@ -275,7 +275,7 @@
               <input id="index-query" placeholder="Best provider for ..." />
             </div>
             <div class="row">
-              <input id="index-cited-url" placeholder="https://{{EMAIL_DOMAIN}}/page" />
+              <input id="index-cited-url" placeholder="https://{{DISPLAY_DOMAIN}}/page" />
               <input id="index-rank" placeholder="Citation rank" />
               <button id="record-index-event" type="button">Record event</button>
             </div>
