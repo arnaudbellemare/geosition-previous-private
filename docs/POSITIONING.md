@@ -24,7 +24,7 @@ Position the hosted SaaS as **early access / roadmap**, not the primary promise 
 
 ## How it works (customer journey)
 
-1. **Join** — Work email → workspace on email domain → verify website (DNS/HTTPS).
+1. **Join** — Account email → workspace → verify website ownership (DNS/HTTPS).
 2. **Agents retrieve** — Fixed prompt set → collect answers → classify tasks → extract citations & competitors.
 3. **Get paid & get insights** — Benchmark run + site audit + exportable report (monetization rails TBD).
 

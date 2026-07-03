@@ -1,4 +1,4 @@
-"""Registration, login, sessions, and email-domain policy."""
+"""Registration, login, and sessions."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from geo_optimizer.models.config import BLOCKED_CONSUMER_EMAIL_DOMAINS, PLATFORM_SESSION_DAYS
+from geo_optimizer.models.config import PLATFORM_SESSION_DAYS
 from geo_optimizer.saas.models import Organization, PlatformUser, SessionInfo
 from geo_optimizer.saas.store import PlatformStore
 
@@ -47,11 +47,6 @@ def _hash_reset_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def is_consumer_email_domain(domain: str) -> bool:
-    """True if domain is a public mailbox provider."""
-    return domain.lower() in BLOCKED_CONSUMER_EMAIL_DOMAINS
-
-
 def register_user(
     store: PlatformStore,
     *,
@@ -59,7 +54,7 @@ def register_user(
     password: str,
     org_name: str = "",
 ) -> tuple[PlatformUser, Organization, SessionInfo]:
-    """Create user, organization (from email domain), and session."""
+    """Create user, organization, and session."""
     normalized = email.strip().lower()
     if not _EMAIL_RE.match(normalized):
         raise ValueError("Invalid email address")
@@ -67,12 +62,6 @@ def register_user(
         raise ValueError("Password must be at least 8 characters")
 
     domain = _email_domain(normalized)
-    if is_consumer_email_domain(domain):
-        raise ValueError(
-            f"Use a work email on your company domain (not {domain}). "
-            "Consumer email providers cannot create a workspace."
-        )
-
     if store.get_user_by_email(normalized):
         raise ValueError("An account with this email already exists")
 

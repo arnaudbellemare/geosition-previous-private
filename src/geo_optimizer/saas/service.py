@@ -518,14 +518,14 @@ class PlatformService:
         }
 
     def add_website_domain(self, token: str, domain: str) -> dict:
-        """Register website domain; must align with workspace email domain."""
-        user, org = self.require_session(token)
+        """Register a website domain.
+
+        Account email and website ownership are separate: users may sign up with
+        Gmail, Outlook, or another mailbox, then prove site ownership with DNS or
+        HTTPS verification.
+        """
+        _user, org = self.require_session(token)
         normalized = self._normalize_domain(domain)
-        if not self._domain_allowed_for_org(normalized, org.email_domain):
-            raise ValueError(
-                f"Website domain must match your work email domain ({org.email_domain}), "
-                f"e.g. {org.email_domain} or www.{org.email_domain}. You entered {normalized}."
-            )
         verify_token = generate_verify_token()
         record = self.store.add_domain(org.org_id, normalized, verify_token)
         return {
@@ -1621,11 +1621,11 @@ class PlatformService:
         raise ValueError(f"Domain {domain} is not verified. Complete DNS or HTTPS verification first.")
 
     def _require_any_verified_domain(self, org_id: int) -> None:
-        """Workspace features need at least one verified domain on the work email."""
+        """Workspace features need at least one verified website domain."""
         for record in self.store.list_domains(org_id):
             if record.status == "verified":
                 return
-        raise ValueError("Verify your work-email domain before using standings, citations, audits, or benchmarks.")
+        raise ValueError("Verify a website domain before using standings, citations, audits, or benchmarks.")
 
     def _primary_domain(self, org_id: int) -> str:
         """Return the first verified domain, falling back to the first added domain."""
@@ -1774,15 +1774,6 @@ class PlatformService:
         if cited_rank:
             units += max(0.5, 4.0 / cited_rank)
         return round(units * confidence, 2)
-
-    @staticmethod
-    def _domain_allowed_for_org(domain: str, email_domain: str) -> bool:
-        """Allow apex, www, or other subdomains of the workspace email domain."""
-        if domain == email_domain:
-            return True
-        if domain == f"www.{email_domain}":
-            return True
-        return domain.endswith(f".{email_domain}")
 
     @staticmethod
     def _auto_collection_enabled() -> bool:

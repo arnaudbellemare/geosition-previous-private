@@ -56,11 +56,15 @@ def test_https_domain_verification_reports_safe_fetch_failure():
     assert message == "Timeout"
 
 
-def test_register_rejects_gmail(tmp_path):
+@pytest.mark.parametrize("email", ["user@gmail.com", "owner@outlook.com"])
+def test_register_allows_consumer_email_accounts(tmp_path, email):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
-    with pytest.raises(ValueError, match="work email"):
-        service.register(email="user@gmail.com", password="password123")
+    registered = service.register(email=email, password="password123", org_name="Client")
+    logged_in = service.login(email=email, password="password123")
+
+    assert registered["user"]["email"] == email
+    assert logged_in["user"]["email"] == email
 
 
 def test_register_and_session(tmp_path):
@@ -358,13 +362,16 @@ def test_password_reset_does_not_expose_development_link_on_vercel(tmp_path, mon
     assert reset["message"] == "Password reset email is not configured yet. Contact support."
 
 
-def test_domain_must_match_email_domain(tmp_path):
+def test_consumer_email_account_can_add_owned_website_domain(tmp_path):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
-    out = service.register(email="owner@velora.example", password="password123")
+    out = service.register(email="owner@gmail.com", password="password123", org_name="Velora")
     token = out["session"]["token"]
-    with pytest.raises(ValueError, match="must match"):
-        service.add_website_domain(token, "other.example")
+    info = service.add_website_domain(token, "velora.example")
+
+    assert info["domain"]["domain"] == "velora.example"
+    assert info["dns_host"] == "_geo-verify.velora.example"
+    assert info["dns_value"].startswith("geo-verify=")
 
 
 def test_gestionvelora_www_domain_allowed(tmp_path):
@@ -383,7 +390,7 @@ def test_competitor_requires_verified_domain(tmp_path):
     out = service.register(email="owner@velora.example", password="password123")
     token = out["session"]["token"]
     service.add_website_domain(token, "velora.example")
-    with pytest.raises(ValueError, match="Verify your work-email domain"):
+    with pytest.raises(ValueError, match="Verify a website domain"):
         service.add_competitor(token, "rivala.example")
 
 
@@ -1100,12 +1107,13 @@ def test_platform_domain_first_signup_flow(tmp_path, monkeypatch):
     register = client.get("/platform/register?domain=flowco.test")
     assert register.status_code == 200
     assert "Domain to track first" in register.text
+    assert "Account email" in register.text
     assert "Create account and continue" in register.text
 
     reg = client.post(
         "/api/v1/auth/register",
         json={
-            "email": "lead@flowco.test",
+            "email": "lead@gmail.com",
             "password": "password123",
             "org_name": "FlowCo",
             "domain": "flowco.test",

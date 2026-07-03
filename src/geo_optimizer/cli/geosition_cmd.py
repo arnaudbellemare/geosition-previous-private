@@ -547,7 +547,7 @@ def wizard(ctx: click.Context, output_dir: Optional[str], demo: bool) -> None:
         domain = click.prompt("Domain", default=domain_default)
     else:
         domain = click.prompt("Domain")
-    email = click.prompt("Work email")
+    email = click.prompt("Account email")
     url = _normalize_url(domain)
     slug = _slug_from_target(url)
     token = f"geosition-verify-{secrets.token_hex(8)}"

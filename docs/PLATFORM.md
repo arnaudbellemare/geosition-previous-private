@@ -1,6 +1,6 @@
 # GEOSITION Platform (SaaS MVP)
 
-Multi-tenant workspace: work-email signup, domain verification, GEO audit, AI benchmark runs, and GEOSITION
+Multi-tenant workspace: account-email signup, domain verification, GEO audit, AI benchmark runs, and GEOSITION
 Index telemetry for observed AI answer usage.
 
 ## Storage tiers
@@ -97,9 +97,9 @@ Open:
 
 ## Flow
 
-1. **Register** with `you@yourcompany.com` (consumer domains like Gmail are blocked).
-2. Workspace is created for email domain `yourcompany.com`.
-3. **Add website** `yourcompany.com` (must match email domain).
+1. **Register** with any email you can access, including Gmail, Outlook, or a company email.
+2. Workspace is created for that account email.
+3. **Add website** `yourcompany.com`; it does not need to match the account email domain.
 4. **Verify** via DNS TXT on `_geo-verify.yourcompany.com` or HTTPS `/.well-known/geo-verify.txt`.
 5. Add **competitors** and **prompts**.
 6. Paste **answers.json** (from `geo benchmark collect` or geo-aeo-tracker export) and **Run benchmark**.

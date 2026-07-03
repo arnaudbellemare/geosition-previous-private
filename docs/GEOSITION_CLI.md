@@ -20,7 +20,7 @@ geosition doctor
 `geosition wizard` guides a user through the path agencies and operators expect:
 
 1. Domain
-2. Work email
+2. Account email
 3. Domain verification instructions
 4. Audit run
 5. Competitor list
