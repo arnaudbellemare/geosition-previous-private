@@ -279,7 +279,8 @@ class PlatformService:
         user, org = self.require_session(token)
         domains = self.store.list_domains(org.org_id)
         verified = [d for d in domains if d.status == "verified"]
-        primary = verified[0].domain if verified else (domains[0].domain if domains else "")
+        primary_verified = verified[0].domain if verified else ""
+        target_domain = primary_verified or (domains[0].domain if domains else "")
         return PlatformDashboard(
             organization=org,
             user=user,
@@ -288,10 +289,11 @@ class PlatformService:
             prompts=self.store.list_prompts(org.org_id),
             recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
             recent_runs=self.store.list_runs(org.org_id),
-            recent_page_audits=self._dashboard_page_audits(org.org_id, domain=primary),
-            recent_weekly_reports=self._dashboard_weekly_reports(org.org_id, domain=primary),
-            index_summary=self._dashboard_index_summary(org.org_id, domain=primary),
-            primary_verified_domain=primary,
+            recent_page_audits=self._dashboard_page_audits(org.org_id, domain=target_domain),
+            recent_weekly_reports=self._dashboard_weekly_reports(org.org_id, domain=target_domain),
+            index_summary=self._dashboard_index_summary(org.org_id, domain=target_domain),
+            primary_verified_domain=primary_verified,
+            target_domain=target_domain,
         )
 
     def _dashboard_page_audits(self, org_id: int, *, domain: str) -> list:

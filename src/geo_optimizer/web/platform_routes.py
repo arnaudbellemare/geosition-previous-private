@@ -713,7 +713,7 @@ async def platform_dashboard_page(request: Request):
         return RedirectResponse("/platform/login", status_code=302)
     html = _render_template(request, "dashboard.html")
     has_verified_domain = any(domain.status == "verified" for domain in dash.domains)
-    display_domain = dash.primary_verified_domain or (dash.domains[0].domain if dash.domains else "")
+    display_domain = dash.target_domain
     html = html.replace("{{BODY_ATTR}}", "" if has_verified_domain else ' class="workspace-locked"')
     html = html.replace("{{VERIFY_BANNER_ATTR}}", " hidden" if has_verified_domain else "")
     html = html.replace("{{ORG_NAME}}", _html(dash.organization.name))
@@ -876,6 +876,7 @@ async def api_me(token: str = Depends(require_token)):
             "slug": dash.organization.slug,
         },
         "primary_verified_domain": dash.primary_verified_domain,
+        "target_domain": dash.target_domain,
     }
 
 
@@ -897,6 +898,7 @@ async def api_dashboard(token: str = Depends(require_token)):
         "user": asdict(dash.user),
         "domains": [asdict(d) for d in dash.domains],
         "primary_verified_domain": dash.primary_verified_domain,
+        "target_domain": dash.target_domain,
         "competitors": [asdict(c) for c in dash.competitors],
         "prompts": [asdict(p) for p in dash.prompts],
         "recent_benchmarks": [asdict(b) for b in dash.recent_benchmarks],
@@ -960,6 +962,8 @@ async def api_add_domain(body: DomainBody, token: str = Depends(require_write_to
         return _get_service().add_website_domain(token, body.domain)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
 
 
 @router.post("/api/v1/domains/{domain_id}/verify")
@@ -968,22 +972,34 @@ async def api_verify_domain(domain_id: int, body: VerifyBody, token: str = Depen
         return _get_service().check_domain_verification(token, domain_id, method=body.method)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
 
 
 @router.post("/api/v1/competitors")
 async def api_add_competitor(body: CompetitorBody, token: str = Depends(require_write_token)):
-    return _get_service().add_competitor(token, body.domain)
+    try:
+        return _get_service().add_competitor(token, body.domain)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
 
 
 @router.post("/api/v1/prompts")
 async def api_add_prompt(body: PromptBody, token: str = Depends(require_write_token)):
-    return _get_service().add_prompt(
-        token,
-        query_text=body.query_text,
-        external_id=body.external_id,
-        query_class=body.query_class,
-        keyword_topic=body.keyword_topic,
-    )
+    try:
+        return _get_service().add_prompt(
+            token,
+            query_text=body.query_text,
+            external_id=body.external_id,
+            query_class=body.query_class,
+            keyword_topic=body.keyword_topic,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
 
 
 @router.post("/api/v1/audit")
@@ -1171,6 +1187,8 @@ async def api_index_event(body: IndexEventBody, token: str = Depends(require_wri
         return _get_service().record_agent_usage(token, event=payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
 
 
 @router.post("/api/v1/index/crawler-log")
@@ -1184,6 +1202,8 @@ async def api_index_crawler_log(body: IndexCrawlerLogBody, token: str = Depends(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
 
 
 @router.post("/api/v1/benchmark/run")

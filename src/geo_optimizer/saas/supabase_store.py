@@ -27,7 +27,7 @@ from geo_optimizer.saas.models import (
     WeeklyEvidenceMetric,
     WeeklyEvidenceRun,
 )
-from geo_optimizer.saas.store import _int_or_none, _normalize_domain, _slugify
+from geo_optimizer.saas.store import _int_or_none, _normalize_domain, _prompt_external_id, _slugify
 
 _TABLE_USERS = "geo_platform_users"
 _TABLE_ORGS = "geo_organizations"
@@ -299,6 +299,22 @@ class SupabasePlatformStore:
 
     def add_domain(self, org_id: int, domain: str, verify_token: str) -> VerifiedDomain:
         normalized = _normalize_domain(domain)
+        existing = self._request(
+            "GET",
+            _TABLE_DOMAINS,
+            params={"org_id": f"eq.{org_id}", "domain": f"eq.{normalized}", "limit": "1"},
+        )
+        if existing:
+            row = existing[0]
+            if row.get("status") == "verified":
+                return self._row_domain(row)
+            rows = self._request(
+                "PATCH",
+                _TABLE_DOMAINS,
+                params={"id": f"eq.{row['id']}"},
+                json_body={"status": "pending", "verify_token": verify_token, "verify_method": "dns"},
+            )
+            return self._row_domain(rows[0])
         rows = self._request(
             "POST",
             _TABLE_DOMAINS,
@@ -338,6 +354,13 @@ class SupabasePlatformStore:
 
     def add_competitor(self, org_id: int, domain: str) -> OrgCompetitor:
         normalized = _normalize_domain(domain)
+        existing = self._request(
+            "GET",
+            _TABLE_COMPETITORS,
+            params={"org_id": f"eq.{org_id}", "domain": f"eq.{normalized}", "limit": "1"},
+        )
+        if existing:
+            return OrgCompetitor(competitor_id=int(existing[0]["id"]), org_id=org_id, domain=normalized)
         rows = self._request(
             "POST",
             _TABLE_COMPETITORS,
@@ -361,7 +384,26 @@ class SupabasePlatformStore:
         persona: str = "",
         country: str = "",
     ) -> OrgPrompt:
-        ext = external_id or f"p{abs(hash(query_text)) % 10_000_000}"
+        ext = external_id or _prompt_external_id(query_text)
+        existing = self._request(
+            "GET",
+            _TABLE_PROMPTS,
+            params={"org_id": f"eq.{org_id}", "external_id": f"eq.{ext}", "limit": "1"},
+        )
+        if existing:
+            rows = self._request(
+                "PATCH",
+                _TABLE_PROMPTS,
+                params={"id": f"eq.{existing[0]['id']}"},
+                json_body={
+                    "query_text": query_text,
+                    "query_class": query_class,
+                    "keyword_topic": keyword_topic,
+                    "persona": persona,
+                    "country": country,
+                },
+            )
+            return self._row_prompt(rows[0])
         rows = self._request(
             "POST",
             _TABLE_PROMPTS,

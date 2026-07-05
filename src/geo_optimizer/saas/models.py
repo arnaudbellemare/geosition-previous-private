@@ -211,3 +211,4 @@ class PlatformDashboard:
     recent_weekly_reports: list[WeeklyEvidenceRun] = field(default_factory=list)
     index_summary: IndexTelemetrySummary = field(default_factory=IndexTelemetrySummary)
     primary_verified_domain: str = ""
+    target_domain: str = ""

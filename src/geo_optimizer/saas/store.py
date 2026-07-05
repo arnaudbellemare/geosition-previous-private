@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -61,6 +62,13 @@ def _normalize_domain(domain: str) -> str:
 def _slugify(value: str) -> str:
     slug = _SLUG_RE.sub("-", value.lower()).strip("-")
     return slug[:48] or "org"
+
+
+def _prompt_external_id(query_text: str) -> str:
+    """Stable generated prompt id for stores that upsert on external_id."""
+    normalized = " ".join(query_text.strip().lower().split())
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
+    return f"p{digest}"
 
 
 def _int_or_none(value: object) -> int | None:
@@ -459,7 +467,7 @@ class PlatformStore:
             pass  # allow www or subdomains after verify — still allow add; verify proves control
         created_at = _now_iso()
         with self._connect() as conn:
-            cursor = conn.execute(
+            conn.execute(
                 """
                 INSERT INTO verified_domains (
                     org_id, domain, status, verify_token, verify_method, created_at
@@ -468,22 +476,11 @@ class PlatformStore:
                 """,
                 (org_id, normalized, verify_token, created_at),
             )
-            if cursor.lastrowid:
-                domain_id = int(cursor.lastrowid)
-            else:
-                row = conn.execute(
-                    "SELECT id FROM verified_domains WHERE org_id = ? AND domain = ?",
-                    (org_id, normalized),
-                ).fetchone()
-                domain_id = int(row["id"])
-        return VerifiedDomain(
-            domain_id=domain_id,
-            org_id=org_id,
-            domain=normalized,
-            status="pending",
-            verify_token=verify_token,
-            created_at=created_at,
-        )
+            row = conn.execute(
+                "SELECT * FROM verified_domains WHERE org_id = ? AND domain = ?",
+                (org_id, normalized),
+            ).fetchone()
+        return self._row_domain(row)
 
     def _org_email_domain(self, org_id: int) -> str:
         with self._connect() as conn:
@@ -556,7 +553,7 @@ class PlatformStore:
         persona: str = "",
         country: str = "",
     ) -> OrgPrompt:
-        ext = external_id or f"p{abs(hash(query_text)) % 10_000_000}"
+        ext = external_id or _prompt_external_id(query_text)
         with self._connect() as conn:
             cursor = conn.execute(
                 """

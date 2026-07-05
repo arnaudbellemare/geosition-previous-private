@@ -13,6 +13,7 @@ from geo_optimizer.saas.auth import hash_password, verify_password
 from geo_optimizer.saas.domain_verify import verify_https_file
 from geo_optimizer.saas.service import PlatformService
 from geo_optimizer.saas.store import PlatformStore
+from geo_optimizer.saas.supabase_store import SupabasePlatformStore
 
 _PLATFORM_TEMPLATE_DIR = Path("src/geo_optimizer/web/templates/platform")
 
@@ -168,6 +169,33 @@ def test_auth_routes_return_json_when_platform_storage_is_unavailable(path, payl
     assert response.status_code == 503
     assert response.headers["content-type"].startswith("application/json")
     assert "SUPABASE_SERVICE_ROLE_KEY" in response.json()["detail"]
+
+
+def test_platform_write_routes_return_json_when_storage_fails(tmp_path, monkeypatch):
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    db = tmp_path / "platform.db"
+    service = PlatformService(PlatformStore(db))
+    platform_routes._service = service
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    token = registered["session"]["token"]
+
+    def fail_add_competitor(*_args, **_kwargs):
+        raise RuntimeError("Supabase POST geo_org_competitors failed")
+
+    monkeypatch.setattr(service, "add_competitor", fail_add_competitor)
+    client = TestClient(web_app.app)
+
+    response = client.post(
+        "/api/v1/competitors",
+        json={"domain": "rival.example"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 503
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.json()["detail"] == "Platform storage is unavailable. Check the server database configuration and try again."
 
 
 def test_platform_auth_templates_parse_non_json_api_errors():
@@ -372,6 +400,88 @@ def test_consumer_email_account_can_add_owned_website_domain(tmp_path):
     assert info["domain"]["domain"] == "velora.example"
     assert info["dns_host"] == "_geo-verify.velora.example"
     assert info["dns_value"].startswith("geo-verify=")
+
+
+def test_platform_store_generated_prompt_ids_are_stable_and_idempotent(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    org_id = registered["organization"]["org_id"]
+
+    first = store.add_prompt(org_id, external_id="", query_text="Best AI visibility platform?")
+    second = store.add_prompt(org_id, external_id="", query_text="Best AI visibility platform?")
+
+    assert first.external_id == second.external_id
+    assert first.prompt_id == second.prompt_id
+    assert [prompt.query_text for prompt in store.list_prompts(org_id)] == ["Best AI visibility platform?"]
+
+
+def test_platform_store_duplicate_domain_and_competitor_writes_are_idempotent(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    registered = service.register(email="owner@example.com", password="password123", org_name="Example")
+    org_id = registered["organization"]["org_id"]
+
+    first_domain = store.add_domain(org_id, "example.com", "first-token")
+    second_domain = store.add_domain(org_id, "https://example.com/path", "second-token")
+    first_competitor = store.add_competitor(org_id, "rival.example")
+    second_competitor = store.add_competitor(org_id, "https://rival.example/page")
+
+    assert first_domain.domain_id == second_domain.domain_id
+    assert second_domain.verify_token == "second-token"
+    assert [domain.domain for domain in store.list_domains(org_id)] == ["example.com"]
+    assert first_competitor.competitor_id == second_competitor.competitor_id
+    assert [competitor.domain for competitor in store.list_competitors(org_id)] == ["rival.example"]
+
+
+def test_supabase_prompt_write_updates_existing_generated_external_id(monkeypatch):
+    store = object.__new__(SupabasePlatformStore)
+    calls = []
+
+    def fake_request(method, table, *, params=None, json_body=None, prefer="return=representation"):
+        calls.append({"method": method, "table": table, "params": params, "json_body": json_body, "prefer": prefer})
+        if method == "GET":
+            return [
+                {
+                    "id": 42,
+                    "org_id": 7,
+                    "external_id": str(params["external_id"]).replace("eq.", "", 1),
+                    "query_text": "Old prompt",
+                    "query_class": "",
+                    "keyword_topic": "",
+                    "persona": "",
+                    "country": "",
+                }
+            ]
+        if method == "PATCH":
+            return [
+                {
+                    "id": 42,
+                    "org_id": 7,
+                    "external_id": calls[0]["params"]["external_id"].replace("eq.", "", 1),
+                    "query_text": json_body["query_text"],
+                    "query_class": json_body["query_class"],
+                    "keyword_topic": json_body["keyword_topic"],
+                    "persona": json_body["persona"],
+                    "country": json_body["country"],
+                }
+            ]
+        raise AssertionError(f"unexpected request: {method} {table}")
+
+    monkeypatch.setattr(store, "_request", fake_request)
+
+    prompt = store.add_prompt(
+        7,
+        external_id="",
+        query_text="Best AI visibility platform?",
+        query_class="recommendation",
+        keyword_topic="geo",
+    )
+
+    assert prompt.prompt_id == 42
+    assert prompt.query_text == "Best AI visibility platform?"
+    assert calls[0]["method"] == "GET"
+    assert calls[1]["method"] == "PATCH"
 
 
 def test_gestionvelora_www_domain_allowed(tmp_path):
