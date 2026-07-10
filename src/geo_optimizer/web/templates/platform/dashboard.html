@@ -122,38 +122,87 @@
             </div>
             <p>Run this sequence for every client domain. Each step feeds the next report, so the dashboard can show movement by URL, prompt, crawler access, and citation evidence.</p>
           </div>
-          <ol class="first-run-steps">
-            <li>
+          <ol class="first-run-steps product-loop-steps">
+            <li data-product-step="verify">
               <span>01</span>
               <strong>Verify domain</strong>
               <p>Add DNS TXT or HTTPS file ownership. This unlocks the workspace and ties all evidence to the client.</p>
+              <em>Current gate</em>
             </li>
-            <li data-requires-verify>
+            <li data-requires-verify data-product-step="pages">
               <span>02</span>
               <strong>Run page audit</strong>
               <p>Pull sitemap URLs and capture title, meta, schema, crawler, content, and score issues per page.</p>
+              <em>Waiting</em>
             </li>
-            <li data-requires-verify>
+            <li data-requires-verify data-product-step="benchmark">
               <span>03</span>
               <strong>Run benchmark</strong>
               <p>Test target prompts against competitors and record which AI answers cite the client URLs.</p>
+              <em>Waiting</em>
             </li>
-            <li data-requires-verify>
+            <li data-requires-verify data-product-step="skill">
               <span>04</span>
               <strong>Copy skill files</strong>
               <p>Give Cursor, Claude, Codex, or the CLI the right GEOSITION context before it changes client code.</p>
+              <em>Waiting</em>
             </li>
-            <li data-requires-verify>
+            <li data-requires-verify data-product-step="fix">
               <span>05</span>
               <strong>Fix the pages</strong>
               <p>Apply the highest-impact recommendations to URLs and prompts with visible gaps.</p>
+              <em>Manual</em>
             </li>
-            <li data-requires-verify>
+            <li data-requires-verify data-product-step="report">
               <span>06</span>
               <strong>Re-run and prove delta</strong>
               <p>Repeat audits and benchmarks so weekly reports show before/after movement by URL and prompt.</p>
+              <em>Waiting</em>
             </li>
           </ol>
+        </section>
+
+        <section class="product-slice dash-panel" aria-labelledby="product-slice-title">
+          <div class="product-slice-main">
+            <span class="audit-status-pill">Operating slice</span>
+            <h2 id="product-slice-title">One dashboard for what is broken, what to fix, and whether it worked.</h2>
+            <div class="product-slice-grid" aria-label="GEOSITION operating questions">
+              <article>
+                <span>01</span>
+                <strong>What is broken?</strong>
+                <p>Run the sitemap and GEO audits to find crawler access, schema, metadata, content, and page-level issues by URL.</p>
+              </article>
+              <article>
+                <span>02</span>
+                <strong>What should be fixed next?</strong>
+                <p>Use the fix queue and Skill Files to hand the right GEOSITION context to Cursor, Claude, Codex, or the CLI.</p>
+              </article>
+              <article>
+                <span>03</span>
+                <strong>Did the fix improve visibility?</strong>
+                <p>Re-run benchmarks and weekly reports so clients see before/after movement by URL, prompt, and crawler evidence.</p>
+              </article>
+            </div>
+            <div class="product-slice-actions" aria-label="GEOSITION workflow actions">
+              <button type="button" data-product-action="verify">Verify domain</button>
+              <button type="button" data-product-action="pages">Run page audit</button>
+              <button type="button" data-product-action="benchmark">Run benchmark</button>
+              <button type="button" data-product-action="skill">Copy Skill Files</button>
+              <button type="button" data-product-action="report">Weekly proof</button>
+            </div>
+          </div>
+          <aside class="product-access-card" aria-label="Free and paid access">
+            <div>
+              <span>Free workspace</span>
+              <strong>Manual audit-to-fix loop</strong>
+              <p>Verify one domain, run audits and benchmarks by hand, copy the core Skill Files bundle, then re-run for proof.</p>
+            </div>
+            <div>
+              <span>Paid automation</span>
+              <strong>Recurring agency operating system</strong>
+              <p>Scheduled page audits, prompt benchmarks, GEOSITION AI extension skills, managed CLI runs, and client-ready weekly reports.</p>
+            </div>
+          </aside>
         </section>
 
         <div class="audit-dashboard-grid">
@@ -302,7 +351,7 @@
             <ul id="prompts-list"></ul>
           </section>
 
-          <section class="dash-panel audit-panel-large" data-requires-verify>
+          <section class="dash-panel audit-panel-large" data-requires-verify id="benchmark">
             <div class="audit-panel-head">
               <div>
                 <h2>AI benchmark</h2>
@@ -311,12 +360,12 @@
               <button id="run-benchmark" type="button">Run benchmark</button>
             </div>
             <textarea id="answers-json" rows="8" placeholder='{"answers":[{"query_text":"...","answer_text":"...","provider":"perplexity"}]}'></textarea>
-            <pre id="benchmark-out" class="msg"></pre>
+            <div id="benchmark-out" class="audit-result audit-result-empty" aria-live="polite"></div>
             <h3>Recent runs</h3>
             <ul>{{BENCHMARKS}}</ul>
           </section>
 
-          <section class="dash-panel audit-panel-side" data-requires-verify>
+          <section class="dash-panel audit-panel-side" data-requires-verify id="collection">
             <h2>Hosted collection</h2>
             <p class="msg" id="collection-status-copy">Checking provider readiness...</p>
             <div class="visibility-metrics compact">
@@ -338,7 +387,7 @@
             </div>
           </section>
 
-          <section class="dash-panel audit-panel-large" data-requires-verify>
+          <section class="dash-panel audit-panel-large" data-requires-verify id="reports">
             <div class="audit-panel-head">
               <div>
                 <h2>Weekly evidence reports</h2>
@@ -396,47 +445,6 @@
   <div class="skill-copy-toast" id="skill-copy-toast" role="status" aria-live="polite" hidden>Skill files copied.</div>
   <script__NONCE_ATTR__>
     var SKILL_FILES_CONTEXT = [
-      'GEOSITION AI SKILL FILES',
-      '',
-      'Use this as the context bundle for Cursor, Claude, Codex, or another AI tool.',
-      '',
-      'Product state:',
-      '- Free workspaces: copy this curated core skill bundle for the manual verify -> audit -> benchmark -> fix -> re-run workflow.',
-      '- Paid access: recurring GEOSITION AI automation, extension skills, scheduled CLI runs, and weekly before/after client reports.',
-      '',
-      'Core AI logic:',
-      '- src/geo_optimizer/core/audit.py',
-      '- src/geo_optimizer/core/batch_audit.py',
-      '- src/geo_optimizer/core/citability/',
-      '- src/geo_optimizer/core/benchmark/',
-      '- src/geo_optimizer/core/collection/',
-      '',
-      'Agent and tool definitions:',
-      '- src/geo_optimizer/mcp/server.py',
-      '- src/geo_optimizer/skills/catalog/',
-      '- src/geo_optimizer/cli/main.py',
-      '- src/geo_optimizer/cli/audit_cmd.py',
-      '- src/geo_optimizer/cli/geosition_cmd.py',
-      '',
-      'Platform and SaaS flow:',
-      '- src/geo_optimizer/saas/service.py',
-      '- src/geo_optimizer/saas/store.py',
-      '- src/geo_optimizer/saas/supabase_store.py',
-      '- src/geo_optimizer/web/platform_routes.py',
-      '- src/geo_optimizer/web/templates/platform/dashboard.html',
-      '',
-      'Docs to keep open:',
-      '- docs/geo-audit.md',
-      '- docs/scoring-rubric.md',
-      '- docs/mcp-server.md',
-      '- docs/PLATFORM.md',
-      '- SKILL.md',
-      '',
-      'Suggested prompt:',
-      'You are working inside GEOSITION AI. Use the listed files as the source of truth. Help improve the verified domain by running the CLI/MCP workflow, reading audit evidence, proposing concrete fixes, and validating whether GEO, SEO, CRO, crawler access, schema, and AI citation readiness improve over time.'
-    ].join('\\n');
-
-    SKILL_FILES_CONTEXT = [
       'GEOSITION AI SKILL FILES',
       '',
       'Use this as a handoff bundle for Cursor, Claude, Codex, or another AI implementation tool.',
@@ -529,6 +537,8 @@
       try {
         await navigator.clipboard.writeText(SKILL_FILES_CONTEXT);
         showSkillToast('Skill files copied. Paste them into Cursor, Claude, or your AI tool.');
+        setProductStep('skill', 'done', 'Copied');
+        setProductStep('fix', 'current', 'Fix next');
       } catch (err) {
         var manual = document.getElementById('skill-files-manual');
         if (manual) {
@@ -537,6 +547,7 @@
           manual.select();
         }
         showSkillToast('Copy blocked. The skill bundle is selected in the modal.');
+        setProductStep('skill', 'current', 'Select bundle');
       }
     }
     function initSkillFilesPrompt() {
@@ -561,6 +572,41 @@
         window.sessionStorage.setItem('geositionSkillFilesPromptSeen', '1');
         window.setTimeout(function () { setSkillModal(true); }, 550);
       }
+    }
+    function focusWorkflowTarget(selector, focusSelector) {
+      var target = document.querySelector(selector);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var control = focusSelector ? document.querySelector(focusSelector) : null;
+      if (control && !control.disabled) {
+        window.setTimeout(function () { control.focus(); }, 280);
+      }
+    }
+    function initProductSliceActions() {
+      var actionMap = {
+        verify: ['#verify', '.verify-btn'],
+        pages: ['#pages', '#run-sitemap-audit'],
+        benchmark: ['#benchmark', '#answers-json'],
+        skill: ['#overview', '#copy-skill-files'],
+        report: ['#reports', '#run-weekly-report'],
+      };
+      document.querySelectorAll('[data-product-action]').forEach(function (button) {
+        button.onclick = async function () {
+          var action = button.getAttribute('data-product-action') || 'verify';
+          var locked = document.body.classList.contains('workspace-locked');
+          if (locked && action !== 'verify' && action !== 'skill') {
+            showSkillToast('Verify the domain first. Audits, benchmarks, and reports unlock after DNS or HTTPS verification.');
+            focusWorkflowTarget('#verify', '.verify-btn');
+            return;
+          }
+          if (action === 'skill') {
+            setSkillModal(true);
+            await copySkillFiles();
+            return;
+          }
+          var target = actionMap[action] || actionMap.verify;
+          focusWorkflowTarget(target[0], target[1]);
+        };
+      });
     }
     function fillList(listEl, items, labelFn) {
       while (listEl.firstChild) {
@@ -808,6 +854,7 @@
       if (preview) preview.hidden = !locked;
       var nextAction = document.getElementById('growth-next-action');
       if (nextAction) nextAction.textContent = locked ? 'Verify' : 'Benchmark';
+      resetProductLoop(locked);
       var stepLabel = document.getElementById('onboarding-step-label');
       if (stepLabel) stepLabel.textContent = locked ? 'Step 3 of 4 · Verify domain' : 'Step 4 of 4 · Benchmark and track value';
       document.querySelectorAll('[data-onboarding-chip]').forEach(function (chip) {
@@ -1115,21 +1162,41 @@
       if (score >= 36 || band === 'foundation') return 'foundation';
       return 'critical';
     }
-    function renderAuditResult(data, ok) {
-      var root = document.getElementById('audit-out');
+    function clearElement(root) {
       while (root.firstChild) root.removeChild(root.firstChild);
+    }
+    function setProductStep(step, state, label) {
+      var item = document.querySelector('[data-product-step="' + step + '"]');
+      if (!item) return;
+      item.classList.remove('is-current', 'is-done', 'is-waiting');
+      item.classList.add('is-' + state);
+      var status = item.querySelector('em');
+      if (status && label) status.textContent = label;
+    }
+    function resetProductLoop(locked) {
+      setProductStep('verify', locked ? 'current' : 'done', locked ? 'Current gate' : 'Verified');
+      setProductStep('pages', locked ? 'waiting' : 'current', locked ? 'Waiting' : 'Run next');
+      setProductStep('benchmark', 'waiting', locked ? 'Waiting' : 'After pages');
+      setProductStep('skill', 'waiting', locked ? 'Waiting' : 'After benchmark');
+      setProductStep('fix', 'waiting', locked ? 'Waiting' : 'Manual');
+      setProductStep('report', 'waiting', locked ? 'Waiting' : 'After fixes');
+    }
+    function renderRunError(rootId, title, detail) {
+      var root = document.getElementById(rootId);
+      clearElement(root);
       root.className = 'audit-result';
-      if (!ok) {
-        root.classList.add('audit-result-error');
-        appendText(root, 'strong', 'Audit could not run');
-        appendText(root, 'p', data.detail || JSON.stringify(data), 'audit-result-muted');
-        return;
-      }
+      root.classList.add('audit-result-error');
+      appendText(root, 'strong', title);
+      appendText(root, 'p', detail, 'audit-result-muted');
+    }
+    function renderRunResult(rootId, config) {
+      var root = document.getElementById(rootId);
+      clearElement(root);
+      root.className = 'audit-result';
 
-      var score = Number(data.score || 0);
-      var band = data.band || (data.error ? 'failed' : 'pending');
-      var tone = scoreTone(score, band, Boolean(data.error));
-      root.classList.add('audit-result-' + tone);
+      var score = Number(config.score || 0);
+      var band = config.band || 'pending';
+      root.classList.add('audit-result-' + scoreTone(score, band, Boolean(config.hasError)));
 
       var header = document.createElement('div');
       header.className = 'audit-result-header';
@@ -1137,56 +1204,110 @@
 
       var scoreBox = document.createElement('div');
       scoreBox.className = 'audit-score-stamp';
-      appendText(scoreBox, 'span', data.error ? 'Audit blocked' : 'Score:');
+      appendText(scoreBox, 'span', config.scoreLabel || 'Score');
       appendText(scoreBox, 'strong', String(score));
       appendText(scoreBox, 'em', '/100 · ' + band);
       header.appendChild(scoreBox);
 
       var copy = document.createElement('div');
       copy.className = 'audit-result-copy';
-      appendText(copy, 'h3', data.error ? 'Scanner needs access before GEOSITION can score this site.' : 'Visibility baseline captured.');
-      appendText(
-        copy,
-        'p',
-        data.error
-          ? data.error
-          : 'GEOSITION saved this run as the before state. Apply the fixes below, then re-run audits and benchmarks to prove movement by URL and prompt.'
-      );
+      appendText(copy, 'h3', config.title);
+      appendText(copy, 'p', config.summary);
       header.appendChild(copy);
 
       var proof = document.createElement('div');
       proof.className = 'audit-proof-ledger';
       var before = document.createElement('div');
-      appendText(before, 'span', 'Before');
-      appendText(before, 'strong', data.error ? 'No reachable baseline' : score + '/100 ' + band);
-      appendText(before, 'p', data.url || 'Verified homepage audit');
+      appendText(before, 'span', config.beforeLabel || 'Before');
+      appendText(before, 'strong', config.beforeValue || (score + '/100 ' + band));
+      appendText(before, 'p', config.beforeCopy || 'Verified domain baseline');
       proof.appendChild(before);
       var after = document.createElement('div');
-      appendText(after, 'span', 'After');
-      appendText(after, 'strong', 'Re-run to prove delta');
-      appendText(after, 'p', 'Page audits and AI benchmarks will show which URLs and prompts improved.');
+      appendText(after, 'span', config.afterLabel || 'After');
+      appendText(after, 'strong', config.afterValue || 'Re-run to prove delta');
+      appendText(after, 'p', config.afterCopy || 'Repeat the same checks after fixes to prove movement.');
       proof.appendChild(after);
       root.appendChild(proof);
 
-      var recs = (data.recommendations || []).slice(0, 6);
       var listBlock = document.createElement('div');
       listBlock.className = 'audit-recommendations';
-      appendText(listBlock, 'h4', recs.length ? 'Fix queue' : 'No immediate fixes returned');
-      if (recs.length) {
+      var actions = (config.actions || []).slice(0, config.maxActions || 6);
+      appendText(listBlock, 'h4', actions.length ? (config.actionsTitle || 'Fix queue') : (config.emptyTitle || 'Next action'));
+      if (actions.length) {
         var list = document.createElement('ul');
-        recs.forEach(function (rec, index) {
+        actions.forEach(function (action, index) {
           var item = document.createElement('li');
           var marker = document.createElement('span');
           marker.textContent = String(index + 1);
           item.appendChild(marker);
-          appendText(item, 'p', rec);
+          appendText(item, 'p', action);
           list.appendChild(item);
         });
         listBlock.appendChild(list);
       } else {
-        appendText(listBlock, 'p', 'Run a benchmark next so GEOSITION can compare prompt visibility against competitors.', 'audit-result-muted');
+        appendText(listBlock, 'p', config.emptyCopy, 'audit-result-muted');
       }
       root.appendChild(listBlock);
+    }
+    function renderAuditResult(data, ok) {
+      if (!ok) {
+        renderRunError('audit-out', 'Audit could not run', data.detail || JSON.stringify(data));
+        return;
+      }
+      var score = Number(data.score || 0);
+      var band = data.band || (data.error ? 'failed' : 'pending');
+      renderRunResult('audit-out', {
+        score: score,
+        band: band,
+        hasError: Boolean(data.error),
+        scoreLabel: data.error ? 'Audit blocked' : 'GEO audit',
+        title: data.error ? 'Scanner needs access before GEOSITION can score this site.' : 'Visibility baseline captured.',
+        summary: data.error
+          ? data.error
+          : 'GEOSITION saved this run as the before state. Apply the fixes below, then re-run audits and benchmarks to prove movement by URL and prompt.',
+        beforeLabel: 'Before',
+        beforeValue: data.error ? 'No reachable baseline' : score + '/100 ' + band,
+        beforeCopy: data.url || 'Verified homepage audit',
+        afterLabel: 'After',
+        afterValue: 'Re-run to prove delta',
+        afterCopy: 'Page audits and AI benchmarks will show which URLs and prompts improved.',
+        actionsTitle: 'Fix queue',
+        emptyTitle: 'No immediate fixes returned',
+        emptyCopy: 'Run a benchmark next so GEOSITION can compare prompt visibility against competitors.',
+        actions: data.recommendations || [],
+      });
+    }
+    function renderBenchmarkResult(data, ok) {
+      if (!ok) {
+        renderRunError('benchmark-out', 'Benchmark could not run', data.detail || JSON.stringify(data));
+        return;
+      }
+
+      var benchmark = data.benchmark || {};
+      var score = Number(benchmark.score || 0);
+      var band = benchmark.band || 'benchmark';
+      var gaps = benchmark.task_gaps || [];
+      renderRunResult('benchmark-out', {
+        score: score,
+        band: band,
+        scoreLabel: 'Benchmark',
+        title: 'AI visibility baseline captured.',
+        summary: benchmark.executive_summary
+          || 'GEOSITION saved prompt evidence for this domain. Fix the gaps below, then re-run the same prompt set to prove movement.',
+        beforeLabel: 'Prompt proof',
+        beforeValue: 'Run #' + (benchmark.run_id || '--'),
+        beforeCopy: 'Stored benchmark evidence and Index events are now tied to this domain.',
+        afterLabel: 'Next delta',
+        afterValue: 'Re-run after fixes',
+        afterCopy: 'Compare citation share, competitor position, and task gaps against this baseline.',
+        actionsTitle: 'Benchmark fix queue',
+        emptyTitle: 'Next action',
+        emptyCopy: 'Copy Skill Files, fix the highest-value pages, then run the same benchmark answers again for before/after proof.',
+        actions: gaps.map(function (gap) {
+          return gap.recommendation || gap.task || 'Improve this prompt/page match and re-run.';
+        }),
+        maxActions: 5,
+      });
     }
     document.getElementById('run-audit').onclick = async () => {
       const domain = document.getElementById('domain-input').value.trim();
@@ -1199,6 +1320,7 @@
       if (res.ok) {
         setOverallScore(Number(data.score || 0));
         setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.score || 0)))) + '%');
+        setProductStep('fix', 'current', 'Fix queue ready');
       }
     };
     document.getElementById('run-sitemap-audit').onclick = async () => {
@@ -1234,6 +1356,8 @@
       if (data.average_score !== undefined) {
         setOverallScore(Number(data.average_score || 0));
         setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.average_score || 0)))) + '%');
+        setProductStep('pages', 'done', 'Pages audited');
+        setProductStep('benchmark', 'current', 'Benchmark next');
       }
       if (data.status === 'queued') {
         var attempts = 0;
@@ -1270,6 +1394,7 @@
         : (data.detail || JSON.stringify(data));
       document.getElementById('weekly-report-out').textContent = renderReportText(weeklyText);
       if (res.ok) {
+        setProductStep('report', 'done', 'Report ready');
         refreshLists();
       }
     };
@@ -1278,31 +1403,39 @@
       let answers;
       const rawAnswers = document.getElementById('answers-json').value.trim();
       if (!rawAnswers) {
-        document.getElementById('benchmark-out').textContent = 'Benchmark needs answers.json from hosted collection or the tracker export. Queue hosted collection first, or paste canonical answers JSON here.';
+        var missing = document.getElementById('benchmark-out');
+        missing.className = 'audit-result audit-result-empty';
+        missing.textContent = 'Benchmark needs answers.json from hosted collection or the tracker export. Queue hosted collection first, or paste canonical answers JSON here.';
         return;
       }
       try { answers = JSON.parse(rawAnswers); } catch (e) {
-        document.getElementById('benchmark-out').textContent = 'Invalid answers JSON. Paste an object like {\"answers\":[{\"query_text\":\"...\",\"answer_text\":\"...\",\"provider\":\"perplexity\"}]}.';
+        var invalid = document.getElementById('benchmark-out');
+        invalid.className = 'audit-result audit-result-empty';
+        invalid.textContent = 'Invalid answers JSON. Paste an object like {\"answers\":[{\"query_text\":\"...\",\"answer_text\":\"...\",\"provider\":\"perplexity\"}]}.';
         return;
       }
+      var benchmarkOut = document.getElementById('benchmark-out');
+      benchmarkOut.className = 'audit-result audit-result-empty';
+      benchmarkOut.textContent = 'Running AI visibility benchmark...';
       const res = await fetch('/api/v1/benchmark/run', {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ domain, answers }),
       });
       const data = await readApiResponse(res);
-      document.getElementById('benchmark-out').textContent = res.ok
-        ? JSON.stringify(data.benchmark, null, 2)
-        : (data.detail || JSON.stringify(data));
+      renderBenchmarkResult(data, res.ok);
       if (res.ok) {
         var score = data.benchmark && data.benchmark.score !== undefined ? Number(data.benchmark.score) : null;
         if (score !== null && isFinite(score)) setOverallScore(score);
+        setProductStep('benchmark', 'done', 'Baseline saved');
+        setProductStep('skill', 'current', 'Copy next');
         refreshVisibilitySummary(domain);
         refreshIndexSummary(domain);
         refreshLists();
       }
     };
     initSkillFilesPrompt();
+    initProductSliceActions();
     refreshLists();
   </script>
 </body>

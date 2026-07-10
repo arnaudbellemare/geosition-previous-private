@@ -7208,7 +7208,7 @@ body.skill-modal-open {
 .audit-console .first-run-steps li {
   position: relative;
   min-height: 10.5rem;
-  padding: 1rem;
+  padding: 1rem 1rem 2.65rem;
   border-right: 1px solid rgba(34, 34, 38, 0.08);
   background: #fafaf8;
 }
@@ -7261,8 +7261,198 @@ body.skill-modal-open {
   text-wrap: pretty;
 }
 
+.audit-console .first-run-steps em {
+  position: absolute;
+  right: 0.86rem;
+  bottom: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.45rem;
+  padding: 0 0.48rem;
+  border: 1px solid rgba(34, 34, 38, 0.08);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #7a7b80;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 760;
+  letter-spacing: 0.01em;
+}
+
+.audit-console .first-run-steps li.is-current {
+  background:
+    linear-gradient(180deg, rgba(0, 113, 227, 0.08), rgba(255, 255, 255, 0)),
+    #ffffff;
+}
+
+.audit-console .first-run-steps li.is-current > span {
+  border-color: rgba(0, 113, 227, 0.32);
+  background: #0071e3;
+  color: #ffffff;
+}
+
+.audit-console .first-run-steps li.is-current em {
+  border-color: rgba(0, 113, 227, 0.16);
+  background: rgba(0, 113, 227, 0.08);
+  color: #0057b8;
+}
+
+.audit-console .first-run-steps li.is-done > span {
+  border-color: rgba(24, 128, 82, 0.2);
+  background: rgba(24, 128, 82, 0.1);
+  color: #167246;
+}
+
+.audit-console .first-run-steps li.is-done em {
+  border-color: rgba(24, 128, 82, 0.16);
+  background: rgba(24, 128, 82, 0.08);
+  color: #167246;
+}
+
+.audit-console .first-run-steps li.is-waiting {
+  background: #fafaf8;
+}
+
 .audit-console .first-run-steps li.is-locked {
   opacity: 0.56;
+}
+
+.audit-console .product-slice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.34fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border-color: rgba(0, 113, 227, 0.1);
+  background:
+    linear-gradient(135deg, rgba(0, 113, 227, 0.06), rgba(255, 255, 255, 0) 42%),
+    rgba(255, 255, 255, 0.9);
+}
+
+.audit-console .product-slice-main {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.audit-console .product-slice h2 {
+  margin: 0;
+  max-width: 48rem;
+  color: #1d1d1f;
+  font-size: 1.58rem;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+
+.audit-console .product-slice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.72rem;
+}
+
+.audit-console .product-slice-grid article,
+.audit-console .product-access-card > div {
+  border: 1px solid rgba(29, 29, 31, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.audit-console .product-slice-grid article {
+  min-height: 9.3rem;
+  padding: 0.92rem;
+}
+
+.audit-console .product-slice-grid span,
+.audit-console .product-access-card span {
+  display: inline-flex;
+  margin-bottom: 0.58rem;
+  color: #0071e3;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 760;
+}
+
+.audit-console .product-slice-grid strong,
+.audit-console .product-access-card strong {
+  display: block;
+  color: #26272a;
+  font-size: 0.94rem;
+  line-height: 1.22;
+}
+
+.audit-console .product-slice-grid p,
+.audit-console .product-access-card p {
+  margin: 0.42rem 0 0;
+  color: #66676c;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.audit-console .product-slice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.audit-console .product-slice-actions button {
+  min-height: 2.24rem;
+  padding: 0 0.78rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 720;
+}
+
+.audit-console .product-slice-actions button:first-child,
+.audit-console .product-slice-actions button[data-product-action="pages"] {
+  border-color: rgba(0, 113, 227, 0.2);
+  background: rgba(0, 113, 227, 0.08);
+  color: #0057b8;
+}
+
+.audit-console .product-access-card {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.audit-console .product-access-card > div {
+  padding: 0.9rem;
+}
+
+.audit-console .product-access-card > div:last-child {
+  border-color: rgba(0, 113, 227, 0.12);
+  background: rgba(240, 247, 255, 0.82);
+}
+
+@media (max-width: 980px) {
+  .audit-console .product-slice {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-console .product-slice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-console .product-slice-grid article {
+    min-height: auto;
+  }
+
+  .audit-console .product-access-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .audit-console .product-slice {
+    padding: 1rem;
+  }
+
+  .audit-console .product-access-card {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-console .product-slice-actions button {
+    flex: 1 1 100%;
+  }
 }
 
 .audit-console .audit-dashboard-grid {
