@@ -533,12 +533,20 @@
         toast.hidden = true;
       }, 2600);
     }
+    function markSkillFilesCopied() {
+      if (document.body.classList.contains('workspace-locked')) {
+        setProductStep('skill', 'done', 'Copied');
+        setProductStep('verify', 'current', 'Verify next');
+        return;
+      }
+      setProductStep('skill', 'done', 'Copied');
+      setProductStep('fix', 'current', 'Fix next');
+    }
     async function copySkillFiles() {
       try {
         await navigator.clipboard.writeText(SKILL_FILES_CONTEXT);
         showSkillToast('Skill files copied. Paste them into Cursor, Claude, or your AI tool.');
-        setProductStep('skill', 'done', 'Copied');
-        setProductStep('fix', 'current', 'Fix next');
+        markSkillFilesCopied();
       } catch (err) {
         var manual = document.getElementById('skill-files-manual');
         if (manual) {
@@ -547,7 +555,12 @@
           manual.select();
         }
         showSkillToast('Copy blocked. The skill bundle is selected in the modal.');
-        setProductStep('skill', 'current', 'Select bundle');
+        if (document.body.classList.contains('workspace-locked')) {
+          setProductStep('skill', 'done', 'Selected');
+          setProductStep('verify', 'current', 'Verify next');
+        } else {
+          setProductStep('skill', 'current', 'Select bundle');
+        }
       }
     }
     function initSkillFilesPrompt() {
@@ -1168,6 +1181,11 @@
     function setProductStep(step, state, label) {
       var item = document.querySelector('[data-product-step="' + step + '"]');
       if (!item) return;
+      if (state === 'current') {
+        document.querySelectorAll('[data-product-step]').forEach(function (other) {
+          other.classList.remove('is-current');
+        });
+      }
       item.classList.remove('is-current', 'is-done', 'is-waiting');
       item.classList.add('is-' + state);
       var status = item.querySelector('em');

@@ -227,6 +227,18 @@ def test_dashboard_explains_first_run_loop_and_report_deltas():
     assert "before/after by URL and prompt" in html
 
 
+def test_dashboard_product_loop_keeps_locked_skill_copy_on_verify_gate():
+    html = (_PLATFORM_TEMPLATE_DIR / "dashboard.html").read_text(encoding="utf-8")
+
+    assert "function markSkillFilesCopied()" in html
+    assert "document.body.classList.contains('workspace-locked')" in html
+    assert "setProductStep('verify', 'current', 'Verify next')" in html
+    assert "setProductStep('fix', 'current', 'Fix next')" in html
+    assert "setProductStep('skill', 'done', 'Selected')" in html
+    assert "document.querySelectorAll('[data-product-step]').forEach" in html
+    assert "other.classList.remove('is-current')" in html
+
+
 def test_landing_keeps_automation_plans_without_agency_path_section():
     html = (_PLATFORM_TEMPLATE_DIR / "landing.html").read_text(encoding="utf-8")
 
@@ -400,6 +412,29 @@ def test_consumer_email_account_can_add_owned_website_domain(tmp_path):
     assert info["domain"]["domain"] == "velora.example"
     assert info["dns_host"] == "_geo-verify.velora.example"
     assert info["dns_value"].startswith("geo-verify=")
+
+
+def test_add_website_domain_accepts_full_url_and_normalizes_host(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@gmail.com", password="password123", org_name="Velora")
+    token = out["session"]["token"]
+
+    info = service.add_website_domain(token, "https://www.velora.example/pricing?ref=geo")
+
+    assert info["domain"]["domain"] == "www.velora.example"
+    assert info["dns_host"] == "_geo-verify.www.velora.example"
+
+
+def test_add_website_domain_rejects_invalid_or_internal_hosts(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@gmail.com", password="password123", org_name="Velora")
+    token = out["session"]["token"]
+
+    for domain in ["", "bad domain.test", "localhost", "127.0.0.1", "https://user:pass@velora.example"]:
+        with pytest.raises(ValueError):
+            service.add_website_domain(token, domain)
 
 
 def test_platform_store_generated_prompt_ids_are_stable_and_idempotent(tmp_path):

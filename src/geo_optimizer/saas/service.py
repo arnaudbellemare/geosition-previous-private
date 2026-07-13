@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
+import re
 import smtplib
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -34,6 +36,8 @@ from geo_optimizer.saas.domain_verify import (
 from geo_optimizer.saas.models import IndexTelemetrySummary, PlatformDashboard
 from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, metric_objects
 from geo_optimizer.utils.validators import url_belongs_to_domain
+
+_DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
 def _score_value(value: object) -> float:
@@ -527,7 +531,7 @@ class PlatformService:
         HTTPS verification.
         """
         _user, org = self.require_session(token)
-        normalized = self._normalize_domain(domain)
+        normalized = self._normalize_verifiable_domain(domain)
         verify_token = generate_verify_token()
         record = self.store.add_domain(org.org_id, normalized, verify_token)
         return {
@@ -1708,6 +1712,36 @@ class PlatformService:
         if raw.startswith(("http://", "https://")):
             return (urlparse(raw).hostname or raw).lower()
         return raw.split("/")[0].split(":")[0]
+
+    @staticmethod
+    def _normalize_verifiable_domain(domain: str) -> str:
+        raw = domain.strip().lower()
+        if not raw or any(char.isspace() for char in raw):
+            raise ValueError("Enter a valid website domain, like example.com")
+        if "@" in raw:
+            raise ValueError("Domain must not include usernames, passwords, or email addresses")
+
+        if raw.startswith(("http://", "https://")):
+            parsed = urlparse(raw)
+            if "@" in (parsed.netloc or ""):
+                raise ValueError("Domain must not include usernames or passwords")
+            host = (parsed.hostname or "").rstrip(".").lower()
+        else:
+            host = raw.split("/", 1)[0].split(":", 1)[0].rstrip(".")
+
+        if not host or host in {"localhost", "metadata", "metadata.google.internal"}:
+            raise ValueError("Enter a public website domain, like example.com")
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            pass
+        else:
+            raise ValueError("Enter a website domain instead of an IP address")
+
+        labels = host.split(".")
+        if len(labels) < 2 or len(host) > 253 or any(not _DOMAIN_LABEL_RE.match(label) for label in labels):
+            raise ValueError("Enter a valid website domain, like example.com")
+        return host
 
     def _citation_matches_domain(self, url: str, domain: str) -> bool:
         if not url:
