@@ -174,6 +174,14 @@ def _render_template(request: Request, name: str) -> str:
     return _read_template(name).replace("__NONCE_ATTR__", _nonce_attr(request))
 
 
+def _cacheable_response(content: bytes | str, media_type: str, *, max_age: int = 31_536_000) -> Response:
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Cache-Control": f"public, max-age={max_age}, immutable"},
+    )
+
+
 def _csrf_token(request: Request) -> str:
     token = request.cookies.get(_CSRF_COOKIE, "")
     return token if token else secrets.token_urlsafe(24)
@@ -548,29 +556,29 @@ def _public_index_preview_html(request: Request, payload: dict) -> str:
 </html>"""
 
 
-@router.get("/platform/assets/site.css")
+@router.api_route("/platform/assets/site.css", methods=["GET", "HEAD"])
 async def platform_site_css() -> Response:
     """Shared stylesheet for platform marketing and auth pages."""
     css = (_TEMPLATES / "site.css").read_text(encoding="utf-8")
-    return Response(content=css, media_type="text/css")
+    return _cacheable_response(css, "text/css")
 
 
-@router.get("/platform/assets/cobe.esm.js")
+@router.api_route("/platform/assets/cobe.esm.js", methods=["GET", "HEAD"])
 async def platform_cobe_js() -> Response:
     """Self-hosted COBE globe renderer for the platform landing page."""
     path = _PLATFORM_ASSETS / "cobe.esm.js"
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
-    return Response(content=path.read_text(encoding="utf-8"), media_type="text/javascript")
+    return _cacheable_response(path.read_text(encoding="utf-8"), "text/javascript")
 
 
-@router.get("/platform/assets/hero-bg.png")
+@router.api_route("/platform/assets/hero-bg.png", methods=["GET", "HEAD"])
 async def platform_hero_bg() -> Response:
     """Hero background stipple mountain art."""
     path = _PLATFORM_ASSETS / "hero-bg.png"
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
-    return Response(content=path.read_bytes(), media_type="image/png")
+    return _cacheable_response(path.read_bytes(), "image/png")
 
 
 _ASSET_MEDIA_TYPES = {
@@ -580,10 +588,11 @@ _ASSET_MEDIA_TYPES = {
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
     ".svg": "image/svg+xml",
+    ".js": "text/javascript",
 }
 
 
-@router.get("/platform/assets/{asset_name:path}")
+@router.api_route("/platform/assets/{asset_name:path}", methods=["GET", "HEAD"])
 async def platform_asset(asset_name: str) -> Response:
     """Static images and other platform marketing assets."""
     suffix = Path(asset_name).suffix.lower()
@@ -596,7 +605,7 @@ async def platform_asset(asset_name: str) -> Response:
         raise HTTPException(status_code=404, detail="Not found") from exc
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
-    return Response(content=path.read_bytes(), media_type=_ASSET_MEDIA_TYPES[suffix])
+    return _cacheable_response(path.read_bytes(), _ASSET_MEDIA_TYPES[suffix])
 
 
 def _session_token(request: Request) -> str | None:
@@ -654,7 +663,7 @@ def require_worker_token(request: Request) -> str:
 # ─── HTML pages ───────────────────────────────────────────────────────────────
 
 
-@router.get("/platform", response_class=HTMLResponse)
+@router.api_route("/platform", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_home(request: Request):
     """Platform marketing landing; signed-in users go to dashboard."""
     token = _session_token(request)
@@ -667,27 +676,27 @@ async def platform_home(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "landing.html")), request)
 
 
-@router.get("/platform/register", response_class=HTMLResponse)
+@router.api_route("/platform/register", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_register_page(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "register.html")), request)
 
 
-@router.get("/platform/login", response_class=HTMLResponse)
+@router.api_route("/platform/login", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_login_page(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "login.html")), request)
 
 
-@router.get("/platform/forgot-password", response_class=HTMLResponse)
+@router.api_route("/platform/forgot-password", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_forgot_password_page(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "forgot-password.html")), request)
 
 
-@router.get("/platform/reset-password", response_class=HTMLResponse)
+@router.api_route("/platform/reset-password", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_reset_password_page(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "reset-password.html")), request)
 
 
-@router.get("/platform/index/check", response_class=HTMLResponse)
+@router.api_route("/platform/index/check", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_index_check_page(request: Request, domain: str = ""):
     """Public domain-intelligence preview for content owners."""
     try:
@@ -702,7 +711,7 @@ async def platform_index_check_page(request: Request, domain: str = ""):
     return _attach_csrf_cookie(HTMLResponse(_public_index_preview_html(request, payload)), request)
 
 
-@router.get("/platform/dashboard", response_class=HTMLResponse)
+@router.api_route("/platform/dashboard", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_dashboard_page(request: Request):
     token = _session_token(request)
     if not token:
@@ -762,7 +771,7 @@ async def platform_dashboard_page(request: Request):
     return _attach_csrf_cookie(HTMLResponse(html), request)
 
 
-@router.get("/platform/index", response_class=HTMLResponse)
+@router.api_route("/platform/index", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_index_page(request: Request):
     token = _session_token(request)
     if not token:

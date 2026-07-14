@@ -177,8 +177,54 @@ def test_platform_cobe_globe_asset_is_packaged(client):
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/javascript")
+    assert "public, max-age=31536000, immutable" in response.headers["cache-control"]
     assert b"export{" in response.content
     assert b"as default" in response.content
+
+
+def test_platform_dashboard_loop_asset_is_served_and_cached(client):
+    response = client.get("/platform/assets/dashboard-loop.js")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/javascript")
+    assert "public, max-age=31536000, immutable" in response.headers["cache-control"]
+    assert b"GEOSITION_DASHBOARD_LOOP" in response.content
+
+
+def test_platform_landing_keeps_fast_seo_asset_hints(client):
+    response = client.get("/platform")
+
+    assert response.status_code == 200
+    html = response.text
+    assert 'rel="preload" as="image" href="/platform/assets/hero-bg.png"' in html
+    assert 'fetchpriority="high"' in html
+    assert 'rel="canonical" href="https://geositionai.com/platform"' in html
+    assert 'property="og:url" content="https://geositionai.com/platform"' in html
+    assert "https://geosition.dev/platform" not in html
+    assert "/platform/assets/terminal-cta-trees-crop.png" in html
+    assert "/platform/static/terminal-cta-trees-crop.png" not in html
+    assert "family=Inter" in html
+    assert "family=Newsreader" in html
+    assert "family=JetBrains+Mono" in html
+    assert "family=Geist" not in html
+    assert "family=Space+Grotesk" not in html
+    assert "family=Space+Mono" not in html
+
+
+def test_platform_public_pages_and_assets_support_head(client):
+    landing = client.head("/platform")
+    css = client.head("/platform/assets/site.css")
+    dashboard_loop = client.head("/platform/assets/dashboard-loop.js")
+    hero = client.head("/platform/assets/hero-bg.png")
+
+    assert landing.status_code == 200
+    assert landing.headers["content-type"].startswith("text/html")
+    assert css.status_code == 200
+    assert "public, max-age=31536000, immutable" in css.headers["cache-control"]
+    assert dashboard_loop.status_code == 200
+    assert dashboard_loop.headers["content-type"].startswith("text/javascript")
+    assert hero.status_code == 200
+    assert hero.headers["content-type"].startswith("image/png")
 
 
 def test_platform_favicon_assets_are_served_and_linked(client):
@@ -196,6 +242,7 @@ def test_platform_favicon_assets_are_served_and_linked(client):
     assert ico.headers["content-type"].startswith("image/x-icon")
     assert png.status_code == 200
     assert png.headers["content-type"].startswith("image/png")
+    assert "public, max-age=31536000, immutable" in png.headers["cache-control"]
     assert apple.status_code == 200
     assert apple.headers["content-type"].startswith("image/png")
 
