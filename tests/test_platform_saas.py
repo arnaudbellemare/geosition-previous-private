@@ -92,6 +92,62 @@ def test_storage_health_reports_page_and_weekly_tables(tmp_path):
     assert tables["weekly_evidence_runs"]["ok"] is True
 
 
+def test_platform_production_health_endpoint_reports_deploy_checklist(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.setenv("GEOSITION_WORKER_TOKEN", "worker-secret")
+    monkeypatch.setenv("GEOSITION_PUBLIC_BASE_URL", "https://geositionai.com")
+    monkeypatch.setenv("GEOSITION_PLUNK_API_KEY", "plunk-test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test-key")
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    unauthorized = client.get("/api/v1/platform/health")
+    response = client.get("/api/v1/platform/health", headers={"X-GEOSITION-Worker-Token": "worker-secret"})
+
+    assert unauthorized.status_code == 403
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is True
+    assert payload["checks"]["storage"]["ok"] is True
+    assert payload["checks"]["password_reset"]["ready"] is True
+    assert payload["checks"]["password_reset"]["configured_modes"] == ["plunk"]
+    assert payload["checks"]["worker"]["configured"] is True
+    assert "gemini" in payload["checks"]["providers"]["available_providers"]
+
+
+def test_platform_production_health_endpoint_flags_missing_critical_config(tmp_path, monkeypatch):
+    db = tmp_path / "platform.db"
+    monkeypatch.setenv("GEO_PLATFORM_DB", str(db))
+    monkeypatch.setenv("GEOSITION_WORKER_TOKEN", "worker-secret")
+    monkeypatch.delenv("GEOSITION_PUBLIC_BASE_URL", raising=False)
+    monkeypatch.delenv("GEOSITION_PLUNK_API_KEY", raising=False)
+    monkeypatch.delenv("PLUNK_API_KEY", raising=False)
+    monkeypatch.delenv("GEOSITION_PASSWORD_RESET_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("GEOSITION_SMTP_HOST", raising=False)
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    from geo_optimizer.web import app as web_app
+    from geo_optimizer.web import platform_routes
+
+    platform_routes._service = PlatformService(PlatformStore(db))
+    platform_routes._platform_rate_store.clear()
+    client = TestClient(web_app.app)
+
+    response = client.get("/api/v1/platform/health", headers={"X-GEOSITION-Worker-Token": "worker-secret"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is False
+    assert payload["checks"]["password_reset"]["ready"] is False
+    assert payload["checks"]["providers"]["ready"] is False
+    assert any("password reset" in action.lower() for action in payload["next_actions"])
+
+
 def test_dashboard_tolerates_missing_optional_tables(tmp_path, monkeypatch):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
@@ -205,6 +261,19 @@ def test_platform_auth_templates_parse_non_json_api_errors():
         assert "await res.json()" not in html
 
 
+def test_platform_production_smoke_script_covers_deploy_kpis():
+    script = Path("scripts/platform-production-smoke.py").read_text(encoding="utf-8")
+
+    assert "/api/v1/auth/register" in script
+    assert "/api/v1/auth/login" in script
+    assert "/api/v1/domains" in script
+    assert "/api/v1/platform/health" in script
+    assert "/api/v1/audit" in script
+    assert "/api/v1/auth/forgot-password" in script
+    assert "--require-verified" in script
+    assert "GEOSITION_SMOKE_DOMAIN" in script
+
+
 def test_dashboard_includes_skill_files_copy_prompt():
     html = (_PLATFORM_TEMPLATE_DIR / "dashboard.html").read_text(encoding="utf-8")
 
@@ -229,12 +298,17 @@ def test_dashboard_explains_first_run_loop_and_report_deltas():
 
 def test_dashboard_product_loop_keeps_locked_skill_copy_on_verify_gate():
     html = (_PLATFORM_TEMPLATE_DIR / "dashboard.html").read_text(encoding="utf-8")
+    loop_js = (_PLATFORM_TEMPLATE_DIR / "assets" / "dashboard-loop.js").read_text(encoding="utf-8")
 
+    assert "/platform/assets/dashboard-loop.js" in html
+    assert "function applySkillFileTransition(blocked)" in html
     assert "function markSkillFilesCopied()" in html
+    assert "function markSkillFilesBlocked()" in html
     assert "document.body.classList.contains('workspace-locked')" in html
-    assert "setProductStep('verify', 'current', 'Verify next')" in html
-    assert "setProductStep('fix', 'current', 'Fix next')" in html
-    assert "setProductStep('skill', 'done', 'Selected')" in html
+    assert "skillCopyTransitions(locked, blocked)" in html
+    assert "{ step: 'verify', state: 'current', label: 'Verify next' }" in loop_js
+    assert "{ step: 'fix', state: 'current', label: 'Fix next' }" in loop_js
+    assert "blocked ? 'Selected' : 'Copied'" in loop_js
     assert "document.querySelectorAll('[data-product-step]').forEach" in html
     assert "other.classList.remove('is-current')" in html
 

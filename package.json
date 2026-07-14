@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "seo:verify": "node --experimental-strip-types scripts/verify-seo-artifacts.ts"
+    "seo:verify": "node --experimental-strip-types scripts/verify-seo-artifacts.ts",
+    "test:dashboard": "npx --yes playwright test tests/playwright/platform-dashboard.spec.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

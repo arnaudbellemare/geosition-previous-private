@@ -74,6 +74,55 @@ GEOSITION_SMTP_SSL=0
 Without webhook or SMTP delivery, local development still shows a one-time reset URL on the page. Hosted Vercel
 deployments do not expose development reset links.
 
+## Production deploy smoke
+
+After every production deploy, run the protected platform health checklist first:
+
+```bash
+curl -fsS \
+  -H "X-GEOSITION-Worker-Token: $GEOSITION_WORKER_TOKEN" \
+  https://geositionai.com/api/v1/platform/health
+```
+
+The response reports Supabase table readiness, service-role configuration, password reset delivery, worker-token
+configuration, and hosted collection provider readiness. `ok: true` means the critical production path is ready:
+durable storage, password reset delivery, and worker authentication.
+
+Then run the live smoke runner:
+
+```bash
+python scripts/platform-production-smoke.py \
+  --base-url https://geositionai.com \
+  --domain "$GEOSITION_SMOKE_DOMAIN" \
+  --worker-token "$GEOSITION_WORKER_TOKEN" \
+  --require-reset-delivery
+```
+
+For the full verification/audit KPI, use a controlled smoke domain and provision the printed DNS TXT or HTTPS file
+token, then run:
+
+```bash
+python scripts/platform-production-smoke.py \
+  --base-url https://geositionai.com \
+  --domain "$GEOSITION_SMOKE_DOMAIN" \
+  --worker-token "$GEOSITION_WORKER_TOKEN" \
+  --verify-method dns \
+  --require-verified \
+  --require-reset-delivery
+```
+
+The smoke covers signup, login, add domain, dashboard render, optional domain verification, optional audit after
+verification, and forgot-password delivery status. It does not bypass ownership verification.
+
+For browser dashboard regression coverage against a running local or production deployment:
+
+```bash
+GEOSITION_BASE_URL=https://geositionai.com npm run test:dashboard
+```
+
+Set `GEOSITION_PLAYWRIGHT_VERIFIED_EMAIL`, `GEOSITION_PLAYWRIGHT_VERIFIED_PASSWORD`, and
+`GEOSITION_PLAYWRIGHT_VERIFIED_DOMAIN` to enable the unlocked-dashboard portion of the Playwright test.
+
 ## Gestion Velora example
 
 See **`examples/gestionvelora/README.md`** — workspace `info@gestionvelora.com`, site `www.gestionvelora.com`.

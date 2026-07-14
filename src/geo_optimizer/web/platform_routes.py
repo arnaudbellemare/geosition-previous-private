@@ -888,6 +888,14 @@ async def api_storage_health(token: str = Depends(require_token)):
         raise _platform_service_http_error(exc) from exc
 
 
+@router.get("/api/v1/platform/health")
+async def api_platform_health(_worker_token: str = Depends(require_worker_token)):
+    try:
+        return _get_service().production_health_check()
+    except RuntimeError as exc:
+        raise _platform_service_http_error(exc) from exc
+
+
 @router.get("/api/v1/dashboard")
 async def api_dashboard(token: str = Depends(require_token)):
     dash = _get_service().dashboard(token)

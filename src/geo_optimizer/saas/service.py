@@ -267,6 +267,10 @@ class PlatformService:
     def storage_health(self, token: str) -> dict[str, object]:
         """Return platform storage readiness for the authenticated workspace."""
         self.require_session(token)
+        return self._storage_health()
+
+    def _storage_health(self) -> dict[str, object]:
+        """Return platform storage readiness without requiring a user session."""
         checker = getattr(self.store, "storage_health", None)
         if checker is None:
             return {
@@ -278,6 +282,91 @@ class PlatformService:
                 "error": "Platform store does not expose storage health checks.",
             }
         return checker()
+
+    def production_health_check(self) -> dict[str, object]:
+        """Return deploy-time platform readiness for protected smoke checks."""
+        storage = self._storage_health()
+        providers = self._collection_provider_readiness()
+        reset_delivery = self._password_reset_delivery_health()
+        worker = {
+            "configured": bool(os.environ.get("GEOSITION_WORKER_TOKEN", "").strip()),
+            "env": "GEOSITION_WORKER_TOKEN",
+        }
+        supabase = {
+            "backend": storage.get("backend", type(self.store).__name__),
+            "url_configured": bool(
+                os.environ.get("SUPABASE_URL", os.environ.get("NEXT_PUBLIC_SUPABASE_URL", "")).strip()
+            ),
+            "service_role_configured": bool(os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()),
+            "forced_backend": os.environ.get("GEO_PLATFORM_BACKEND", "").strip() or "auto",
+        }
+        critical_ok = bool(storage.get("ok")) and bool(reset_delivery["ready"]) and bool(worker["configured"])
+        return {
+            "ok": critical_ok,
+            "checks": {
+                "storage": storage,
+                "supabase": supabase,
+                "password_reset": reset_delivery,
+                "worker": worker,
+                "providers": providers,
+            },
+            "next_actions": self._production_health_next_actions(
+                storage=storage,
+                reset_delivery=reset_delivery,
+                worker=worker,
+                providers=providers,
+                supabase=supabase,
+            ),
+        }
+
+    @staticmethod
+    def _password_reset_delivery_health() -> dict[str, object]:
+        plunk = PlatformService._plunk_enabled()
+        webhook = PlatformService._webhook_enabled()
+        smtp = PlatformService._smtp_enabled()
+        public_base_url = os.environ.get("GEOSITION_PUBLIC_BASE_URL", "").strip()
+        configured_modes = []
+        if plunk:
+            configured_modes.append("plunk")
+        if webhook:
+            configured_modes.append("webhook")
+        if smtp:
+            configured_modes.append("smtp")
+        return {
+            "ready": bool(configured_modes and public_base_url),
+            "configured_modes": configured_modes,
+            "public_base_url_configured": bool(public_base_url),
+            "development_link_enabled": os.environ.get("GEOSITION_PASSWORD_RESET_MODE", "").strip().lower()
+            in {"development_link", "development", "dev", "local"},
+            "required_for_production": [
+                "GEOSITION_PUBLIC_BASE_URL",
+                "GEOSITION_PLUNK_API_KEY or GEOSITION_PASSWORD_RESET_WEBHOOK_URL or GEOSITION_SMTP_HOST",
+            ],
+        }
+
+    @staticmethod
+    def _production_health_next_actions(
+        *,
+        storage: dict[str, object],
+        reset_delivery: dict[str, object],
+        worker: dict[str, object],
+        providers: dict[str, object],
+        supabase: dict[str, object],
+    ) -> list[str]:
+        actions = []
+        if not storage.get("ok"):
+            migrations = ", ".join(str(item) for item in storage.get("missing_migrations", [])) or "platform migrations"
+            actions.append(f"Apply missing Supabase/platform storage migrations: {migrations}.")
+        if supabase.get("forced_backend") == "supabase" and not supabase.get("service_role_configured"):
+            actions.append("Set SUPABASE_SERVICE_ROLE_KEY for durable platform writes.")
+        if not reset_delivery.get("ready"):
+            actions.append("Configure GEOSITION_PUBLIC_BASE_URL plus Plunk, webhook, or SMTP password reset delivery.")
+        if not worker.get("configured"):
+            actions.append("Set GEOSITION_WORKER_TOKEN so hosted page audits and collection workers can run.")
+        if not providers.get("ready"):
+            missing = ", ".join(str(item) for item in providers.get("missing", [])) or "provider credentials"
+            actions.append(f"Set hosted collection provider credentials: {missing}.")
+        return actions
 
     def dashboard(self, token: str) -> PlatformDashboard:
         user, org = self.require_session(token)

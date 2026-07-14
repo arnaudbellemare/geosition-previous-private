@@ -443,6 +443,7 @@
     </section>
   </div>
   <div class="skill-copy-toast" id="skill-copy-toast" role="status" aria-live="polite" hidden>Skill files copied.</div>
+  <script src="/platform/assets/dashboard-loop.js?v=geosition-20260713-flow"></script>
   <script__NONCE_ATTR__>
     var SKILL_FILES_CONTEXT = [
       'GEOSITION AI SKILL FILES',
@@ -533,14 +534,23 @@
         toast.hidden = true;
       }, 2600);
     }
+    function applySkillFileTransition(blocked) {
+      var locked = document.body.classList.contains('workspace-locked');
+      var transitions = window.GEOSITION_DASHBOARD_LOOP && window.GEOSITION_DASHBOARD_LOOP.skillCopyTransitions
+        ? window.GEOSITION_DASHBOARD_LOOP.skillCopyTransitions(locked, blocked)
+        : [
+            { step: 'skill', state: locked || !blocked ? 'done' : 'current', label: locked ? (blocked ? 'Selected' : 'Copied') : (blocked ? 'Select bundle' : 'Copied') },
+            { step: locked ? 'verify' : 'fix', state: 'current', label: locked ? 'Verify next' : 'Fix next' },
+          ];
+      transitions.forEach(function (transition) {
+        setProductStep(transition.step, transition.state, transition.label);
+      });
+    }
     function markSkillFilesCopied() {
-      if (document.body.classList.contains('workspace-locked')) {
-        setProductStep('skill', 'done', 'Copied');
-        setProductStep('verify', 'current', 'Verify next');
-        return;
-      }
-      setProductStep('skill', 'done', 'Copied');
-      setProductStep('fix', 'current', 'Fix next');
+      applySkillFileTransition(false);
+    }
+    function markSkillFilesBlocked() {
+      applySkillFileTransition(true);
     }
     async function copySkillFiles() {
       try {
@@ -555,12 +565,7 @@
           manual.select();
         }
         showSkillToast('Copy blocked. The skill bundle is selected in the modal.');
-        if (document.body.classList.contains('workspace-locked')) {
-          setProductStep('skill', 'done', 'Selected');
-          setProductStep('verify', 'current', 'Verify next');
-        } else {
-          setProductStep('skill', 'current', 'Select bundle');
-        }
+        markSkillFilesBlocked();
       }
     }
     function initSkillFilesPrompt() {
