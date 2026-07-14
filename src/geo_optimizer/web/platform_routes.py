@@ -923,6 +923,7 @@ async def api_dashboard(token: str = Depends(require_token)):
         "recent_page_audits": [asdict(p) for p in dash.recent_page_audits],
         "recent_weekly_reports": [asdict(r) for r in dash.recent_weekly_reports],
         "index_summary": asdict(dash.index_summary),
+        "agency_loop": asdict(dash.agency_loop),
     }
 
 

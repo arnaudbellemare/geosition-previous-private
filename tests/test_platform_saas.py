@@ -78,6 +78,62 @@ def test_register_and_session(tmp_path):
     assert dash.user.email == "owner@acme-corp.test"
 
 
+def test_dashboard_agency_loop_advances_from_saved_evidence(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    out = service.register(email="owner@example.com", password="password123", org_name="Example")
+    token = out["session"]["token"]
+    domain = service.add_website_domain(token, "example.com")["domain"]
+
+    locked = service.dashboard(token).agency_loop
+    assert locked.current_step == "verify"
+    assert locked.next_action == "Verify domain"
+
+    store.mark_domain_verified(domain["domain_id"], method="test")
+    verified = service.dashboard(token).agency_loop
+    assert verified.current_step == "pages"
+    assert verified.next_action == "Run page audit"
+
+    org_id = service.dashboard(token).organization.org_id
+    run = store.create_run(org_id, kind="sitemap_audit", domain="example.com", status="completed")
+    store.replace_page_audits(
+        org_id,
+        run_id=run.run_id,
+        domain="example.com",
+        sitemap_url="https://example.com/sitemap.xml",
+        pages=[{"page_url": "https://example.com/", "score": 76, "band": "good"}],
+    )
+    with_pages = service.dashboard(token).agency_loop
+    assert with_pages.current_step == "benchmark"
+    assert with_pages.next_action == "Run benchmark"
+
+    store.link_benchmark_run(
+        org_id,
+        domain="example.com",
+        benchmark_run_id=1,
+        benchmark_score=72,
+        band="good",
+        run_at="2026-06-12T00:00:00+00:00",
+    )
+    with_benchmark = service.dashboard(token).agency_loop
+    assert with_benchmark.current_step == "skill"
+    assert with_benchmark.next_action == "Copy Skill Files"
+
+    store.create_weekly_evidence_run(
+        org_id,
+        domain="example.com",
+        period_start="2026-06-05T00:00:00+00:00",
+        period_end="2026-06-12T00:00:00+00:00",
+        score=82,
+        band="good",
+        summary="Weekly proof",
+    )
+    with_report = service.dashboard(token).agency_loop
+    assert with_report.current_step == "report"
+    assert with_report.next_action == "Record AI visibility evidence"
+    assert [step.state for step in with_report.steps].count("current") == 1
+
+
 def test_storage_health_reports_page_and_weekly_tables(tmp_path):
     store = PlatformStore(tmp_path / "platform.db")
     service = PlatformService(store)
@@ -306,6 +362,8 @@ def test_dashboard_product_loop_keeps_locked_skill_copy_on_verify_gate():
     assert "function markSkillFilesBlocked()" in html
     assert "document.body.classList.contains('workspace-locked')" in html
     assert "skillCopyTransitions(locked, blocked)" in html
+    assert "deriveAgencyLoop" in loop_js
+    assert "data-agency-next-action" in html
     assert "{ step: 'verify', state: 'current', label: 'Verify next' }" in loop_js
     assert "{ step: 'fix', state: 'current', label: 'Fix next' }" in loop_js
     assert "blocked ? 'Selected' : 'Copied'" in loop_js

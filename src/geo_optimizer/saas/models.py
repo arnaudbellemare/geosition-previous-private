@@ -197,6 +197,34 @@ class IndexTelemetrySummary:
 
 
 @dataclass
+class AgencyLoopStep:
+    """One step in the agency operating loop shown in the SaaS dashboard."""
+
+    step_id: str = ""
+    number: str = ""
+    title: str = ""
+    description: str = ""
+    state: str = "waiting"  # current | done | waiting
+    label: str = "Waiting"
+    action: str = ""
+    proof: str = ""
+    plan: str = "free"
+
+
+@dataclass
+class AgencyLoopState:
+    """Current agency workflow state derived from verified data and saved evidence."""
+
+    current_step: str = "verify"
+    next_action: str = "Verify domain"
+    next_action_target: str = "verify"
+    summary: str = "Verify ownership before audits and benchmarks unlock."
+    proof_focus: str = "No client proof yet."
+    paid_boundary: str = "Paid access automates recurring audits, benchmarks, CLI runs, and weekly proof reports."
+    steps: list[AgencyLoopStep] = field(default_factory=list)
+
+
+@dataclass
 class PlatformDashboard:
     """Aggregated workspace view for the client UI."""
 
@@ -210,5 +238,6 @@ class PlatformDashboard:
     recent_page_audits: list[PageAuditRecord] = field(default_factory=list)
     recent_weekly_reports: list[WeeklyEvidenceRun] = field(default_factory=list)
     index_summary: IndexTelemetrySummary = field(default_factory=IndexTelemetrySummary)
+    agency_loop: AgencyLoopState = field(default_factory=AgencyLoopState)
     primary_verified_domain: str = ""
     target_domain: str = ""

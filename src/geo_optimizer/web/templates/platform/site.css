@@ -7423,7 +7423,72 @@ body.skill-modal-open {
   background: rgba(240, 247, 255, 0.82);
 }
 
+.audit-console .agency-loop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.28fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1.15rem;
+  border-color: rgba(0, 113, 227, 0.12);
+  background:
+    linear-gradient(135deg, rgba(0, 113, 227, 0.07), rgba(255, 255, 255, 0) 42%),
+    rgba(255, 255, 255, 0.9);
+}
+
+.audit-console .agency-loop-main {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.audit-console .agency-loop-head {
+  margin-bottom: 0;
+}
+
+.audit-console .agency-loop-current {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid rgba(0, 113, 227, 0.13);
+  border-radius: 10px;
+  background: rgba(247, 251, 255, 0.78);
+}
+
+.audit-console .agency-loop-current span,
+.audit-console .agency-loop-plan span {
+  color: #0071e3;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 760;
+  text-transform: uppercase;
+}
+
+.audit-console .agency-loop-current strong {
+  color: #1d1d1f;
+  font-size: 1.18rem;
+  line-height: 1.2;
+}
+
+.audit-console .agency-loop-current p {
+  margin: 0;
+  color: #5f6368;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.audit-console .agency-loop-actions {
+  margin-top: 0;
+}
+
+.audit-console .agency-loop-plan {
+  align-content: start;
+}
+
 @media (max-width: 980px) {
+  .audit-console .agency-loop {
+    grid-template-columns: 1fr;
+  }
+
   .audit-console .product-slice {
     grid-template-columns: 1fr;
   }

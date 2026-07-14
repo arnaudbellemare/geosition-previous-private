@@ -33,7 +33,7 @@ from geo_optimizer.saas.domain_verify import (
     https_verify_url,
     verify_domain,
 )
-from geo_optimizer.saas.models import IndexTelemetrySummary, PlatformDashboard
+from geo_optimizer.saas.models import AgencyLoopState, AgencyLoopStep, IndexTelemetrySummary, PlatformDashboard
 from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, metric_objects
 from geo_optimizer.utils.validators import url_belongs_to_domain
 
@@ -374,19 +374,177 @@ class PlatformService:
         verified = [d for d in domains if d.status == "verified"]
         primary_verified = verified[0].domain if verified else ""
         target_domain = primary_verified or (domains[0].domain if domains else "")
+        recent_benchmarks = self.store.list_benchmark_runs(org.org_id)
+        recent_page_audits = self._dashboard_page_audits(org.org_id, domain=target_domain)
+        recent_weekly_reports = self._dashboard_weekly_reports(org.org_id, domain=target_domain)
+        index_summary = self._dashboard_index_summary(org.org_id, domain=target_domain)
         return PlatformDashboard(
             organization=org,
             user=user,
             domains=domains,
             competitors=self.store.list_competitors(org.org_id),
             prompts=self.store.list_prompts(org.org_id),
-            recent_benchmarks=self.store.list_benchmark_runs(org.org_id),
+            recent_benchmarks=recent_benchmarks,
             recent_runs=self.store.list_runs(org.org_id),
-            recent_page_audits=self._dashboard_page_audits(org.org_id, domain=target_domain),
-            recent_weekly_reports=self._dashboard_weekly_reports(org.org_id, domain=target_domain),
-            index_summary=self._dashboard_index_summary(org.org_id, domain=target_domain),
+            recent_page_audits=recent_page_audits,
+            recent_weekly_reports=recent_weekly_reports,
+            index_summary=index_summary,
+            agency_loop=self._agency_loop_state(
+                target_domain=target_domain,
+                has_verified=bool(primary_verified),
+                page_audits=recent_page_audits,
+                benchmarks=recent_benchmarks,
+                weekly_reports=recent_weekly_reports,
+                index_summary=index_summary,
+            ),
             primary_verified_domain=primary_verified,
             target_domain=target_domain,
+        )
+
+    def _agency_loop_state(
+        self,
+        *,
+        target_domain: str,
+        has_verified: bool,
+        page_audits: list,
+        benchmarks: list,
+        weekly_reports: list,
+        index_summary: IndexTelemetrySummary,
+    ) -> AgencyLoopState:
+        """Derive the client operating loop from saved evidence, not front-end guesses."""
+        domain_label = target_domain or "this client domain"
+        has_pages = bool(page_audits)
+        has_benchmark = any(not target_domain or item.domain == target_domain for item in benchmarks)
+        has_report = bool(weekly_reports)
+        has_index_evidence = index_summary.total_events > 0
+
+        if not has_verified:
+            current_step = "verify"
+            next_action = "Verify domain"
+            next_target = "verify"
+            summary = "Add DNS TXT or HTTPS file verification to unlock audits, benchmarks, reports, and value tracking."
+            proof_focus = "Ownership proof is the gate before GEOSITION can store client evidence."
+        elif not has_pages:
+            current_step = "pages"
+            next_action = "Run page audit"
+            next_target = "pages"
+            summary = f"{domain_label} is verified. Start by auditing sitemap URLs and page-level GEO/SEO/CRO issues."
+            proof_focus = "Creates the baseline by URL: score, title/meta/schema issues, crawler access, and recommendations."
+        elif not has_benchmark:
+            current_step = "benchmark"
+            next_action = "Run benchmark"
+            next_target = "benchmark"
+            summary = f"{domain_label} has page evidence. Benchmark prompts next so client visibility has a baseline."
+            proof_focus = "Creates the baseline by prompt: cited, surfaced, missed, and competitor comparison evidence."
+        elif not has_report:
+            current_step = "skill"
+            next_action = "Copy Skill Files"
+            next_target = "skill"
+            summary = "Page and prompt baselines exist. Hand the right GEOSITION context to the AI tool that will make fixes."
+            proof_focus = "Skill Files connect audit findings to concrete code/content fixes, then the same URLs and prompts can be re-run."
+        elif not has_index_evidence:
+            current_step = "report"
+            next_action = "Record AI visibility evidence"
+            next_target = "report"
+            summary = "Weekly proof exists. Add Index evidence or hosted collection so reports include citation movement."
+            proof_focus = "Completes the agency proof loop with citation/share movement, not only technical audit scores."
+        else:
+            current_step = "report"
+            next_action = "Re-run weekly proof"
+            next_target = "report"
+            summary = "The agency loop is active. Keep the same URLs and prompts on a weekly cadence to prove movement."
+            proof_focus = "Shows before/after deltas by URL, prompt, crawler access, citation share, and benchmark score."
+
+        raw_steps = [
+            (
+                "verify",
+                "01",
+                "Verify domain",
+                "Add DNS TXT or HTTPS file ownership. This ties every run and report to the client.",
+                "Verify domain",
+                "DNS or HTTPS ownership proof",
+                "free",
+            ),
+            (
+                "pages",
+                "02",
+                "Run page audit",
+                "Audit sitemap URLs for title, meta, schema, crawler access, content, and score issues.",
+                "Run page audit",
+                "Before baseline by URL",
+                "free",
+            ),
+            (
+                "benchmark",
+                "03",
+                "Run benchmark",
+                "Test target prompts against competitors and record where AI answers cite or miss the client.",
+                "Run benchmark",
+                "Before baseline by prompt",
+                "free",
+            ),
+            (
+                "skill",
+                "04",
+                "Copy Skill Files",
+                "Give Cursor, Claude, Codex, or the CLI the GEOSITION workflow and file context before fixing.",
+                "Copy Skill Files",
+                "Fix handoff context",
+                "free",
+            ),
+            (
+                "fix",
+                "05",
+                "Fix pages",
+                "Apply the highest-impact recommendations to the URLs and prompts with visible gaps.",
+                "Fix client pages",
+                "Implementation notes",
+                "free",
+            ),
+            (
+                "report",
+                "06",
+                "Re-run proof",
+                "Re-run audits, benchmarks, and weekly evidence so clients see before/after movement.",
+                "Weekly proof",
+                "Before/after deltas",
+                "paid",
+            ),
+        ]
+        order = [item[0] for item in raw_steps]
+        current_index = order.index(current_step)
+        steps = []
+        for index, (step_id, number, title, description, action, proof, plan) in enumerate(raw_steps):
+            if index < current_index or (step_id == "verify" and has_verified):
+                state = "done"
+                label = "Done"
+            elif step_id == current_step:
+                state = "current"
+                label = "Now"
+            else:
+                state = "waiting"
+                label = "Waiting"
+            steps.append(
+                AgencyLoopStep(
+                    step_id=step_id,
+                    number=number,
+                    title=title,
+                    description=description,
+                    state=state,
+                    label=label,
+                    action=action,
+                    proof=proof,
+                    plan=plan,
+                )
+            )
+
+        return AgencyLoopState(
+            current_step=current_step,
+            next_action=next_action,
+            next_action_target=next_target,
+            summary=summary,
+            proof_focus=proof_focus,
+            steps=steps,
         )
 
     def _dashboard_page_audits(self, org_id: int, *, domain: str) -> list:

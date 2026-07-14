@@ -114,76 +114,59 @@
           </article>
         </section>
 
-        <section class="first-run-loop dash-panel" aria-labelledby="first-run-title">
-          <div class="first-run-head">
-            <div>
-              <span class="audit-status-pill">First run loop</span>
-              <h2 id="first-run-title">Verify, measure, fix, then prove the delta.</h2>
+        <section class="agency-loop first-run-loop dash-panel" aria-labelledby="agency-loop-title">
+          <div class="agency-loop-main">
+            <div class="first-run-head agency-loop-head">
+              <div>
+                <span class="audit-status-pill">First run loop</span>
+                <h2 id="agency-loop-title">Agency command loop</h2>
+              </div>
+              <p data-agency-summary>Verify, measure, fix, then prove before/after by URL and prompt for every client domain.</p>
             </div>
-            <p>Run this sequence for every client domain. Each step feeds the next report, so the dashboard can show movement by URL, prompt, crawler access, and citation evidence.</p>
-          </div>
-          <ol class="first-run-steps product-loop-steps">
-            <li data-product-step="verify">
-              <span>01</span>
-              <strong>Verify domain</strong>
-              <p>Add DNS TXT or HTTPS file ownership. This unlocks the workspace and ties all evidence to the client.</p>
-              <em>Current gate</em>
-            </li>
-            <li data-requires-verify data-product-step="pages">
-              <span>02</span>
-              <strong>Run page audit</strong>
-              <p>Pull sitemap URLs and capture title, meta, schema, crawler, content, and score issues per page.</p>
-              <em>Waiting</em>
-            </li>
-            <li data-requires-verify data-product-step="benchmark">
-              <span>03</span>
-              <strong>Run benchmark</strong>
-              <p>Test target prompts against competitors and record which AI answers cite the client URLs.</p>
-              <em>Waiting</em>
-            </li>
-            <li data-requires-verify data-product-step="skill">
-              <span>04</span>
-              <strong>Copy skill files</strong>
-              <p>Give Cursor, Claude, Codex, or the CLI the right GEOSITION context before it changes client code.</p>
-              <em>Waiting</em>
-            </li>
-            <li data-requires-verify data-product-step="fix">
-              <span>05</span>
-              <strong>Fix the pages</strong>
-              <p>Apply the highest-impact recommendations to URLs and prompts with visible gaps.</p>
-              <em>Manual</em>
-            </li>
-            <li data-requires-verify data-product-step="report">
-              <span>06</span>
-              <strong>Re-run and prove delta</strong>
-              <p>Repeat audits and benchmarks so weekly reports show before/after movement by URL and prompt.</p>
-              <em>Waiting</em>
-            </li>
-          </ol>
-        </section>
-
-        <section class="product-slice dash-panel" aria-labelledby="product-slice-title">
-          <div class="product-slice-main">
-            <span class="audit-status-pill">Operating slice</span>
-            <h2 id="product-slice-title">One dashboard for what is broken, what to fix, and whether it worked.</h2>
-            <div class="product-slice-grid" aria-label="GEOSITION operating questions">
-              <article>
+            <div class="agency-loop-current" aria-live="polite">
+              <span>Next action</span>
+              <strong data-agency-next-action>Verify domain</strong>
+              <p data-agency-proof>Ownership proof is the gate before GEOSITION can store client evidence.</p>
+            </div>
+            <ol class="first-run-steps product-loop-steps">
+              <li data-product-step="verify">
                 <span>01</span>
-                <strong>What is broken?</strong>
-                <p>Run the sitemap and GEO audits to find crawler access, schema, metadata, content, and page-level issues by URL.</p>
-              </article>
-              <article>
+                <strong>Verify domain</strong>
+                <p>Add DNS TXT or HTTPS file ownership. This unlocks the workspace and ties all evidence to the client.</p>
+                <em>Current gate</em>
+              </li>
+              <li data-requires-verify data-product-step="pages">
                 <span>02</span>
-                <strong>What should be fixed next?</strong>
-                <p>Use the fix queue and Skill Files to hand the right GEOSITION context to Cursor, Claude, Codex, or the CLI.</p>
-              </article>
-              <article>
+                <strong>Run page audit</strong>
+                <p>Pull sitemap URLs and capture title, meta, schema, crawler, content, and score issues per page.</p>
+                <em>Waiting</em>
+              </li>
+              <li data-requires-verify data-product-step="benchmark">
                 <span>03</span>
-                <strong>Did the fix improve visibility?</strong>
-                <p>Re-run benchmarks and weekly reports so clients see before/after movement by URL, prompt, and crawler evidence.</p>
-              </article>
-            </div>
-            <div class="product-slice-actions" aria-label="GEOSITION workflow actions">
+                <strong>Run benchmark</strong>
+                <p>Test target prompts against competitors and record which AI answers cite the client URLs.</p>
+                <em>Waiting</em>
+              </li>
+              <li data-requires-verify data-product-step="skill">
+                <span>04</span>
+                <strong>Copy skill files</strong>
+                <p>Give Cursor, Claude, Codex, or the CLI the right GEOSITION context before it changes client code.</p>
+                <em>Waiting</em>
+              </li>
+              <li data-requires-verify data-product-step="fix">
+                <span>05</span>
+                <strong>Fix the pages</strong>
+                <p>Apply the highest-impact recommendations to URLs and prompts with visible gaps.</p>
+                <em>Manual</em>
+              </li>
+              <li data-requires-verify data-product-step="report">
+                <span>06</span>
+                <strong>Re-run and prove delta</strong>
+                <p>Repeat audits and benchmarks so weekly reports show before/after movement by URL and prompt.</p>
+                <em>Waiting</em>
+              </li>
+            </ol>
+            <div class="product-slice-actions agency-loop-actions" aria-label="GEOSITION workflow actions">
               <button type="button" data-product-action="verify">Verify domain</button>
               <button type="button" data-product-action="pages">Run page audit</button>
               <button type="button" data-product-action="benchmark">Run benchmark</button>
@@ -191,7 +174,7 @@
               <button type="button" data-product-action="report">Weekly proof</button>
             </div>
           </div>
-          <aside class="product-access-card" aria-label="Free and paid access">
+          <aside class="product-access-card agency-loop-plan" aria-label="Free and paid access">
             <div>
               <span>Free workspace</span>
               <strong>Manual audit-to-fix loop</strong>
@@ -200,7 +183,7 @@
             <div>
               <span>Paid automation</span>
               <strong>Recurring agency operating system</strong>
-              <p>Scheduled page audits, prompt benchmarks, GEOSITION AI extension skills, managed CLI runs, and client-ready weekly reports.</p>
+              <p data-agency-paid-boundary>Paid access is recurring automation: scheduled page audits, prompt benchmarks, GEOSITION AI extension skills, managed CLI runs, and client-ready weekly reports.</p>
             </div>
           </aside>
         </section>
@@ -1077,6 +1060,7 @@
       const d = await readApiResponse(res);
       var hasVerified = (d.domains || []).some(function (dom) { return dom.status === 'verified'; });
       setWorkspaceLocked(!hasVerified);
+      renderAgencyLoop(d.agency_loop, !hasVerified);
       var activeDomain = hasVerified ? d.primary_verified_domain : '';
       updateDomainStatusNote(activeDomain || initialDomainFromUrl || (d.domains && d.domains[0] ? d.domains[0].domain : ''), hasVerified);
       refreshVisibilitySummary(activeDomain);
@@ -1203,6 +1187,24 @@
       setProductStep('skill', 'waiting', locked ? 'Waiting' : 'After benchmark');
       setProductStep('fix', 'waiting', locked ? 'Waiting' : 'Manual');
       setProductStep('report', 'waiting', locked ? 'Waiting' : 'After fixes');
+    }
+    function renderAgencyLoop(loopState, locked) {
+      if (!window.GEOSITION_DASHBOARD_LOOP || !window.GEOSITION_DASHBOARD_LOOP.deriveAgencyLoop) {
+        resetProductLoop(locked);
+        return;
+      }
+      var loop = window.GEOSITION_DASHBOARD_LOOP.deriveAgencyLoop(loopState || { locked: locked });
+      var summary = document.querySelector('[data-agency-summary]');
+      var nextAction = document.querySelector('[data-agency-next-action]');
+      var proof = document.querySelector('[data-agency-proof]');
+      var paidBoundary = document.querySelector('[data-agency-paid-boundary]');
+      if (summary) summary.textContent = loop.summary;
+      if (nextAction) nextAction.textContent = loop.next_action;
+      if (proof) proof.textContent = loop.proof_focus;
+      if (paidBoundary) paidBoundary.textContent = loop.paid_boundary;
+      (loop.steps || []).forEach(function (step) {
+        setProductStep(step.step_id, step.state, step.label);
+      });
     }
     function renderRunError(rootId, title, detail) {
       var root = document.getElementById(rootId);
