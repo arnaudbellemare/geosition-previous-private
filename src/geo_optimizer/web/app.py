@@ -1577,13 +1577,17 @@ def _dict_to_audit_result(data: dict):
 # ─── GEO Optimization endpoints ──────────────────────────────────────────────
 
 
+def _public_site_url() -> str:
+    """Return the canonical public URL used by AI discovery endpoints."""
+    return os.environ.get("GEOSITION_PUBLIC_BASE_URL", "https://geositionai.com").strip().rstrip("/")
+
+
 @app.get("/robots.txt")
 async def robots_txt():
-    """Serves an AI-crawler-optimised robots.txt."""
-    from fastapi.responses import PlainTextResponse
-
+    """Serves an AI-crawler-optimized robots.txt."""
+    public_url = _public_site_url()
     robots = (
-        "# GEOSITION — robots.txt\n"
+        "# GEOSITION robots.txt\n"
         "User-agent: *\nAllow: /\n\n"
         "User-agent: GPTBot\nAllow: /\n"
         "User-agent: OAI-SearchBot\nAllow: /\n"
@@ -1611,98 +1615,124 @@ async def robots_txt():
         "User-agent: xAI-Bot\nAllow: /\n"
         "User-agent: PetalBot\nAllow: /\n"
         "User-agent: YouBot\nAllow: /\n"
-        "User-agent: CCBot\nAllow: /\n"
+        "User-agent: CCBot\nAllow: /\n\n"
+        f"Sitemap: {public_url}/sitemap.xml\n"
+        f"AI-Summary: {public_url}/ai/summary.json\n"
+        f"AI-FAQ: {public_url}/ai/faq.json\n"
+        f"LLMS: {public_url}/llms.txt\n"
     )
-    return PlainTextResponse(content=robots, media_type="text/plain")
+    return Response(content=robots, media_type="text/plain")
 
 
 @app.get("/llms.txt")
 async def llms_txt():
-    """Serve llms.txt per AI content discovery."""
-    from fastapi.responses import PlainTextResponse
+    """Machine-readable GEO context for AI agents."""
+    public_url = _public_site_url()
+    llms = f"""# GEOSITION
 
-    llms = (
-        "# GEOSITION\n\n"
-        "> Open-source toolkit to audit, fix, and optimize any website for AI search engine visibility.\n"
-        "> Scores 0-100 across 8 categories and 48 research-backed methods.\n"
-        "> Based on Princeton KDD 2024 and AutoGEO ICLR 2026 peer-reviewed research.\n"
-        "> MIT License. Free for commercial and personal use.\n\n"
-        "## What GEOSITION Does\n\n"
-        "GEOSITION audits any publicly accessible URL — regardless of CMS, framework, or hosting — "
-        "and measures how visible that site is to AI search engines like ChatGPT, Perplexity, Claude, and Gemini.\n\n"
-        "The audit covers 8 categories:\n"
-        "1. robots.txt (18pt) — AI bot access configuration for OAI-SearchBot, ClaudeBot, PerplexityBot\n"
-        "2. llms.txt (18pt) — Machine-readable site index for AI agents, depth-graduated scoring\n"
-        "3. Schema JSON-LD (16pt) — Structured data: FAQPage, Article, Organization, WebSite, sameAs\n"
-        "4. Meta Tags (14pt) — Title, description, canonical, Open Graph\n"
-        "5. Content Quality (12pt) — Statistics, citations, headings, word count, front-loading\n"
-        "6. Technical Signals (6pt) — Language, RSS feed, freshness indicators\n"
-        "7. AI Discovery (6pt) — well-known/ai.txt, /ai/summary.json, /ai/faq.json, /ai/service.json\n"
-        "8. Brand & Entity Signals (10pt) — Knowledge graph, sameAs, About/Contact, geographic identity\n\n"
-        "Score bands: 86-100 Excellent | 68-85 Good | 36-67 Foundation | 0-35 Critical\n\n"
-        "## Tools\n\n"
-        "- [GEO Audit Web](https://geosition-web.onrender.com/): Audit any URL — score 0-100 with breakdown\n"
-        "- [Compare](https://geosition-web.onrender.com/compare): Side-by-side GEO score comparison of two URLs\n"
-        "- [Badge](https://geosition-web.onrender.com/badge?url=https://example.com): Dynamic SVG GEO score badge\n"
-        "- [Manifesto](https://geosition-web.onrender.com/manifesto): Why AI search visibility should be open\n"
-        "- [Research](https://geosition-web.onrender.com/research): Scientific papers behind the scoring\n"
-        "- [Roadmap](https://geosition-web.onrender.com/roadmap): Upcoming features and milestones\n\n"
-        "## CLI Install\n\n"
-        "```\n"
-        "pip install geosition\n"
-        "geo audit --url https://example.com\n"
-        "geo audit --url https://example.com --format rich\n"
-        "geo audit --url https://example.com --format json\n"
-        "geo fix --url https://example.com --only robots,llms,schema\n"
-        "```\n\n"
-        "## Integrations\n\n"
-        "- CLI: `geo` command — 7 output formats (text, rich, json, html, pdf, github, ci)\n"
-        "- GitHub Actions: `geo-action` — CI/CD integration with SARIF and JUnit output\n"
-        "- MCP Server: `geo-mcp` — Tool server for Claude, Cursor, Windsurf, Continue\n"
-        "- Python API: `from geo_optimizer import run_full_audit` — programmatic access\n"
-        "- Plugin system: Custom checks via `CheckRegistry` — extend without forking\n\n"
-        "## Documentation\n\n"
-        "- [Getting Started](https://arnaudbellemare.github.io/geosition/getting-started/): Install and first audit\n"
-        "- [GEO Audit](https://arnaudbellemare.github.io/geosition/geo-audit/): Full CLI reference\n"
-        "- [Scoring Rubric](https://arnaudbellemare.github.io/geosition/scoring-rubric/): All 8 categories explained\n"
-        "- [MCP Server](https://arnaudbellemare.github.io/geosition/mcp-server/): AI agent integration\n"
-        "- [CI/CD](https://arnaudbellemare.github.io/geosition/ci-cd/): GitHub Actions integration\n"
-        "- [GEO Methods](https://arnaudbellemare.github.io/geosition/geo-methods/): 48 research-backed methods\n\n"
-        "## Reference\n\n"
-        "- [AI Bots Reference](https://arnaudbellemare.github.io/geosition/ai-bots-reference/): 27 AI crawlers documented\n"
-        "- [Troubleshooting](https://arnaudbellemare.github.io/geosition/troubleshooting/): Common issues\n"
-        "- [Changelog](https://github.com/arnaudbellemare/geosition/blob/main/CHANGELOG.md): Full release history\n"
-        "- [PyPI](https://pypi.org/project/geosition/): Package and version history\n\n"
-        "## Research Foundation\n\n"
-        "- GEO: Generative Engine Optimization — Princeton NLP, KDD 2024 — https://arxiv.org/abs/2311.09735\n"
-        "- AutoGEO: Automatic GEO — Carnegie Mellon, ICLR 2026 — https://arxiv.org/abs/2510.11438\n"
-        "- llms.txt specification — Answer.AI — https://llmstxt.org/\n"
-        "- geo-checklist.dev standard — https://geo-checklist.dev/\n\n"
-        "## Optional\n\n"
-        "- [GitHub Issues](https://github.com/arnaudbellemare/geosition/issues): Bug reports and feature requests\n"
-        "- [Releases RSS](https://github.com/arnaudbellemare/geosition/releases.atom): Subscribe to new releases\n"
-    )
-    return PlainTextResponse(content=llms, media_type="text/plain")
+GEOSITION is an open-source Generative Engine Optimization toolkit and SaaS platform. It audits and improves how websites are discovered, understood, cited, and benchmarked by AI answer engines such as ChatGPT, Perplexity, Claude, and Gemini.
+
+Canonical URL: {public_url}/platform
+Repository: https://github.com/arnaudbellemare/geosition
+License: MIT
+Package: https://pypi.org/project/geosition/
+
+## What GEOSITION Does
+
+- Audits GEO, SEO, CRO, robots.txt, llms.txt, schema, metadata, content, crawl access, and AI discovery signals.
+- Scores sites from 0-100 across 8 categories: robots.txt, llms.txt, Schema JSON-LD, Meta Tags, Content, Signals, AI Discovery, and Brand & Entity.
+- Tracks page-level before/after deltas, benchmark prompts, AI citation evidence, crawler access, and weekly evidence reports.
+- Provides skill files and CLI/MCP workflows so Cursor, Claude, Codex, and other AI coding tools can turn audit findings into concrete website fixes.
+
+## Public AI Discovery
+
+- Summary JSON: {public_url}/ai/summary.json
+- FAQ JSON: {public_url}/ai/faq.json
+- Service JSON: {public_url}/ai/service.json
+- AI permissions: {public_url}/.well-known/ai.txt
+- Robots: {public_url}/robots.txt
+- Sitemap: {public_url}/sitemap.xml
+
+## Primary Platform Flow
+
+1. Sign up or log in with any email address.
+2. Add a domain.
+3. Verify ownership with DNS TXT or HTTPS file verification.
+4. Run page audit, GEO site audit, benchmark prompts, crawler/access checks, and weekly reports.
+5. Copy Skill Files into an AI coding tool to fix schema, metadata, crawler access, page content, and benchmark gaps.
+6. Re-run audits and reports to prove before/after deltas by URL and prompt.
+
+## CLI Commands
+
+```bash
+pip install geosition
+geo audit --url https://example.com
+geo audit --url https://example.com --format json
+geo audit --url https://example.com --format html
+geo fix --url https://example.com --only robots,llms,schema
+geo benchmark --domain example.com --prompts prompts.txt
+```
+
+## Integrations
+
+- CLI: `geo` command with text, rich, JSON, HTML, PDF, GitHub, and CI output formats.
+- MCP server: `geo-mcp` for AI agents and coding tools.
+- Python API: `from geo_optimizer import run_full_audit`.
+- SaaS platform: domain verification, page audits, benchmark runs, reports, and skill files.
+- Storage: local SQLite for MVP and Supabase for production.
+
+## Research Foundation
+
+- GEO: Generative Engine Optimization, Princeton NLP, KDD 2024, https://arxiv.org/abs/2311.09735
+- llms.txt specification, Answer.AI, https://llmstxt.org/
+- GEOSITION scoring rubric: https://arnaudbellemare.github.io/geosition/scoring-rubric/
+"""
+    return Response(content=llms, media_type="text/plain")
 
 
 @app.get("/.well-known/ai.txt")
 async def well_known_ai():
-    """AI crawler permissions."""
-    from fastapi.responses import PlainTextResponse
-
-    return PlainTextResponse(
-        content="User-Agent: *\nAllow: /\n",
-        media_type="text/plain",
+    """AI crawler permissions and discovery hints."""
+    public_url = _public_site_url()
+    content = (
+        "User-Agent: *\n"
+        "Allow: /\n\n"
+        f"Summary: {public_url}/ai/summary.json\n"
+        f"FAQ: {public_url}/ai/faq.json\n"
+        f"Service: {public_url}/ai/service.json\n"
+        f"LLMS: {public_url}/llms.txt\n"
     )
+    return Response(content=content, media_type="text/plain")
 
 
 @app.get("/ai/summary.json")
 async def ai_summary():
     """Site summary for AI systems."""
+    public_url = _public_site_url()
     return {
         "name": "GEOSITION",
-        "description": "Open-source toolkit to audit and optimize websites for AI search engine visibility. Scores 0-100 based on 48 research-backed methods.",
-        "url": "https://geosition-web.onrender.com",
+        "description": "Generative Engine Optimization platform and open-source toolkit for auditing and improving AI search visibility, crawler access, schema, metadata, page content, benchmarks, and before/after citation evidence.",
+        "url": f"{public_url}/platform",
+        "sameAs": [
+            "https://github.com/arnaudbellemare/geosition",
+            "https://pypi.org/project/geosition/",
+        ],
+        "audience": ["agencies", "consultants", "marketers", "founders", "technical SEO teams"],
+        "coreWorkflow": [
+            "verify domain ownership",
+            "run page audit",
+            "run GEO site audit",
+            "run AI visibility benchmark",
+            "copy skill files into an AI coding tool",
+            "fix crawler/schema/content gaps",
+            "re-run and prove before/after deltas",
+        ],
+        "discovery": {
+            "llmsTxt": f"{public_url}/llms.txt",
+            "robotsTxt": f"{public_url}/robots.txt",
+            "faq": f"{public_url}/ai/faq.json",
+            "service": f"{public_url}/ai/service.json",
+        },
         "lastModified": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
 
@@ -1714,13 +1744,24 @@ async def ai_faq():
         "faqs": [
             {
                 "question": "What is GEOSITION?",
-                "answer": "An open-source toolkit that audits websites for AI search visibility, scoring 0-100 based on 48 research-backed methods.",
+                "answer": "GEOSITION is a Generative Engine Optimization platform and open-source toolkit that audits websites for AI search visibility and helps teams improve crawler access, schema, metadata, content, benchmarks, and before/after citation evidence.",
             },
             {
-                "question": "How is the score calculated?",
+                "question": "How is the GEO score calculated?",
                 "answer": "Across 8 categories: robots.txt (18pt), llms.txt (18pt), schema (16pt), meta (14pt), content (12pt), signals (6pt), AI discovery (6pt), brand & entity (10pt).",
             },
-            {"question": "Is it free?", "answer": "Yes, MIT License. Install: pip install geosition"},
+            {
+                "question": "What does the GEOSITION platform workflow do?",
+                "answer": "Users sign up, add a domain, verify ownership with DNS TXT or HTTPS file verification, run page audits and benchmarks, copy Skill Files into an AI coding tool, fix gaps, and re-run reports to prove before/after deltas by URL and prompt.",
+            },
+            {
+                "question": "What are GEOSITION Skill Files?",
+                "answer": "Skill Files are an AI handoff bundle for Cursor, Claude, Codex, and similar tools. They explain the GEOSITION workflow, important code paths, docs, and guardrails so an AI can turn audit findings into concrete website fixes.",
+            },
+            {
+                "question": "Is GEOSITION free?",
+                "answer": "The open-source toolkit is MIT licensed and can be installed with pip install geosition. The hosted platform adds domain verification, recurring automation, dashboards, benchmarks, and weekly reports.",
+            },
         ]
     }
 
@@ -1728,9 +1769,30 @@ async def ai_faq():
 @app.get("/ai/service.json")
 async def ai_service():
     """Service capabilities for AI systems."""
+    public_url = _public_site_url()
     return {
         "name": "GEOSITION",
-        "capabilities": ["Audit GEO score", "Generate fixes", "Citability analysis", "MCP server", "CI/CD integration"],
+        "url": f"{public_url}/platform",
+        "category": "Generative Engine Optimization",
+        "capabilities": [
+            "GEO score audit",
+            "SEO and CRO checks",
+            "crawler access verification",
+            "robots.txt and llms.txt analysis",
+            "schema and metadata recommendations",
+            "page-level sitemap audits",
+            "AI visibility benchmark prompts",
+            "before/after delta reporting",
+            "Skill Files handoff for AI coding tools",
+            "MCP server and CLI workflows",
+        ],
+        "entrypoints": {
+            "platform": f"{public_url}/platform",
+            "summary": f"{public_url}/ai/summary.json",
+            "faq": f"{public_url}/ai/faq.json",
+            "llms": f"{public_url}/llms.txt",
+            "robots": f"{public_url}/robots.txt",
+        },
     }
 
 

@@ -227,6 +227,50 @@ def test_platform_public_pages_and_assets_support_head(client):
     assert hero.headers["content-type"].startswith("image/png")
 
 
+def test_public_geo_discovery_points_to_production_platform(client):
+    robots = client.get("/robots.txt")
+    llms = client.get("/llms.txt")
+    ai_txt = client.get("/.well-known/ai.txt")
+
+    assert robots.status_code == 200
+    assert "User-agent: GPTBot" in robots.text
+    assert "User-agent: ClaudeBot" in robots.text
+    assert "User-agent: PerplexityBot" in robots.text
+    assert "Sitemap: https://geositionai.com/sitemap.xml" in robots.text
+    assert "AI-Summary: https://geositionai.com/ai/summary.json" in robots.text
+    assert "https://geosition-web.onrender.com" not in robots.text
+
+    assert llms.status_code == 200
+    assert "Canonical URL: https://geositionai.com/platform" in llms.text
+    assert "Primary Platform Flow" in llms.text
+    assert "Copy Skill Files into an AI coding tool" in llms.text
+    assert "https://geosition-web.onrender.com" not in llms.text
+
+    assert ai_txt.status_code == 200
+    assert "Summary: https://geositionai.com/ai/summary.json" in ai_txt.text
+    assert "LLMS: https://geositionai.com/llms.txt" in ai_txt.text
+
+
+def test_public_geo_json_describes_agent_workflow(client):
+    summary = client.get("/ai/summary.json").json()
+    faq = client.get("/ai/faq.json").json()
+    service = client.get("/ai/service.json").json()
+
+    assert summary["url"] == "https://geositionai.com/platform"
+    assert summary["discovery"]["llmsTxt"] == "https://geositionai.com/llms.txt"
+    assert "run AI visibility benchmark" in summary["coreWorkflow"]
+    assert "https://geosition-web.onrender.com" not in str(summary)
+
+    answers = " ".join(item["answer"] for item in faq["faqs"])
+    assert "Across 8 categories" in answers
+    assert "Skill Files" in answers
+    assert "before/after deltas by URL and prompt" in answers
+
+    assert service["url"] == "https://geositionai.com/platform"
+    assert "Skill Files handoff for AI coding tools" in service["capabilities"]
+    assert service["entrypoints"]["summary"] == "https://geositionai.com/ai/summary.json"
+
+
 def test_platform_favicon_assets_are_served_and_linked(client):
     """Browser tab icon assets must be served and linked from the platform page."""
     landing = client.get("/platform")
