@@ -191,6 +191,29 @@ def test_platform_dashboard_loop_asset_is_served_and_cached(client):
     assert b"GEOSITION_DASHBOARD_LOOP" in response.content
 
 
+def test_platform_landing_self_hosts_lenis_smooth_scroll(client):
+    landing = client.get("/platform")
+    lenis = client.get("/platform/assets/lenis.min.js")
+    smooth_scroll = client.get("/platform/assets/smooth-scroll.js")
+    license_file = client.get("/platform/assets/lenis.LICENSE.txt")
+    source_map = client.get("/platform/assets/lenis.min.js.map")
+
+    assert landing.status_code == 200
+    assert "/platform/assets/lenis.min.js?v=1.3.25" in landing.text
+    assert "/platform/assets/smooth-scroll.js?v=geosition-20260715-lenis" in landing.text
+    assert lenis.status_code == 200
+    assert lenis.headers["content-type"].startswith("text/javascript")
+    assert b"globalThis.Lenis" in lenis.content
+    assert smooth_scroll.status_code == 200
+    assert smooth_scroll.headers["content-type"].startswith("text/javascript")
+    assert b"prefers-reduced-motion: reduce" in smooth_scroll.content
+    assert b"native-scroll" in smooth_scroll.content
+    assert license_file.status_code == 200
+    assert license_file.headers["content-type"].startswith("text/plain")
+    assert source_map.status_code == 200
+    assert source_map.headers["content-type"].startswith("application/json")
+
+
 def test_platform_landing_keeps_fast_seo_asset_hints(client):
     response = client.get("/platform")
 

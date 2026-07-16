@@ -589,6 +589,8 @@ _ASSET_MEDIA_TYPES = {
     ".webp": "image/webp",
     ".svg": "image/svg+xml",
     ".js": "text/javascript",
+    ".map": "application/json",
+    ".txt": "text/plain",
 }
 
 

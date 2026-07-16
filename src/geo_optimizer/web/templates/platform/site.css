@@ -8734,3 +8734,29 @@ body.workspace-locked .audit-console .verify-actions .verify-btn {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Lenis smooth scrolling compatibility. The initializer skips app/auth pages and reduced motion. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+html.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+html.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+html.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+html.native-scroll {
+  scroll-behavior: smooth;
+}
