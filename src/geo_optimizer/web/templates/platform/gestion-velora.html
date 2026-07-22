@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;1,18..72,400&display=swap" rel="stylesheet" media="(min-width: 761px)" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-velora-email" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-globe-stories" />
   <script type="application/ld+json"__NONCE_ATTR__>
   {
     "@context": "https://schema.org",
@@ -35,11 +35,18 @@
         "url": "https://geositionai.com/gestion-velora",
         "inLanguage": "en-CA",
         "datePublished": "2026-07-21",
-        "dateModified": "2026-07-21",
+        "dateModified": "2026-07-22",
         "about": {"@id": "https://www.gestionvelora.com/#organization"},
         "author": {"@type": "Organization", "name": "GEOSITION", "url": "https://geositionai.com/platform"},
         "publisher": {"@type": "Organization", "name": "GEOSITION", "url": "https://geositionai.com/platform"},
-        "image": "https://www.gestionvelora.com/og-image.png"
+        "image": "https://www.gestionvelora.com/og-image.png",
+        "isBasedOn": [
+          "https://www.gestionvelora.com/",
+          "https://www.gestionvelora.com/services/syndicat-copropriete",
+          "https://www.gestionvelora.com/services/location",
+          "https://www.gestionvelora.com/services/airbnb",
+          "https://ca.linkedin.com/in/gestion-velora-48684b399"
+        ]
       },
       {
         "@id": "https://www.gestionvelora.com/#organization",
@@ -86,21 +93,25 @@
   </script>
 </head>
 <body class="velora-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <nav class="site-nav velora-nav" aria-label="Primary navigation">
     <div class="container">
       <a class="brand" href="/platform"><span class="brand-name">GEOSITION</span></a>
-      <div class="nav-links">
+      <div class="nav-links" id="velora-nav-links">
         <a href="#services">Services</a>
         <a href="#approach">Approach</a>
         <a href="#region">Region</a>
+        <a href="#sources">Sources</a>
+        <a class="velora-mobile-visit" href="https://www.gestionvelora.com/">Visit official site <span aria-hidden="true">↗</span></a>
       </div>
       <div class="nav-actions">
         <a class="btn btn-primary" href="https://www.gestionvelora.com/">Visit Gestion Velora <span aria-hidden="true">↗</span></a>
+        <button class="nav-hamburger" id="velora-nav-toggle" type="button" aria-label="Open menu" aria-controls="velora-nav-links" aria-expanded="false">☰</button>
       </div>
     </div>
   </nav>
 
-  <main>
+  <main id="main-content">
     <header class="velora-hero">
       <div class="velora-grid" aria-hidden="true"></div>
       <div class="velora-orbit velora-orbit-one" aria-hidden="true"></div>
@@ -112,8 +123,8 @@
         <div class="velora-actions">
           <a class="btn velora-btn-primary" href="https://www.gestionvelora.com/">Explore Gestion Velora <span aria-hidden="true">↗</span></a>
           <a class="velora-text-link" href="mailto:info@gestionvelora.com">Questions? Email Gestion Velora <span aria-hidden="true">→</span></a>
-          <a class="velora-text-link" href="https://www.gestionvelora.com/en/">View the English website <span aria-hidden="true">→</span></a>
         </div>
+        <p class="velora-language"><span lang="fr-CA">Site officiel en français</span> · <a href="https://www.gestionvelora.com/en/" hreflang="en-CA">Official site in English</a></p>
         <div class="velora-index" aria-label="Service overview">
           <span>01 · Condominium</span>
           <span>02 · Long-term rental</span>
@@ -194,10 +205,29 @@
       </div>
     </section>
 
+    <section class="velora-sources" id="sources" aria-labelledby="velora-sources-title">
+      <div class="container velora-two-col">
+        <p class="velora-section-number">05 / Sources &amp; disclosure</p>
+        <div>
+          <h2 id="velora-sources-title">How this profile was reviewed.</h2>
+          <p><strong>Published by GEOSITION and last reviewed July 22, 2026.</strong> “Verified details” means the organization name, services, service area, contact information, and canonical domain were checked against the public first-party pages listed below. It is not a certification of licensing, service quality, availability, or pricing.</p>
+          <p>This is an editorial organization profile. Gestion Velora is featured as a referenced business; this page does not claim ownership of, or affiliation with, Gestion Velora. Confirm decisions and current details with the company directly.</p>
+          <ul class="velora-source-list">
+            <li><a href="https://www.gestionvelora.com/">Official website (French)</a></li>
+            <li><a href="https://www.gestionvelora.com/en/" hreflang="en-CA">Official website (English)</a></li>
+            <li><a href="https://www.gestionvelora.com/services/syndicat-copropriete">Condominium-management service page</a></li>
+            <li><a href="https://www.gestionvelora.com/services/location">Long-term-rental service page</a></li>
+            <li><a href="https://www.gestionvelora.com/services/airbnb">Airbnb-management service page</a></li>
+            <li><a href="https://ca.linkedin.com/in/gestion-velora-48684b399">Official LinkedIn profile</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="velora-region velora-faq" aria-labelledby="velora-faq-title">
       <div class="container velora-region-grid">
         <div>
-          <p class="velora-section-number">05 / FAQ</p>
+          <p class="velora-section-number">06 / FAQ</p>
           <h2 id="velora-faq-title">Common questions.</h2>
         </div>
         <div class="velora-region-copy">
@@ -231,5 +261,39 @@
       <a href="/platform">Back to GEOSITION</a>
     </div>
   </footer>
+  <script__NONCE_ATTR__>
+    (function () {
+      var toggle = document.getElementById('velora-nav-toggle');
+      var links = document.getElementById('velora-nav-links');
+      if (!toggle || !links) return;
+      var menuLinks = links.querySelectorAll('a');
+      function closeMenu(restoreFocus) {
+        links.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Open menu');
+        if (restoreFocus) toggle.focus();
+      }
+      toggle.addEventListener('click', function () {
+        var open = links.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        if (open && menuLinks.length) menuLinks[0].focus();
+      });
+      Array.prototype.forEach.call(menuLinks, function (link) {
+        link.addEventListener('click', function () { closeMenu(false); });
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && links.classList.contains('open')) closeMenu(true);
+      });
+      document.addEventListener('pointerdown', function (event) {
+        if (links.classList.contains('open') && !links.contains(event.target) && !toggle.contains(event.target)) {
+          closeMenu(false);
+        }
+      });
+      window.matchMedia('(min-width: 769px)').addEventListener('change', function (event) {
+        if (event.matches) closeMenu(false);
+      });
+    })();
+  </script>
 </body>
 </html>

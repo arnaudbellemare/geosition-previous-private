@@ -240,6 +240,35 @@ def test_platform_landing_keeps_fast_seo_asset_hints(client):
     assert "family=Space+Mono" not in html
 
 
+def test_platform_landing_has_honest_mobile_first_conversion_path(client):
+    response = client.get("/platform")
+    css = client.get("/platform/assets/site.css")
+
+    assert response.status_code == 200
+    assert css.status_code == 200
+    html = response.text
+    assert 'class="mobile-nav-account" href="/platform/login"' in html
+    assert 'class="mobile-nav-account mobile-nav-primary" href="/platform/register"' in html
+    assert 'id="domain-input" name="domain" type="url"' in html
+    assert 'id="domain-error" aria-live="polite"' in html
+    assert "domainForm.classList.add('is-invalid')" in html
+    assert "event.key === 'Escape'" in html
+    assert 'href="/demo">Run audit</a>' in html
+    assert 'href="/demo">Run a public audit</a>' in html
+    assert 'href="/demo">Audit tool</a>' in html
+    assert 'data-pricing-frequency=' not in html
+    assert 'data-discount-badge' not in html
+    assert 'id="citation-globe"' in html
+    assert "if (globeCanvas && !reduce)" in html
+    assert "Get paid when agents use your work" in html
+    assert "/platform/assets/earn-per-citation.webp" in css.text
+    assert "/platform/assets/publishers-data.webp" in css.text
+    assert "/platform/assets/ai-companies.webp" in css.text
+    assert "The new AI economy · Roadmap" in html
+    assert "Wall of love" not in html
+    assert "Illustrative data" in html
+
+
 def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
     landing = client.get("/platform")
     profile = client.get("/gestion-velora")
@@ -257,6 +286,17 @@ def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
     assert "Email info@gestionvelora.com" in profile.text
     assert "+1-514-777-1731" in profile.text
     assert "https://www.gestionvelora.com/og-image.png" in profile.text
+    assert 'class="skip-link" href="#main-content"' in profile.text
+    assert '<main id="main-content">' in profile.text
+    assert 'id="velora-nav-toggle"' in profile.text
+    assert 'id="velora-nav-links"' in profile.text
+    assert "event.key === 'Escape'" in profile.text
+    assert "Published by GEOSITION and last reviewed July 22, 2026." in profile.text
+    assert "It is not a certification" in profile.text
+    assert "this page does not claim ownership of, or affiliation with, Gestion Velora" in profile.text
+    assert 'id="sources"' in profile.text
+    assert 'lang="fr-CA">Site officiel en français' in profile.text
+    assert 'hreflang="en-CA"' in profile.text
     assert 'href="/gestion-velora"' in landing.text
     assert 'href="https://www.gestionvelora.com/"' in landing.text
 

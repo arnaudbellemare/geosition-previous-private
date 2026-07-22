@@ -377,7 +377,7 @@ def test_landing_keeps_automation_plans_without_agency_path_section():
     assert "Built first for agencies" not in html
     assert "Client GEO visibility" not in html
     assert 'href="#agencies"' not in html
-    assert "Paid access is recurring automation" in html
+    assert "Start open source. Add managed automation when you need it." in html
     assert "Skill files and extension access" in html
     assert "GEOSITION AI extension skills" in html
     assert "Managed CLI automation" in html

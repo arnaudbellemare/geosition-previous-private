@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="image" href="/platform/assets/hero-bg.png" imagesrcset="/platform/assets/hero-bg.png 900w" imagesizes="(max-width: 900px) 100vw, 900px" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="(min-width: 761px)" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-mobile-geo" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-globe-stories" />
 
   <script type="application/ld+json"__NONCE_ATTR__>
   {
@@ -119,6 +119,8 @@
         <a href="#product">Product</a>
         <a href="#how">How it works</a>
         <a href="#pricing">Pricing</a>
+        <a class="mobile-nav-account" href="/platform/login">Sign in</a>
+        <a class="mobile-nav-account mobile-nav-primary" href="/platform/register">Get started</a>
       </div>
       <div class="nav-actions">
         <a class="btn btn-ghost" href="/platform/login">Sign in</a>
@@ -141,42 +143,33 @@
           GEOSITION turns your website into an AI visibility workspace: benchmark prompts, compare competitors,
           run GEO/SEO/CRO audits, and track whether content usage is becoming more valuable over time.
         </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="#start-domain">Start with domain <span aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost btn-lg" href="#how">Browse the feed</a>
-        </div>
-        <div class="hero-trust" aria-label="Platform coverage">
-          <span class="hero-trust-pillar">Content · AI world · Monetization</span>
-          <span class="hero-trust-sep" aria-hidden="true"></span>
-          <span class="hero-trust-audit">GEO · SEO · CRO</span>
-          <span class="hero-trust-sep" aria-hidden="true"></span>
-          <span class="hero-trust-proof">Lighthouse verified</span>
-        </div>
         <div class="domain-start" id="start-domain">
           <label class="domain-start-label" for="domain-input">Your website</label>
-          <form class="domain-bar" id="domain-form">
+          <form class="domain-bar" id="domain-form" novalidate>
             <svg class="domain-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
               <path d="m21 21-4.34-4.34" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
               <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
             </svg>
-            <input id="domain-input" type="text" value="https://" aria-label="Your website" autocomplete="url" spellcheck="false" />
+            <input id="domain-input" name="domain" type="url" value="https://" required inputmode="url" aria-describedby="domain-error" autocomplete="url" spellcheck="false" />
             <button class="domain-submit-arrow" type="submit" aria-label="Continue with this website">
               <span aria-hidden="true">→</span>
             </button>
           </form>
+          <p class="domain-error" id="domain-error" aria-live="polite"></p>
         </div>
-        <div class="hero-lede">
-          <p class="lede-kicker">AI visibility</p>
-          <p class="lede-deck">Your domain in the model answer</p>
-          <p class="lede-body">
-            Track citations across ChatGPT, Perplexity, and Gemini. Benchmark competitors by task, run GEO, SEO,
-            Lighthouse, and CRO audits, and export evidence for every run.
-          </p>
+        <div class="hero-secondary-links">
+          <a href="#how">See how it works</a>
+          <a href="/platform/login">Already have a workspace? Sign in</a>
+        </div>
+        <div class="hero-trust">
+          <span class="hero-trust-pillar">Open source</span>
+          <span class="hero-trust-audit">GEO · SEO · CRO</span>
+          <span class="hero-trust-proof">Lighthouse verified</span>
         </div>
       </div>
 
       <div class="hero-visual">
-        <div class="panel panel-glass" id="terminal" aria-label="Live standings preview">
+        <section class="panel panel-glass" id="terminal" aria-labelledby="live-standings-title">
           <div class="panel-head">
             <h2 class="panel-title" id="live-standings-title">Live standings</h2>
             <span class="live">sample</span>
@@ -208,7 +201,7 @@
               <span class="val" data-base="12">12%</span>
             </li>
           </ul>
-        </div>
+        </section>
       </div>
     </div>
   </header>
@@ -233,48 +226,6 @@
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
-      <div class="section-head sans">
-        <div class="section-label">Start here</div>
-        <h2 id="start-options-title"><span>Move from audit to advantage with</span> <span class="title-strong">three ways to begin</span></h2>
-      </div>
-      <div class="starthere">
-        <article class="start-hero-card" aria-label="GEOSITION assistant preview">
-          <div class="start-hero-bg" aria-hidden="true"></div>
-          <div class="start-assistant-card">
-            <span class="start-spark">✦</span>
-            <p>Which prompts should we fix before the next benchmark run?</p>
-            <ul>
-              <li><span>90+</span> prompt checks</li>
-              <li><span>56%</span> citation lift target</li>
-              <li><span>24/7</span> agent monitoring</li>
-            </ul>
-            <div class="start-assistant-controls" aria-hidden="true">
-              <span>+</span>
-              <span>◎</span>
-              <span>↑</span>
-            </div>
-          </div>
-        </article>
-        <div class="start-steps">
-          <article>
-            <h3>Pick a prompt</h3>
-            <p>Browse the questions agents answer in your market, with citation status and competitor coverage.</p>
-          </article>
-          <article>
-            <h3>Improve a page</h3>
-            <p>Run GEO, SEO, CRO, and Lighthouse checks, then fix the pages agents skip.</p>
-          </article>
-          <article>
-            <h3>See what changed</h3>
-            <p>Track new citations, lost ground, and competitor moves across providers.</p>
-          </article>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section class="section alt" id="product">
     <div class="container">
       <div class="feature-suite">
@@ -286,8 +237,8 @@
           <article class="suite-card suite-card-table">
             <div class="suite-card-head">
               <div class="suite-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <h3>Citation revenue ledger</h3>
-              <p>New value by answer source, provider, and verified domain.</p>
+              <h3>Example citation evidence</h3>
+              <p>Illustrative source, provider, and verified-domain results.</p>
             </div>
             <div class="suite-table-wrap">
               <table class="suite-table">
@@ -302,7 +253,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="suite-card-foot"><span>Showing 4 rows</span><span>Updated just now</span></div>
+            <div class="suite-card-foot"><span>Illustrative data</span><span>Four sample rows</span></div>
           </article>
           <article class="suite-card suite-card-review">
             <div class="suite-icon">▲</div>
@@ -335,64 +286,14 @@
     </div>
   </section>
 
-  <section class="section">
-    <div class="container">
-      <div class="showcase">
-        <div class="showcase-head">
-          <div>
-            <div class="showcase-label">Workspace</div>
-            <h2 class="showcase-title">Bring all your citation work together.</h2>
-          </div>
-          <a class="showcase-arrow" href="/platform/register" aria-label="Open the workspace">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </a>
-        </div>
-        <div class="showcase-stage">
-          <div class="stage-card">
-            <div class="stage-head">
-              <h4>Citation share · last run</h4>
-              <span class="ws-badge">complete</span>
-            </div>
-            <div class="stage-body">
-              <table class="t-table">
-                <thead>
-                  <tr><th>Prompt</th><th>Provider</th><th>You</th><th>Leader</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td data-label="Prompt">Best syndic Montréal</td><td data-label="Provider">Perplexity</td><td data-label="You" class="you">#1</td><td data-label="Leader">velora</td></tr>
-                  <tr><td data-label="Prompt">Condo management QC</td><td data-label="Provider">Gemini</td><td data-label="You" class="you">#2</td><td data-label="Leader">condo-expert</td></tr>
-                  <tr><td data-label="Prompt">Copropriété fees</td><td data-label="Provider">Browser</td><td data-label="You" class="you">#3</td><td data-label="Leader">regiesqc</td></tr>
-                  <tr><td data-label="Prompt">Gestion immobilière</td><td data-label="Provider">ChatGPT</td><td data-label="You" class="you">#1</td><td data-label="Leader">velora</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="stage-side">
-            <div class="stage-mini">
-              <div class="mini-label">Overall citation share</div>
-              <div class="mini-stat">34%</div>
-              <div class="mini-sub">+5 pts vs last run</div>
-            </div>
-            <div class="stage-mini">
-              <div class="mini-label">Site readiness</div>
-              <div class="mini-row"><span>GEO score</span><span class="v">72</span></div>
-              <div class="mini-row"><span>Lighthouse SEO</span><span class="v">91</span></div>
-              <div class="mini-row"><span>CRO readiness</span><span class="v">78</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section class="section alt" id="how">
     <div class="container">
       <div class="bento-intro">
         <div class="section-label">How it works</div>
         <h2 id="domain-map-title"><span>Connect your domain,</span> watch the citation map fill in</h2>
-        <p>GEOSITION turns verified ownership, provider runs, competitors, and prompts into one live workspace.</p>
+        <p>GEOSITION turns verified ownership, provider runs, competitors, and prompts into one workspace. Metrics below are illustrative.</p>
       </div>
-      <div class="gradient-bento" aria-label="GEOSITION workflow metrics">
+      <div class="gradient-bento">
         <article class="bento-card bento-wide bento-blue">
           <div class="bento-card-content">
             <h3>Verified domains</h3>
@@ -463,81 +364,34 @@
     </div>
   </section>
 
-  <section class="section" id="stories">
+  <section class="section" id="stories" aria-labelledby="citation-economy-title">
     <div class="container">
       <div class="section-head center">
-        <div class="section-label">The new AI economy</div>
+        <div class="section-label">The new AI economy · Roadmap</div>
         <h2 class="story-economy-title" id="citation-economy-title">Get paid when agents use your work</h2>
-        <p>AI agents are displacing the attention that built the content economy, without replacing the revenue that sustained it. GEOSITION measures your real contribution to every answer, so compensation can follow the work, not brand size.</p>
+        <p>GEOSITION measures how source content contributes to AI answers. The roadmap turns that evidence into a fairer settlement layer for creators, publishers, and data providers.</p>
       </div>
       <div class="stories-grid">
         <article class="story-card">
-          <div class="story-img s1">
+          <div class="story-img s1" role="img" aria-label="Writer working beside a window">
             <span class="story-badge">Writers &amp; creators</span>
             <div class="story-title">Earn per citation, not per follower</div>
           </div>
-          <div class="story-meta"><p>An independent expert with uniquely authoritative coverage can earn more per citation than a large publication with commodity content. The contribution math doesn’t care how big you are.</p></div>
+          <div class="story-meta"><p>Measure where original expertise contributes to an answer so future compensation can reflect usefulness rather than audience size alone.</p></div>
         </article>
         <article class="story-card">
-          <div class="story-img s2">
+          <div class="story-img s2" role="img" aria-label="Editorial team working with published data">
             <span class="story-badge">Publishers &amp; data</span>
-            <div class="story-title">Monetize what agents quote</div>
+            <div class="story-title">Value what agents quote</div>
           </div>
-          <div class="story-meta"><p>From global newsrooms to niche data providers, see exactly which answers your content powers, then turn that measured contribution into a payable number, not a flat fee negotiated once and forgotten.</p></div>
+          <div class="story-meta"><p>See which answers use your reporting or datasets and build a defensible evidence trail for future licensing and settlement conversations.</p></div>
         </article>
         <article class="story-card">
-          <div class="story-img s3">
+          <div class="story-img s3" role="img" aria-label="AI infrastructure team at work">
             <span class="story-badge">AI companies</span>
             <div class="story-title">Source content fairly, at scale</div>
           </div>
-          <div class="story-meta"><p>Compensation tied to actual contribution, calculated from the moment content is used, so the answers your agents ship are built on sources that get paid and keep producing.</p></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section alt">
-    <div class="container">
-      <div class="section-head center">
-        <div class="section-label">Wall of love</div>
-        <h2 id="audience-title">Built for everyone the agentic web forgot to pay</h2>
-      </div>
-      <div style="text-align:center">
-        <span class="rating-pill">
-          <span class="avatars">
-            <span>IA</span>
-            <span>CL</span>
-            <span>FO</span>
-            <span>ED</span>
-          </span>
-          <span class="stars">★★★★★</span>
-          <strong>Early access</strong> · operators &amp; experts
-        </span>
-      </div>
-      <div class="wall-grid">
-        <article class="quote-card">
-          <div class="who"><span class="avatar">IA</span><div class="who-meta"><strong>Independent analyst</strong><span>Finance newsletter</span></div></div>
-          <p>“I can finally see which prompts cite my work, and which competitor replaces me when I’m not there. That’s the number I bring to every call.”</p>
-        </article>
-        <article class="quote-card">
-          <div class="who"><span class="avatar">AO</span><div class="who-meta"><strong>Agency owner</strong><span>SEO / GEO studio</span></div></div>
-          <p>“We run it across every client domain. One stack for the GEO audit, Lighthouse SEO/CRO checks, copywriting fixes, and the citation benchmark. The reports sell themselves.”</p>
-        </article>
-        <article class="quote-card">
-          <div class="who"><span class="avatar">CL</span><div class="who-meta"><strong>Content lead</strong><span>Property management</span></div></div>
-          <p>“Our niche coverage beats the big publishers on local tasks. The matrix proves it provider by provider, no more guessing where the traffic went.”</p>
-        </article>
-        <article class="quote-card">
-          <div class="who"><span class="avatar">FO</span><div class="who-meta"><strong>Founder</strong><span>B2B SaaS docs</span></div></div>
-          <p>“The GEO audit told us exactly why Gemini skipped our docs. Fixed the schema, re-ran, and watched our share climb the next collection.”</p>
-        </article>
-        <article class="quote-card">
-          <div class="who"><span class="avatar">ED</span><div class="who-meta"><strong>Editor</strong><span>Regional publisher</span></div></div>
-          <p>“We brought the competitor matrix into a licensing conversation. Having the evidence changed the entire tone of the meeting.”</p>
-        </article>
-        <article class="quote-card">
-          <div class="who"><span class="avatar">OP</span><div class="who-meta"><strong>Operator</strong><span>Local services</span></div></div>
-          <p>“Open source, self-hosted, our data. We run the whole pipeline locally and only export what we choose.”</p>
+          <div class="story-meta"><p>Connect answer-level source measurement to a transparent contribution record that can support fair, scalable content partnerships.</p></div>
         </article>
       </div>
     </div>
@@ -587,15 +441,11 @@
     <div class="container">
       <div class="section-head center sans pricing-head">
         <div class="section-label">Pricing</div>
-        <h2 id="pricing-title">Paid access is recurring automation, not vague premium.</h2>
-        <p>Use the free engine and core skill bundle today. Pay when you need scheduled client runs, GEOSITION AI extension skills, managed CLI automation, and weekly proof reports.</p>
-      </div>
-      <div class="pricing-toggle" role="group" aria-label="Billing frequency">
-        <button class="active" type="button" data-pricing-frequency="monthly" aria-pressed="true">Monthly</button>
-        <button type="button" data-pricing-frequency="yearly" aria-pressed="false">Yearly</button>
+        <h2 id="pricing-title">Start open source. Add managed automation when you need it.</h2>
+        <p>The CLI is available today. The hosted workspace is early access, and managed agency automation is available by request.</p>
       </div>
       <div class="pricing-grid">
-        <article class="price-card" data-monthly="$0" data-yearly="$0">
+        <article class="price-card">
           <div class="price-card-head">
             <h3>Free</h3>
             <p>Open-source audit toolkit for local GEO checks.</p>
@@ -606,17 +456,14 @@
             <li><span class="check-icon" aria-hidden="true"></span>llms.txt, schema &amp; fix recommendations</li>
             <li><span class="check-icon" aria-hidden="true"></span>CLI plus HTML, CSV &amp; JSON reports</li>
           </ul>
-          <div class="price-card-action"><a class="btn btn-ghost" href="/">Run audit</a></div>
+          <div class="price-card-action"><a class="btn btn-ghost" href="/demo">Run audit</a></div>
         </article>
         <article class="price-card featured">
-          <div class="price-badges">
-            <span class="popular-badge"><span aria-hidden="true">★</span> Popular</span>
-            <span class="discount-badge" data-discount-badge>20% off</span>
-          </div>
+          <div class="price-badges"><span class="popular-badge">Early access</span></div>
           <div class="price-card-head">
             <h3>Workspace</h3>
             <p>Domain verification and citation benchmarks for one team.</p>
-            <div class="price"><span class="price-value" data-monthly-value="Free" data-yearly-value="$0">Free</span><span class="price-period">/ early access</span></div>
+            <div class="price"><span class="price-value">Free</span><span class="price-period">during early access</span></div>
           </div>
           <ul class="price-features">
             <li><span class="check-icon" aria-hidden="true"></span>Gmail, Outlook, or company email sign-in</li>
@@ -630,7 +477,7 @@
           <div class="price-card-head">
             <h3>Agency Automation</h3>
             <p>Recurring collection, extension access, and client-ready proof for consultants.</p>
-            <div class="price"><span class="price-value" data-monthly-value="Custom" data-yearly-value="Custom">Custom</span><span class="price-period">/ managed runs</span></div>
+            <div class="price"><span class="price-value">By request</span><span class="price-period">managed runs</span></div>
           </div>
           <ul class="price-features">
             <li><span class="check-icon" aria-hidden="true"></span>Scheduled page audits and prompt benchmarks</li>
@@ -660,41 +507,6 @@
     </div>
   </section>
 
-  <section class="section updates-section">
-    <div class="container">
-      <div class="section-head sans">
-        <div class="section-label">Updates</div>
-        <h2 id="latest-title">Latest from GEOSITION</h2>
-      </div>
-      <div class="blog-list">
-        <article class="blog-item">
-          <div class="date">06.03.26</div>
-          <div>
-            <span class="blog-tag">Product update</span>
-            <h3>Live standings &amp; head-to-head matrix</h3>
-            <p>Citation share now renders as a real-time leaderboard and a provider-by-provider benchmark matrix.</p>
-          </div>
-        </article>
-        <article class="blog-item">
-          <div class="date">05.21.26</div>
-          <div>
-            <span class="blog-tag">Platform</span>
-            <h3>Account workspaces &amp; domain verification</h3>
-            <p>Register with Gmail, Outlook, or a company email, then verify the domain over DNS or HTTPS to unlock the workspace.</p>
-          </div>
-        </article>
-        <article class="blog-item">
-          <div class="date">05.08.26</div>
-          <div>
-            <span class="blog-tag">Storage</span>
-            <h3>Hosted storage for teams</h3>
-            <p>Managed exports and S3-compatible blob storage for answers, reports, and benchmark runs.</p>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
   <section class="mega-cta" aria-labelledby="terminal-cta-title">
     <div class="container mega-cta-inner">
       <div class="mega-cta-copy">
@@ -703,7 +515,7 @@
         <p>Register your domain, audit the gaps, and monitor citation share as GEOSITION learns where agents choose you.</p>
         <div class="hero-cta">
           <a class="btn btn-primary btn-lg" href="/platform/register">Get started free</a>
-          <a class="btn btn-ghost btn-lg" href="/">Run a public audit</a>
+          <a class="btn btn-ghost btn-lg" href="/demo">Run a public audit</a>
         </div>
       </div>
       <figure class="mega-cta-visual" aria-hidden="true">
@@ -724,7 +536,7 @@
         <div>
           <p class="footer-heading">Product</p>
           <a href="/platform">Platform</a>
-          <a href="/">Audit tool</a>
+          <a href="/demo">Audit tool</a>
           <a href="#pricing">Pricing</a>
         </div>
         <div>
@@ -759,28 +571,75 @@
       var toggle = document.getElementById('nav-toggle');
       var links = document.getElementById('nav-links');
       if (toggle && links) {
+        var menuLinks = links.querySelectorAll('a');
+        function closeMenu(restoreFocus) {
+          links.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-label', 'Open menu');
+          if (restoreFocus) toggle.focus();
+        }
         toggle.addEventListener('click', function () {
           var open = links.classList.toggle('open');
           toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
           toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          if (open && menuLinks.length) menuLinks[0].focus();
+        });
+        Array.prototype.forEach.call(menuLinks, function (link) {
+          link.addEventListener('click', function () { closeMenu(false); });
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && links.classList.contains('open')) closeMenu(true);
+        });
+        document.addEventListener('pointerdown', function (event) {
+          if (links.classList.contains('open') && !links.contains(event.target) && !toggle.contains(event.target)) {
+            closeMenu(false);
+          }
+        });
+        window.matchMedia('(min-width: 769px)').addEventListener('change', function (event) {
+          if (event.matches) closeMenu(false);
         });
       }
 
       var domainInput = document.getElementById('domain-input');
       var domainForm = document.getElementById('domain-form');
-      function goRegister() {
-        var d = (domainInput && domainInput.value || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-        location.href = '/platform/register' + (d ? '?domain=' + encodeURIComponent(d) : '');
+      var domainError = document.getElementById('domain-error');
+      function normalizedDomain() {
+        var raw = (domainInput && domainInput.value || '').trim();
+        try {
+          var parsed = new URL(raw);
+          if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) return '';
+          var hostname = parsed.hostname.replace(/\.$/, '');
+          if (!hostname.includes('.') || hostname === 'localhost') return '';
+          return hostname;
+        } catch (error) {
+          return '';
+        }
       }
       if (domainForm) {
         domainForm.addEventListener('submit', function (e) {
           e.preventDefault();
-          goRegister();
+          var domain = normalizedDomain();
+          if (!domain) {
+            domainInput.setAttribute('aria-invalid', 'true');
+            domainForm.classList.add('is-invalid');
+            domainError.textContent = 'Enter a complete website address, such as https://example.com.';
+            domainInput.focus();
+            return;
+          }
+          domainInput.removeAttribute('aria-invalid');
+          domainForm.classList.remove('is-invalid');
+          domainError.textContent = '';
+          location.href = '/platform/register?domain=' + encodeURIComponent(domain);
+        });
+        domainInput.addEventListener('input', function () {
+          domainInput.removeAttribute('aria-invalid');
+          domainForm.classList.remove('is-invalid');
+          domainError.textContent = '';
         });
       }
 
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var desktop = window.matchMedia && window.matchMedia('(min-width: 761px)').matches;
+      var desktop = window.matchMedia && window.matchMedia('(min-width: 769px)').matches;
 
       if (desktop && !reduce) {
         var lenisScript = document.createElement('script');
@@ -794,7 +653,7 @@
       }
 
       var globeCanvas = document.getElementById('citation-globe');
-      if (globeCanvas && desktop && !reduce) {
+      if (globeCanvas && !reduce) {
         import('/platform/assets/cobe.esm.js').then(function (module) {
           var createGlobe = module.default;
           var phi = 0;
@@ -828,12 +687,12 @@
             width: width * 2,
             height: width * 2,
             onRender: function () {},
-            devicePixelRatio: 2,
+            devicePixelRatio: desktop ? 2 : 1.5,
             phi: 0,
             theta: 0.3,
             dark: 0,
             diffuse: 1.2,
-            mapSamples: 16000,
+            mapSamples: desktop ? 16000 : 7000,
             mapBrightness: 6,
             mapBaseBrightness: 0,
             baseColor: [1, 1, 1],
@@ -855,7 +714,7 @@
           });
 
           function globeTick() {
-            if (pointerInteracting === null) phi += 0.005;
+            if (pointerInteracting === null) phi += desktop ? 0.005 : 0.0035;
             globe.update({
               phi: phi + rotation,
               width: width * 2,
@@ -919,26 +778,6 @@
       } else if (globeCanvas) {
         globeCanvas.classList.add('ready');
       }
-
-      var pricing = document.getElementById('pricing');
-      var pricingButtons = document.querySelectorAll('[data-pricing-frequency]');
-      function setPricingFrequency(frequency) {
-        if (!pricing) return;
-        pricing.classList.toggle('pricing-yearly', frequency === 'yearly');
-        Array.prototype.forEach.call(pricingButtons, function (button) {
-          var active = button.getAttribute('data-pricing-frequency') === frequency;
-          button.classList.toggle('active', active);
-          button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        Array.prototype.forEach.call(pricing.querySelectorAll('[data-monthly-value]'), function (value) {
-          value.textContent = value.getAttribute(frequency === 'yearly' ? 'data-yearly-value' : 'data-monthly-value') || value.textContent;
-        });
-      }
-      Array.prototype.forEach.call(pricingButtons, function (button) {
-        button.addEventListener('click', function () {
-          setPricingFrequency(button.getAttribute('data-pricing-frequency') || 'monthly');
-        });
-      });
 
       var footerTypewriter = document.getElementById('footer-typewriter');
       if (footerTypewriter && (reduce || !desktop)) {
