@@ -3554,6 +3554,434 @@ h1, h2, h3, h4 {
   color: var(--ink);
 }
 
+/* ─── Gestion Velora profile ─── */
+.velora-page {
+  --velora-ink: #f1f4ef;
+  --velora-muted: #a7b0a8;
+  --velora-line: rgba(221, 229, 218, 0.16);
+  --velora-green: #b8d2ae;
+  background: #101613;
+  color: var(--velora-ink);
+}
+
+.velora-page .site-nav {
+  background: rgba(16, 22, 19, 0.82);
+  border-color: var(--velora-line);
+}
+
+.velora-page .brand,
+.velora-page .nav-links a {
+  color: var(--velora-ink);
+}
+
+.velora-page .nav-links a:hover {
+  color: var(--velora-green);
+}
+
+.velora-page .velora-nav .btn-primary {
+  background: var(--velora-green);
+  border-color: var(--velora-green);
+  color: #101613;
+}
+
+.velora-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100svh - var(--nav-h));
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 78% 34%, rgba(184, 210, 174, 0.14), transparent 31rem),
+    linear-gradient(145deg, #101613 0%, #18231d 54%, #0c110e 100%);
+}
+
+.velora-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(var(--velora-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--velora-line) 1px, transparent 1px);
+  background-size: clamp(3rem, 8vw, 7rem) clamp(3rem, 8vw, 7rem);
+  mask-image: linear-gradient(to bottom, transparent 3%, #000 35%, #000 100%);
+}
+
+.velora-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(184, 210, 174, 0.2);
+  border-radius: 50%;
+  animation: velora-drift 14s ease-in-out infinite alternate;
+}
+
+.velora-orbit-one {
+  width: min(58vw, 48rem);
+  aspect-ratio: 1;
+  right: -9%;
+  top: -16%;
+}
+
+.velora-orbit-two {
+  width: min(36vw, 29rem);
+  aspect-ratio: 1;
+  right: 9%;
+  top: 8%;
+  animation-delay: -5s;
+}
+
+@keyframes velora-drift {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(-2rem, 1.25rem, 0) rotate(8deg); }
+}
+
+.velora-hero-inner {
+  padding-top: clamp(5rem, 10vh, 8rem);
+  padding-bottom: clamp(3rem, 8vh, 6rem);
+  animation: velora-enter 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes velora-enter {
+  from { opacity: 0; transform: translateY(1.25rem); }
+  to { opacity: 1; transform: none; }
+}
+
+.velora-kicker,
+.velora-section-number {
+  font-family: var(--mono);
+  color: var(--velora-green);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.velora-hero h1 {
+  max-width: 10ch;
+  margin-top: 1.3rem;
+  color: var(--velora-ink);
+  font-family: var(--display);
+  font-size: clamp(4.5rem, 13vw, 10rem);
+  font-weight: 400;
+  line-height: 0.78;
+  letter-spacing: -0.065em;
+}
+
+.velora-hero h1 span {
+  display: block;
+  color: var(--velora-green);
+  font-style: italic;
+}
+
+.velora-lede {
+  max-width: 39rem;
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  color: #d8ddd7;
+  font-size: clamp(1.1rem, 2.1vw, 1.55rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.velora-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.velora-btn-primary {
+  background: var(--velora-green);
+  border-color: var(--velora-green);
+  color: #101613;
+}
+
+.velora-btn-primary:hover {
+  background: #d2e4cb;
+  border-color: #d2e4cb;
+  color: #101613;
+  transform: translateY(-2px);
+}
+
+.velora-text-link {
+  color: var(--velora-ink);
+  border-bottom: 1px solid var(--velora-line);
+  padding-bottom: 0.2rem;
+}
+
+.velora-text-link:hover {
+  color: var(--velora-green);
+}
+
+.velora-index {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 48rem;
+  margin-top: clamp(3rem, 8vw, 6.5rem);
+  border-top: 1px solid var(--velora-line);
+}
+
+.velora-index span {
+  padding: 1rem 1rem 0 0;
+  color: var(--velora-muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+
+.velora-intro,
+.velora-services,
+.velora-region {
+  padding: clamp(5rem, 11vw, 9rem) 0;
+}
+
+.velora-intro {
+  background: #f0f0e9;
+  color: #172019;
+}
+
+.velora-two-col,
+.velora-region-grid {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.6fr) minmax(0, 1.4fr);
+  gap: clamp(2rem, 8vw, 8rem);
+}
+
+.velora-intro .velora-section-number {
+  color: #54705a;
+}
+
+.velora-intro h2,
+.velora-region h2,
+.velora-cta h2 {
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 6vw, 5.4rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.velora-intro h2 {
+  color: #172019;
+  max-width: 14ch;
+}
+
+.velora-intro h2 + p {
+  margin-top: 2rem;
+}
+
+.velora-intro p:not(.velora-section-number) {
+  max-width: 42rem;
+  margin-bottom: 1rem;
+  color: #4d5a50;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.7;
+}
+
+.velora-services {
+  background: #101613;
+}
+
+.velora-section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: clamp(3rem, 7vw, 5rem);
+}
+
+.velora-section-head h2 {
+  color: var(--velora-ink);
+  font-family: var(--display);
+  font-size: clamp(2.7rem, 6vw, 5rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-align: right;
+}
+
+.velora-service-list {
+  border-top: 1px solid var(--velora-line);
+}
+
+.velora-service-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(1rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 3vw, 2.4rem) 0;
+  border-bottom: 1px solid var(--velora-line);
+  color: var(--velora-ink);
+  transition: color 0.25s ease, padding 0.3s ease, background 0.3s ease;
+}
+
+.velora-service-row:hover {
+  padding-inline: 1rem;
+  background: rgba(184, 210, 174, 0.06);
+  color: var(--velora-green);
+}
+
+.velora-service-no {
+  color: var(--velora-muted);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+
+.velora-service-row h3 {
+  color: currentColor;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  font-weight: 400;
+}
+
+.velora-service-row p {
+  max-width: 44rem;
+  margin-top: 0.45rem;
+  color: var(--velora-muted);
+  font-size: 0.92rem;
+}
+
+.velora-arrow {
+  font-size: 1.5rem;
+  transition: transform 0.25s ease;
+}
+
+.velora-service-row:hover .velora-arrow {
+  transform: translate(0.2rem, -0.2rem);
+}
+
+.velora-region {
+  background: #b8d2ae;
+  color: #172019;
+}
+
+.velora-region .velora-section-number {
+  color: #3f6148;
+}
+
+.velora-region h2 {
+  margin-top: 1rem;
+  color: #172019;
+}
+
+.velora-region-copy > p {
+  max-width: 38rem;
+  margin-bottom: 1rem;
+  color: #344a39;
+  font-size: 1.04rem;
+  line-height: 1.7;
+}
+
+.velora-region-copy ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 2rem;
+  list-style: none;
+}
+
+.velora-region-copy li {
+  border: 1px solid rgba(23, 32, 25, 0.28);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.velora-cta {
+  padding: clamp(6rem, 13vw, 11rem) 0;
+  text-align: center;
+  background: #f0f0e9;
+}
+
+.velora-cta .velora-section-number {
+  color: #54705a;
+}
+
+.velora-cta h2 {
+  max-width: 15ch;
+  margin: 1rem auto 0;
+  color: #172019;
+}
+
+.velora-cta p:not(.velora-section-number) {
+  max-width: 34rem;
+  margin: 1.5rem auto 2rem;
+  color: #59645c;
+}
+
+.velora-footer {
+  padding: 2rem 0;
+  background: #101613;
+  border-top: 1px solid var(--velora-line);
+  color: var(--velora-muted);
+  font-size: 0.78rem;
+}
+
+.velora-footer .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.velora-footer a {
+  color: var(--velora-green);
+}
+
+@media (max-width: 760px) {
+  .velora-page .velora-nav .nav-links {
+    display: none;
+  }
+
+  .velora-page .site-nav .container {
+    grid-template-columns: 1fr auto;
+  }
+
+  .velora-hero h1 {
+    font-size: clamp(4rem, 24vw, 7rem);
+  }
+
+  .velora-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .velora-index,
+  .velora-two-col,
+  .velora-region-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .velora-index span {
+    padding-top: 0.75rem;
+  }
+
+  .velora-section-head {
+    display: block;
+  }
+
+  .velora-section-head h2 {
+    margin-top: 1rem;
+    text-align: left;
+  }
+
+  .velora-service-row {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+  }
+
+  .velora-footer .container {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .velora-orbit,
+  .velora-hero-inner {
+    animation: none;
+  }
+}
+
 /* ─── Auth pages ─── */
 .auth-page {
   min-height: 100dvh;

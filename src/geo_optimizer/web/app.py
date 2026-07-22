@@ -1624,6 +1624,16 @@ async def robots_txt():
     return Response(content=robots, media_type="text/plain")
 
 
+@app.get("/sitemap.xml")
+async def sitemap_xml():
+    """Serve the canonical public pages, including featured implementation profiles."""
+    public_url = _public_site_url()
+    paths = ("/platform", "/gestion-velora", "/docs/", "/research", "/manifesto", "/roadmap")
+    urls = "".join(f"<url><loc>{public_url}{path}</loc></url>" for path in paths)
+    content = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    return Response(content=content, media_type="application/xml")
+
+
 @app.get("/llms.txt")
 async def llms_txt():
     """Machine-readable GEO context for AI agents."""

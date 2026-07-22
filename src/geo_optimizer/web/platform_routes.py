@@ -678,6 +678,12 @@ async def platform_home(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "landing.html")), request)
 
 
+@router.api_route("/gestion-velora", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def gestion_velora_page(request: Request):
+    """Public profile for Gestion Velora, a Greater Montreal property manager."""
+    return HTMLResponse(_render_template(request, "gestion-velora.html"))
+
+
 @router.api_route("/platform/register", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def platform_register_page(request: Request):
     return _attach_csrf_cookie(HTMLResponse(_render_template(request, "register.html")), request)

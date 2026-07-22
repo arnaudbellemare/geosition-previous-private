@@ -234,6 +234,29 @@ def test_platform_landing_keeps_fast_seo_asset_hints(client):
     assert "family=Space+Mono" not in html
 
 
+def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
+    landing = client.get("/platform")
+    profile = client.get("/gestion-velora")
+
+    assert profile.status_code == 200
+    assert 'rel="canonical" href="https://geositionai.com/gestion-velora"' in profile.text
+    assert '<meta name="robots" content="index, follow' in profile.text
+    assert "Gestion Velora" in profile.text
+    assert "gestionvelora.com" in profile.text
+    assert 'href="https://www.gestionvelora.com/"' in profile.text
+    assert 'href="/gestion-velora"' in landing.text
+    assert 'href="https://www.gestionvelora.com/"' in landing.text
+
+
+def test_public_sitemap_includes_gestion_velora_profile(client):
+    response = client.get("/sitemap.xml")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/xml")
+    assert "https://geositionai.com/platform" in response.text
+    assert "https://geositionai.com/gestion-velora" in response.text
+
+
 def test_platform_public_pages_and_assets_support_head(client):
     landing = client.head("/platform")
     css = client.head("/platform/assets/site.css")
