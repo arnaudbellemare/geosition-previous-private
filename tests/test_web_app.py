@@ -252,6 +252,9 @@ def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
     assert 'href="https://www.gestionvelora.com/"' in profile.text
     assert '"@type": "FAQPage"' in profile.text
     assert "info@gestionvelora.com" in profile.text
+    assert 'href="mailto:info@gestionvelora.com"' in profile.text
+    assert "Questions? Email Gestion Velora" in profile.text
+    assert "Email info@gestionvelora.com" in profile.text
     assert "+1-514-777-1731" in profile.text
     assert "https://www.gestionvelora.com/og-image.png" in profile.text
     assert 'href="/gestion-velora"' in landing.text

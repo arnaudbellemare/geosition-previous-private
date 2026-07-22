@@ -3956,6 +3956,25 @@ h1, h2, h3, h4 {
   color: #59645c;
 }
 
+.velora-cta-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.velora-btn-email {
+  border-color: #54705a;
+  background: transparent;
+  color: #294331;
+}
+
+.velora-btn-email:hover {
+  border-color: #294331;
+  background: #e2e8de;
+  color: #172019;
+}
+
 .velora-footer {
   padding: 2rem 0;
   background: #101613;
