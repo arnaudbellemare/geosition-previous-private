@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GEOSITION · Track AI citation share & benchmark your domain | GEOSITION</title>
-  <meta name="description" content="Track AI citation share across ChatGPT, Perplexity and Gemini. Run GEO, SEO and CRO audits with Google Lighthouse verification, fix copywriting gaps, verify your domain, and monitor results over time. Open beta." />
+  <title>GEOSITION · AI citation tracking and GEO audits</title>
+  <meta name="description" content="Measure AI citation share, benchmark competitors, and improve your website with GEO, SEO, CRO, and Lighthouse audits." />
   <meta name="keywords" content="generative engine optimization, GEO, AI citation tracking, SEO audit, CRO, Google Lighthouse, copywriting, domain verification, AI search visibility, citation share monitoring" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://geositionai.com/platform" />
+  <link rel="alternate" type="application/rss+xml" title="GEOSITION updates" href="https://geositionai.com/feed.xml" />
   <meta name="theme-color" content="#0b0b0c" />
   <link rel="icon" href="/favicon.ico?v=geosition-icon-20260617" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/platform/assets/favicon-32.png?v=geosition-icon-20260617" />
@@ -30,8 +31,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="image" href="/platform/assets/hero-bg.png" imagesrcset="/platform/assets/hero-bg.png 900w" imagesizes="(max-width: 900px) 100vw, 900px" fetchpriority="high" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260622domain-entry" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="(min-width: 761px)" />
+  <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-mobile-geo" />
 
   <script type="application/ld+json"__NONCE_ATTR__>
   {
@@ -42,7 +43,8 @@
         "name": "GEOSITION",
         "url": "https://geositionai.com/platform",
         "description": "Open infrastructure for AI citation intelligence, built on the GEOSITION toolkit.",
-        "sameAs": ["https://github.com/arnaudbellemare/geosition"]
+        "sameAs": ["https://github.com/arnaudbellemare/geosition"],
+        "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "url": "https://geositionai.com/platform"}
       },
       {
         "@type": "WebSite",
@@ -50,10 +52,11 @@
         "url": "https://geositionai.com/platform"
       },
       {
-        "@type": "SoftwareApplication",
+        "@type": ["SoftwareApplication", "WebApplication"],
         "name": "GEOSITION",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Web",
+        "dateModified": "2026-07-21",
         "description": "Track AI citation share, run GEO SEO and CRO audits with Google Lighthouse verification, improve copywriting, verify domains, and monitor results over time.",
         "offers": {
           "@type": "Offer",
@@ -104,6 +107,7 @@
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="topbar">Start with your domain. Then create a workspace, verify ownership, benchmark competitors, and track citation value · <a href="#start-domain">Check domain →</a></div>
 
   <nav class="site-nav">
@@ -124,6 +128,7 @@
     </div>
   </nav>
 
+  <main id="main-content">
   <header class="hero">
     <div class="hero-bg" aria-hidden="true">
       <img src="/platform/assets/hero-bg.png" alt="" width="900" height="700" decoding="async" fetchpriority="high" />
@@ -173,7 +178,7 @@
       <div class="hero-visual">
         <div class="panel panel-glass" id="terminal" aria-label="Live standings preview">
           <div class="panel-head">
-            <h3>Live standings</h3>
+            <h2 class="panel-title" id="live-standings-title">Live standings</h2>
             <span class="live">sample</span>
           </div>
           <p class="panel-note">Your terminal unlocks after account sign-in and domain verification.</p>
@@ -221,8 +226,8 @@
             Join today <span aria-hidden="true">→</span>
           </a>
         </div>
-        <div class="globe-feature-visual" aria-label="Animated citation globe">
-          <canvas id="citation-globe" width="720" height="720"></canvas>
+        <div class="globe-feature-visual" role="img" aria-label="Animated citation globe">
+          <canvas id="citation-globe" width="720" height="720" aria-hidden="true"></canvas>
         </div>
       </div>
     </div>
@@ -232,7 +237,7 @@
     <div class="container">
       <div class="section-head sans">
         <div class="section-label">Start here</div>
-        <h2><span>Move from audit to advantage with</span> <span class="title-strong">three ways to begin</span></h2>
+        <h2 id="start-options-title"><span>Move from audit to advantage with</span> <span class="title-strong">three ways to begin</span></h2>
       </div>
       <div class="starthere">
         <article class="start-hero-card" aria-label="GEOSITION assistant preview">
@@ -274,7 +279,7 @@
     <div class="container">
       <div class="feature-suite">
         <div class="feature-suite-head">
-          <h2>AI citation operations, in one workspace</h2>
+          <h2 id="citation-operations-title">AI citation operations, in one workspace</h2>
           <p>Connect a domain, monitor where agents cite you, and turn every run into evidence your team can act on.</p>
         </div>
         <div class="feature-suite-grid">
@@ -384,7 +389,7 @@
     <div class="container">
       <div class="bento-intro">
         <div class="section-label">How it works</div>
-        <h2><span>Connect your domain,</span> watch the citation map fill in</h2>
+        <h2 id="domain-map-title"><span>Connect your domain,</span> watch the citation map fill in</h2>
         <p>GEOSITION turns verified ownership, provider runs, competitors, and prompts into one live workspace.</p>
       </div>
       <div class="gradient-bento" aria-label="GEOSITION workflow metrics">
@@ -462,7 +467,7 @@
     <div class="container">
       <div class="section-head center">
         <div class="section-label">The new AI economy</div>
-        <h2 class="story-economy-title">Get paid when agents use your work</h2>
+        <h2 class="story-economy-title" id="citation-economy-title">Get paid when agents use your work</h2>
         <p>AI agents are displacing the attention that built the content economy, without replacing the revenue that sustained it. GEOSITION measures your real contribution to every answer, so compensation can follow the work, not brand size.</p>
       </div>
       <div class="stories-grid">
@@ -495,7 +500,7 @@
     <div class="container">
       <div class="section-head center">
         <div class="section-label">Wall of love</div>
-        <h2>Built for everyone the agentic web forgot to pay</h2>
+        <h2 id="audience-title">Built for everyone the agentic web forgot to pay</h2>
       </div>
       <div style="text-align:center">
         <span class="rating-pill">
@@ -543,7 +548,7 @@
       <div class="open-stack">
         <div class="open-stack-copy">
           <div class="section-label">Plugged into your stack</div>
-          <h2>Run the citation workspace without giving up the keys.</h2>
+          <h2 id="open-source-title">Run the citation workspace without giving up the keys.</h2>
           <p>GEOSITION stays portable: self-host the audit engine, choose the providers you benchmark, and export every run to storage you control.</p>
           <a class="btn btn-dark" href="https://github.com/arnaudbellemare/geosition">View the repo <span aria-hidden="true">→</span></a>
         </div>
@@ -582,7 +587,7 @@
     <div class="container">
       <div class="section-head center sans pricing-head">
         <div class="section-label">Pricing</div>
-        <h2>Paid access is recurring automation, not vague premium.</h2>
+        <h2 id="pricing-title">Paid access is recurring automation, not vague premium.</h2>
         <p>Use the free engine and core skill bundle today. Pay when you need scheduled client runs, GEOSITION AI extension skills, managed CLI automation, and weekly proof reports.</p>
       </div>
       <div class="pricing-toggle" role="group" aria-label="Billing frequency">
@@ -659,7 +664,7 @@
     <div class="container">
       <div class="section-head sans">
         <div class="section-label">Updates</div>
-        <h2>Latest from GEOSITION</h2>
+        <h2 id="latest-title">Latest from GEOSITION</h2>
       </div>
       <div class="blog-list">
         <article class="blog-item">
@@ -707,6 +712,8 @@
     </div>
   </section>
 
+  </main>
+
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-grid">
@@ -715,21 +722,22 @@
           <p>AI citation intelligence with GEO, SEO and CRO audits. Open source, self-hostable, built to monitor what agents cite.</p>
         </div>
         <div>
-          <h4>Product</h4>
+          <p class="footer-heading">Product</p>
           <a href="/platform">Platform</a>
           <a href="/">Audit tool</a>
           <a href="#pricing">Pricing</a>
         </div>
         <div>
-          <h4>Resources</h4>
+          <p class="footer-heading">Resources</p>
           <a href="/docs/">Docs</a>
           <a href="https://arnaudbellemare.github.io/geosition/">Skill guide</a>
           <a href="/research">Research</a>
+          <a href="/about">About GEOSITION</a>
           <a href="/gestion-velora">Gestion Velora profile</a>
           <a href="https://www.gestionvelora.com/">Gestion Velora website</a>
         </div>
         <div>
-          <h4>Account</h4>
+          <p class="footer-heading">Account</p>
           <a href="/platform/register">Register</a>
           <a href="/platform/login">Sign in</a>
           <a href="/platform/dashboard">Dashboard</a>
@@ -746,8 +754,6 @@
     </div>
   </footer>
 
-  <script src="/platform/assets/lenis.min.js?v=1.3.25"></script>
-  <script src="/platform/assets/smooth-scroll.js?v=geosition-20260715-lenis"></script>
   <script__NONCE_ATTR__>
     (function () {
       var toggle = document.getElementById('nav-toggle');
@@ -774,9 +780,21 @@
       }
 
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var desktop = window.matchMedia && window.matchMedia('(min-width: 761px)').matches;
+
+      if (desktop && !reduce) {
+        var lenisScript = document.createElement('script');
+        lenisScript.src = '/platform/assets/lenis.min.js?v=1.3.25';
+        lenisScript.onload = function () {
+          var smoothScript = document.createElement('script');
+          smoothScript.src = '/platform/assets/smooth-scroll.js?v=geosition-20260715-lenis';
+          document.body.appendChild(smoothScript);
+        };
+        document.body.appendChild(lenisScript);
+      }
 
       var globeCanvas = document.getElementById('citation-globe');
-      if (globeCanvas && !reduce) {
+      if (globeCanvas && desktop && !reduce) {
         import('/platform/assets/cobe.esm.js').then(function (module) {
           var createGlobe = module.default;
           var phi = 0;
@@ -923,7 +941,7 @@
       });
 
       var footerTypewriter = document.getElementById('footer-typewriter');
-      if (footerTypewriter && reduce) {
+      if (footerTypewriter && (reduce || !desktop)) {
         footerTypewriter.textContent = footerTypewriter.getAttribute('data-text') || footerTypewriter.textContent || '';
       } else if (footerTypewriter) {
         var footerText = footerTypewriter.getAttribute('data-text') || footerTypewriter.textContent || '';
@@ -958,7 +976,7 @@
       }
 
       var vals = document.querySelectorAll('#standings-list .val');
-      if (!reduce && vals.length) {
+      if (desktop && !reduce && vals.length) {
         setInterval(function () {
           vals.forEach(function (el) {
             var base = parseFloat(el.getAttribute('data-base')) || 0;
@@ -983,7 +1001,7 @@
         '.hero-grid > div, .section-head, .feature-card, .step-card, .story-card, ' +
         '.quote-card, .price-card, .blog-item, .eco-card, .start-hero-card, .start-steps article, .bento-card, .showcase, .panel, .rating-pill, .globe-feature'
       );
-      if (!('IntersectionObserver' in window) || reduce) {
+      if (!('IntersectionObserver' in window) || reduce || !desktop) {
         return;
       }
       var io = new IntersectionObserver(function (entries) {

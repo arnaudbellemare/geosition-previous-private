@@ -123,11 +123,12 @@ def client_strict():
 # ─── Test: GET / ─────────────────────────────────────────────────────────────
 
 
-def test_homepage_redirects_to_platform(client):
-    """GET / deve portare alla piattaforma GEOSITION."""
+def test_homepage_serves_platform_without_redirect(client):
+    """GET / serves the platform directly to avoid a mobile redirect round trip."""
     response = client.get("/", follow_redirects=False)
-    assert response.status_code == 307
-    assert response.headers["location"] == "/platform"
+    assert response.status_code == 200
+    assert "GEOSITION" in response.text
+    assert '<main id="main-content">' in response.text
 
 
 def test_root_fastapi_entrypoint_exports_web_app():
@@ -201,6 +202,8 @@ def test_platform_landing_self_hosts_lenis_smooth_scroll(client):
     assert landing.status_code == 200
     assert "/platform/assets/lenis.min.js?v=1.3.25" in landing.text
     assert "/platform/assets/smooth-scroll.js?v=geosition-20260715-lenis" in landing.text
+    assert '<script src="/platform/assets/lenis.min.js' not in landing.text
+    assert "if (desktop && !reduce)" in landing.text
     assert lenis.status_code == 200
     assert lenis.headers["content-type"].startswith("text/javascript")
     assert b"globalThis.Lenis" in lenis.content
@@ -216,6 +219,7 @@ def test_platform_landing_self_hosts_lenis_smooth_scroll(client):
 
 def test_platform_landing_keeps_fast_seo_asset_hints(client):
     response = client.get("/platform")
+    css = client.get("/platform/assets/site.css")
 
     assert response.status_code == 200
     html = response.text
@@ -225,6 +229,8 @@ def test_platform_landing_keeps_fast_seo_asset_hints(client):
     assert 'property="og:url" content="https://geositionai.com/platform"' in html
     assert "https://geosition.dev/platform" not in html
     assert "/platform/assets/terminal-cta-trees-crop.png" in html
+    assert "/platform/assets/mobile-cta-trees.webp" not in html
+    assert "/platform/assets/mobile-cta-trees.webp" in css.text
     assert "/platform/static/terminal-cta-trees-crop.png" not in html
     assert "family=Inter" in html
     assert "family=Newsreader" in html
@@ -244,6 +250,10 @@ def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
     assert "Gestion Velora" in profile.text
     assert "gestionvelora.com" in profile.text
     assert 'href="https://www.gestionvelora.com/"' in profile.text
+    assert '"@type": "FAQPage"' in profile.text
+    assert "info@gestionvelora.com" in profile.text
+    assert "+1-514-777-1731" in profile.text
+    assert "https://www.gestionvelora.com/og-image.png" in profile.text
     assert 'href="/gestion-velora"' in landing.text
     assert 'href="https://www.gestionvelora.com/"' in landing.text
 
@@ -255,14 +265,17 @@ def test_public_sitemap_includes_gestion_velora_profile(client):
     assert response.headers["content-type"].startswith("application/xml")
     assert "https://geositionai.com/platform" in response.text
     assert "https://geositionai.com/gestion-velora" in response.text
+    assert "https://geositionai.com/about" in response.text
 
 
 def test_platform_public_pages_and_assets_support_head(client):
+    root = client.head("/")
     landing = client.head("/platform")
     css = client.head("/platform/assets/site.css")
     dashboard_loop = client.head("/platform/assets/dashboard-loop.js")
     hero = client.head("/platform/assets/hero-bg.png")
 
+    assert root.status_code == 200
     assert landing.status_code == 200
     assert landing.headers["content-type"].startswith("text/html")
     assert css.status_code == 200
@@ -283,11 +296,14 @@ def test_public_geo_discovery_points_to_production_platform(client):
     assert "User-agent: ClaudeBot" in robots.text
     assert "User-agent: PerplexityBot" in robots.text
     assert "Sitemap: https://geositionai.com/sitemap.xml" in robots.text
-    assert "AI-Summary: https://geositionai.com/ai/summary.json" in robots.text
+    assert "AI-Summary:" not in robots.text
+    assert "AI-FAQ:" not in robots.text
+    assert "LLMS:" not in robots.text
     assert "https://geosition-web.onrender.com" not in robots.text
 
     assert llms.status_code == 200
-    assert "Canonical URL: https://geositionai.com/platform" in llms.text
+    assert "> Open-source Generative Engine Optimization" in llms.text
+    assert "[GEOSITION platform](https://geositionai.com/platform)" in llms.text
     assert "Primary Platform Flow" in llms.text
     assert "Copy Skill Files into an AI coding tool" in llms.text
     assert "https://geosition-web.onrender.com" not in llms.text
@@ -295,6 +311,19 @@ def test_public_geo_discovery_points_to_production_platform(client):
     assert ai_txt.status_code == 200
     assert "Summary: https://geositionai.com/ai/summary.json" in ai_txt.text
     assert "LLMS: https://geositionai.com/llms.txt" in ai_txt.text
+
+
+def test_public_discovery_files_support_head_and_rss(client):
+    for path in ("/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/feed.xml"):
+        assert client.head(path).status_code == 200
+
+    feed = client.get("/feed.xml")
+    llms_full = client.get("/llms-full.txt")
+    landing = client.get("/platform")
+    assert feed.headers["content-type"].startswith("application/rss+xml")
+    assert "Gestion Velora implementation profile" in feed.text
+    assert "Extended operational context" in llms_full.text
+    assert 'rel="alternate" type="application/rss+xml"' in landing.text
 
 
 def test_public_geo_json_describes_agent_workflow(client):

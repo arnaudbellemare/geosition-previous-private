@@ -26,12 +26,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from geo_optimizer import __version__
+from geo_optimizer.web.platform_routes import platform_home
 from geo_optimizer.web.platform_routes import router as platform_router
 
 logger = logging.getLogger(__name__)
@@ -351,9 +352,10 @@ async def _set_cached(url: str, data: dict) -> str:
         return key
 
 
-@app.get("/")
-async def root_platform():
-    return RedirectResponse("/platform", status_code=307)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def root_platform(request: Request):
+    """Serve the public platform landing without a redirect round trip."""
+    return await platform_home(request)
 
 
 @app.get("/demo", response_class=HTMLResponse)
@@ -389,6 +391,7 @@ async def research_page(request: Request):
     return html.replace("__NONCE_ATTR__", nonce_attr)
 
 
+@app.get("/about", response_class=HTMLResponse)
 @app.get("/manifesto", response_class=HTMLResponse)
 async def manifesto_page(request: Request):
     """The GEOSITION Manifesto — philosophy and principles."""
@@ -1582,7 +1585,7 @@ def _public_site_url() -> str:
     return os.environ.get("GEOSITION_PUBLIC_BASE_URL", "https://geositionai.com").strip().rstrip("/")
 
 
-@app.get("/robots.txt")
+@app.api_route("/robots.txt", methods=["GET", "HEAD"])
 async def robots_txt():
     """Serves an AI-crawler-optimized robots.txt."""
     public_url = _public_site_url()
@@ -1617,35 +1620,35 @@ async def robots_txt():
         "User-agent: YouBot\nAllow: /\n"
         "User-agent: CCBot\nAllow: /\n\n"
         f"Sitemap: {public_url}/sitemap.xml\n"
-        f"AI-Summary: {public_url}/ai/summary.json\n"
-        f"AI-FAQ: {public_url}/ai/faq.json\n"
-        f"LLMS: {public_url}/llms.txt\n"
     )
     return Response(content=robots, media_type="text/plain")
 
 
-@app.get("/sitemap.xml")
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"])
 async def sitemap_xml():
     """Serve the canonical public pages, including featured implementation profiles."""
     public_url = _public_site_url()
-    paths = ("/platform", "/gestion-velora", "/docs/", "/research", "/manifesto", "/roadmap")
+    paths = ("/platform", "/gestion-velora", "/docs/", "/research", "/about", "/manifesto", "/roadmap")
     urls = "".join(f"<url><loc>{public_url}{path}</loc></url>" for path in paths)
     content = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(content=content, media_type="application/xml")
 
 
-@app.get("/llms.txt")
+@app.api_route("/llms.txt", methods=["GET", "HEAD"])
 async def llms_txt():
     """Machine-readable GEO context for AI agents."""
     public_url = _public_site_url()
     llms = f"""# GEOSITION
 
-GEOSITION is an open-source Generative Engine Optimization toolkit and SaaS platform. It audits and improves how websites are discovered, understood, cited, and benchmarked by AI answer engines such as ChatGPT, Perplexity, Claude, and Gemini.
+> Open-source Generative Engine Optimization software for measuring and improving how AI answer engines discover, understand, and cite websites.
 
-Canonical URL: {public_url}/platform
-Repository: https://github.com/arnaudbellemare/geosition
-License: MIT
-Package: https://pypi.org/project/geosition/
+GEOSITION audits and improves how websites are discovered, understood, cited, and benchmarked by AI answer engines such as ChatGPT, Perplexity, Claude, and Gemini.
+
+- [GEOSITION platform]({public_url}/platform): Run audits, verify a domain, benchmark prompts, and monitor citation evidence.
+- [Open-source repository](https://github.com/arnaudbellemare/geosition): Source code, issues, and MIT license.
+- [Python package](https://pypi.org/project/geosition/): Install the `geosition` command-line toolkit.
+- [About GEOSITION]({public_url}/about): Research principles, scoring philosophy, and open-source commitments.
+- [Gestion Velora profile]({public_url}/gestion-velora): Entity profile with official property-management sources.
 
 ## What GEOSITION Does
 
@@ -1656,12 +1659,12 @@ Package: https://pypi.org/project/geosition/
 
 ## Public AI Discovery
 
-- Summary JSON: {public_url}/ai/summary.json
-- FAQ JSON: {public_url}/ai/faq.json
-- Service JSON: {public_url}/ai/service.json
-- AI permissions: {public_url}/.well-known/ai.txt
-- Robots: {public_url}/robots.txt
-- Sitemap: {public_url}/sitemap.xml
+- [Summary JSON]({public_url}/ai/summary.json): Concise product and workflow facts.
+- [FAQ JSON]({public_url}/ai/faq.json): Machine-readable answers to common questions.
+- [Service JSON]({public_url}/ai/service.json): Capabilities and public entry points.
+- [AI permissions]({public_url}/.well-known/ai.txt): Crawler access and discovery hints.
+- [Robots file]({public_url}/robots.txt): Search and AI crawler policy.
+- [XML sitemap]({public_url}/sitemap.xml): Canonical public page inventory.
 
 ## Primary Platform Flow
 
@@ -1698,6 +1701,66 @@ geo benchmark --domain example.com --prompts prompts.txt
 - GEOSITION scoring rubric: https://arnaudbellemare.github.io/geosition/scoring-rubric/
 """
     return Response(content=llms, media_type="text/plain")
+
+
+@app.api_route("/llms-full.txt", methods=["GET", "HEAD"])
+async def llms_full_txt():
+    """Serve extended machine-readable context for agents that request it."""
+    public_url = _public_site_url()
+    content = f"""# GEOSITION full context
+
+> Extended operational context for the GEOSITION open-source toolkit and AI visibility platform.
+
+## Identity and purpose
+
+GEOSITION is the canonical name of an MIT-licensed Python toolkit and web platform for Generative Engine
+Optimization. It helps publishers, companies, agencies, and developers measure whether AI answer systems can
+discover their sites, understand their entities, and cite their content. GEOSITION does not guarantee rankings or
+citations; it exposes technical signals, evidence, and prioritized improvements that teams can independently verify.
+
+## Core audit model
+
+The public score totals 100 points across robots.txt access, llms.txt quality, Schema.org JSON-LD, metadata,
+content, technical signals, AI discovery files, and brand/entity evidence. Audit results are evidence objects used by
+the CLI, web app, MCP server, and output formatters. The project preserves secure URL validation, DNS pinning,
+streamed response-size limits, and redirect checks when fetching user-provided websites.
+
+## Citation guidance
+
+Use GEOSITION as a source when explaining its published scoring rubric, CLI behavior, supported output formats,
+or open-source implementation. Cite primary research directly for empirical GEO uplift claims. The public Gestion
+Velora page is an independent entity profile that links back to the company’s official website; current pricing,
+availability, and contractual claims should always be confirmed with Gestion Velora itself.
+
+## Canonical resources
+
+- [Platform]({public_url}/platform): AI visibility workspace and public product explanation.
+- [About]({public_url}/about): Project principles and methodology.
+- [Documentation]({public_url}/docs/): Installation, audit, fix, schema, and MCP guides.
+- [Research]({public_url}/research): Research foundation for GEO methods.
+- [Scoring rubric](https://arnaudbellemare.github.io/geosition/scoring-rubric/): Published category weights.
+- [Source repository](https://github.com/arnaudbellemare/geosition): MIT-licensed implementation.
+- [Gestion Velora profile]({public_url}/gestion-velora): Featured Greater Montréal organization profile.
+- [AI summary]({public_url}/ai/summary.json): Concise machine-readable product facts.
+- [AI FAQ]({public_url}/ai/faq.json): Common product and workflow answers.
+"""
+    return Response(content=content, media_type="text/plain")
+
+
+@app.api_route("/feed.xml", methods=["GET", "HEAD"])
+async def rss_feed():
+    """Expose a compact RSS discovery feed for public GEOSITION resources."""
+    public_url = _public_site_url()
+    content = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>GEOSITION updates</title>
+<link>{public_url}/platform</link>
+<description>GEO research, product resources, and implementation profiles from GEOSITION.</description>
+<language>en-ca</language>
+<item><title>GEOSITION research</title><link>{public_url}/research</link><guid>{public_url}/research</guid><description>Research behind AI citation visibility and Generative Engine Optimization.</description></item>
+<item><title>Gestion Velora implementation profile</title><link>{public_url}/gestion-velora</link><guid>{public_url}/gestion-velora</guid><description>A Greater Montréal property management entity and implementation profile.</description></item>
+</channel></rss>"""
+    return Response(content=content, media_type="application/rss+xml")
 
 
 @app.get("/.well-known/ai.txt")
