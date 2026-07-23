@@ -48,7 +48,8 @@ CLAUDE.md
 # Other
 node_modules/
 docs_dev/
-.claude/
+.claude/*
+!.claude/skills/
 
 # Local caches
 local_cache/
