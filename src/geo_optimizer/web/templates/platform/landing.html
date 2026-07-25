@@ -43,13 +43,18 @@
         "name": "GEOSITION",
         "url": "https://geositionai.com/platform",
         "description": "Open infrastructure for AI citation intelligence, built on the GEOSITION toolkit.",
-        "sameAs": ["https://github.com/arnaudbellemare/geosition"],
+        "sameAs": ["https://github.com/arnaudbellemare/geosition", "https://pypi.org/project/geosition/"],
         "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "url": "https://geositionai.com/platform"}
       },
       {
         "@type": "WebSite",
         "name": "GEOSITION",
-        "url": "https://geositionai.com/platform"
+        "url": "https://geositionai.com/platform",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {"@type": "EntryPoint", "urlTemplate": "https://geositionai.com/platform/index/check?url={url}"},
+          "query-input": "required name=url"
+        }
       },
       {
         "@type": ["SoftwareApplication", "WebApplication"],
@@ -237,7 +242,7 @@
           <article class="suite-card suite-card-table">
             <div class="suite-card-head">
               <div class="suite-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <h3>Example citation evidence</h3>
+              <h3 id="example-citation-evidence">Example citation evidence</h3>
               <p>Illustrative source, provider, and verified-domain results.</p>
             </div>
             <div class="suite-table-wrap">
@@ -257,7 +262,7 @@
           </article>
           <article class="suite-card suite-card-review">
             <div class="suite-icon">▲</div>
-            <h3>Audit what agents skip</h3>
+            <h3 id="audit-what-agents-skip">Audit what agents skip</h3>
             <p>Run GEO, SEO, CRO, and Lighthouse checks before each benchmark collection.</p>
             <div class="suite-review-stack" aria-hidden="true">
               <div class="suite-review-card">
@@ -269,7 +274,7 @@
           </article>
           <article class="suite-card suite-card-assistant">
             <div class="suite-icon">✦</div>
-            <h3>Ask the citation agent</h3>
+            <h3 id="ask-the-citation-agent">Ask the citation agent</h3>
             <p>Turn prompt runs into next actions, reports, and copy fixes for the pages that matter.</p>
             <div class="suite-agent-box" aria-hidden="true">
               <span>✦</span>
@@ -296,35 +301,35 @@
       <div class="gradient-bento">
         <article class="bento-card bento-wide bento-blue">
           <div class="bento-card-content">
-            <h3>Verified domains</h3>
+            <h3 id="verified-domains">Verified domains</h3>
             <p class="bento-value">12</p>
             <p class="bento-copy">Connect DNS or HTTPS once, then keep every benchmark attached to the right workspace.</p>
           </div>
         </article>
         <article class="bento-card bento-teal">
           <div class="bento-card-content">
-            <h3>Citation share</h3>
+            <h3 id="citation-share">Citation share</h3>
             <p class="bento-value">34%</p>
             <p class="bento-copy">Track when agents choose you over nearby competitors.</p>
           </div>
         </article>
         <article class="bento-card bento-amber">
           <div class="bento-card-content">
-            <h3>Provider coverage</h3>
+            <h3 id="provider-coverage">Provider coverage</h3>
             <p class="bento-value">4</p>
             <p class="bento-copy">Compare ChatGPT, Gemini, Perplexity, and browser answers side by side.</p>
           </div>
         </article>
         <article class="bento-card bento-violet">
           <div class="bento-card-content">
-            <h3>Prompt set</h3>
+            <h3 id="prompt-set">Prompt set</h3>
             <p class="bento-value">128</p>
             <p class="bento-copy">Run repeated questions across buyer journeys, local searches, and category research.</p>
           </div>
         </article>
         <article class="bento-card bento-rose">
           <div class="bento-card-content">
-            <h3>Entity confidence</h3>
+            <h3 id="entity-confidence">Entity confidence</h3>
             <p class="bento-value">4.8/5</p>
             <p class="bento-copy">Audit the schema, content, and proof signals that help agents understand who deserves the citation.</p>
           </div>
@@ -447,7 +452,7 @@
       <div class="pricing-grid">
         <article class="price-card">
           <div class="price-card-head">
-            <h3>Free</h3>
+            <h3 id="free">Free</h3>
             <p>Open-source audit toolkit for local GEO checks.</p>
             <div class="price"><span class="price-value">$0</span><span class="price-period">/ forever</span></div>
           </div>
@@ -461,7 +466,7 @@
         <article class="price-card featured">
           <div class="price-badges"><span class="popular-badge">Early access</span></div>
           <div class="price-card-head">
-            <h3>Workspace</h3>
+            <h3 id="workspace">Workspace</h3>
             <p>Domain verification and citation benchmarks for one team.</p>
             <div class="price"><span class="price-value">Free</span><span class="price-period">during early access</span></div>
           </div>
@@ -475,7 +480,7 @@
         </article>
         <article class="price-card">
           <div class="price-card-head">
-            <h3>Agency Automation</h3>
+            <h3 id="agency-automation">Agency Automation</h3>
             <p>Recurring collection, extension access, and client-ready proof for consultants.</p>
             <div class="price"><span class="price-value">By request</span><span class="price-period">managed runs</span></div>
           </div>
@@ -489,7 +494,7 @@
       </div>
       <div class="plan-matrix" aria-label="Skill files and GEOSITION AI access by plan">
         <div class="plan-matrix-head">
-          <h3>Skill files and extension access</h3>
+          <h3 id="skill-files-and-extension-access">Skill files and extension access</h3>
           <p>Free means you can copy the core context. Paid means GEOSITION runs the recurring loop for clients and gives the AI extension the full automation surface.</p>
         </div>
         <div class="plan-matrix-table">
@@ -502,6 +507,30 @@
           <div class="plan-row"><span>GEOSITION AI extension skills</span><span>Core bundle</span><span>Core bundle</span><span>Full access</span></div>
           <div class="plan-row"><span>Managed CLI automation</span><span>Self-run</span><span>Self-run</span><span>Included</span></div>
           <div class="plan-row"><span>Weekly before/after reports</span><span>Export manually</span><span>Run manually</span><span>Client-ready automation</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq-section" aria-labelledby="faq-title">
+    <div class="container">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3 id="what-is-geosition">What is GEOSITION?</h3>
+          <p>The measurement and improvement layer for the agentic web: track how AI systems cite your domain, benchmark competitors, run GEO SEO and CRO audits with Google Lighthouse verification, fix copywriting gaps, verify your domain, and monitor citation share over time.</p>
+        </div>
+        <div class="faq-item">
+          <h3 id="does-geosition-help-with-seo-cro-and-lighthouse">Does GEOSITION help with SEO, CRO, and Lighthouse?</h3>
+          <p>Yes. Beyond citation tracking, GEOSITION runs full site audits covering GEO readiness, classic SEO signals, conversion (CRO) checks, and Google Lighthouse performance and SEO scores. It surfaces copywriting fixes, verifies your domain, and lets you re-run collections to monitor what changed.</p>
+        </div>
+        <div class="faq-item">
+          <h3 id="do-you-pay-me-when-agents-cite-my-content">Do you pay me when agents cite my content?</h3>
+          <p>Today GEOSITION measures and reports citation contribution. Automatic micropayments and partner settlement are on the roadmap, built on the same benchmark data.</p>
+        </div>
+        <div class="faq-item">
+          <h3 id="can-i-self-host-geosition">Can I self-host GEOSITION?</h3>
+          <p>Yes. GEOSITION is MIT-licensed. Run locally with SQLite or point to Supabase and S3-compatible storage for production.</p>
         </div>
       </div>
     </div>

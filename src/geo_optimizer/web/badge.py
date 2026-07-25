@@ -5,7 +5,7 @@ Generates a Shields.io-style SVG badge with the site's GEO Score.
 Embeddable in README, footer, portfolio.
 
 Usage in Markdown:
-    [![GEO Score](https://geosition-web.onrender.com/badge?url=https://yoursite.com)](https://geosition-web.onrender.com/)
+    [![GEO Score](https://geositionai.com/badge?url=https://yoursite.com)](https://geositionai.com/)
 """
 
 from __future__ import annotations

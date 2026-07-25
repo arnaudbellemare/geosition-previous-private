@@ -1019,7 +1019,7 @@ async def badge_endpoint(
     """Endpoint compatibile con shields.io per badge dinamico.
 
     Usage with shields.io:
-        ![GEO Score](https://img.shields.io/endpoint?url=https://geosition-web.onrender.com/badge/endpoint?url=https://yoursite.com)
+        ![GEO Score](https://img.shields.io/endpoint?url=https://geositionai.com/badge/endpoint?url=https://yoursite.com)
 
     Returns JSON in shields.io schema:
         {"schemaVersion": 1, "label": "GEO Score", "message": "77/100", "color": "green"}
@@ -1628,7 +1628,9 @@ async def robots_txt():
 async def sitemap_xml():
     """Serve the canonical public pages, including featured implementation profiles."""
     public_url = _public_site_url()
-    paths = ("/platform", "/gestion-velora", "/docs/", "/research", "/about", "/manifesto", "/roadmap")
+    # /about is an alias of /manifesto (same template) and its canonical points at
+    # /manifesto, so listing it here would advertise a non-canonical duplicate.
+    paths = ("/platform", "/gestion-velora", "/docs/", "/research", "/manifesto", "/roadmap")
     urls = "".join(f"<url><loc>{public_url}{path}</loc></url>" for path in paths)
     content = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
     return Response(content=content, media_type="application/xml")
@@ -1647,7 +1649,10 @@ GEOSITION audits and improves how websites are discovered, understood, cited, an
 - [GEOSITION platform]({public_url}/platform): Run audits, verify a domain, benchmark prompts, and monitor citation evidence.
 - [Open-source repository](https://github.com/arnaudbellemare/geosition): Source code, issues, and MIT license.
 - [Python package](https://pypi.org/project/geosition/): Install the `geosition` command-line toolkit.
-- [About GEOSITION]({public_url}/about): Research principles, scoring philosophy, and open-source commitments.
+- [About GEOSITION / Manifesto]({public_url}/manifesto): Research principles, scoring philosophy, and open-source commitments.
+- [Documentation]({public_url}/docs/): Command reference, workflows, and integration guides for the CLI and MCP server.
+- [Research]({public_url}/research): The papers and methods the 0-100 scoring model is derived from.
+- [Roadmap]({public_url}/roadmap): Shipped capabilities and what is planned next.
 - [Gestion Velora profile]({public_url}/gestion-velora): Entity profile with official property-management sources.
 
 ## What GEOSITION Does

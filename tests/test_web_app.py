@@ -308,7 +308,11 @@ def test_public_sitemap_includes_gestion_velora_profile(client):
     assert response.headers["content-type"].startswith("application/xml")
     assert "https://geositionai.com/platform" in response.text
     assert "https://geositionai.com/gestion-velora" in response.text
-    assert "https://geositionai.com/about" in response.text
+    assert "https://geositionai.com/manifesto" in response.text
+    # /about serves the manifesto template and its canonical points at /manifesto,
+    # so it must stay out of the sitemap: advertising a non-canonical duplicate
+    # splits indexing signals between the two URLs.
+    assert "https://geositionai.com/about" not in response.text
 
 
 def test_platform_public_pages_and_assets_support_head(client):

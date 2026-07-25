@@ -9435,3 +9435,46 @@ html.lenis.lenis-smooth iframe {
 html.native-scroll {
   scroll-behavior: smooth;
 }
+
+/* FAQ — visible counterpart to the FAQPage JSON-LD. Structured-data policy
+   requires the marked-up Q&A to be present on the page; it also gives AI
+   engines question-format H3s to match People Also Ask surfaces. */
+.faq-section {
+  padding: 6rem 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+.faq-section h2 {
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.15;
+  margin: 0 0 2.5rem;
+  color: var(--ink);
+}
+
+.faq-list {
+  display: grid;
+  gap: 1.75rem;
+  max-width: 52rem;
+}
+
+.faq-item h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+  scroll-margin-top: calc(var(--nav-h) + 1rem);
+}
+
+.faq-item p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+@media (max-width: 640px) {
+  .faq-section { padding: 4rem 0; }
+  .faq-list { gap: 1.5rem; }
+}

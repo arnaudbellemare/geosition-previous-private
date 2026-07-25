@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The GEOSITION Manifesto — Why AI Search Visibility Should Be Open</title>
 <meta name="description" content="Why AI search visibility should be auditable, open, and accessible to every website on the internet. The GEOSITION Manifesto.">
-<link rel="canonical" href="https://geosition-web.onrender.com/manifesto">
+<link rel="canonical" href="https://geositionai.com/manifesto">
 <meta property="og:title" content="The GEOSITION Manifesto">
 <meta property="og:description" content="Why AI search visibility should be auditable, open, and accessible to every website on the internet.">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://geosition-web.onrender.com/manifesto">
+<meta property="og:url" content="https://geositionai.com/manifesto">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -173,11 +173,11 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
 
 <!-- Schema JSON-LD: WebSite (root entity) -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"GEOSITION","url":"https://geosition-web.onrender.com","description":"Open-source toolkit to audit and optimize websites for AI search engine visibility.","author":{"@type":"Organization","name":"Arnaud Bellemare","url":"https://github.com/arnaudbellemare","sameAs":["https://github.com/arnaudbellemare","https://pypi.org/project/geosition/","https://www.linkedin.com/in/arnaudbellemare/","https://www.linkedin.com/company/arnaudbellemare","https://www.crunchbase.com/organization/arnaudbellemare"],"contactPoint":{"@type":"ContactPoint","contactType":"technical support","email":"asapbellemare@gmail.com","url":"https://github.com/arnaudbellemare/geosition/issues"},"address":{"@type":"PostalAddress","addressCountry":"IT"}},"potentialAction":{"@type":"SearchAction","target":"https://geosition-web.onrender.com/?url={url}","query-input":"required name=url"}}
+{"@context":"https://schema.org","@type":"WebSite","name":"GEOSITION","url":"https://geositionai.com","description":"Open-source toolkit to audit and optimize websites for AI search engine visibility.","author":{"@type":"Organization","name":"Arnaud Bellemare","url":"https://github.com/arnaudbellemare","sameAs":["https://github.com/arnaudbellemare","https://pypi.org/project/geosition/","https://www.linkedin.com/in/arnaudbellemare/","https://www.linkedin.com/company/arnaudbellemare","https://www.crunchbase.com/organization/arnaudbellemare"],"contactPoint":{"@type":"ContactPoint","contactType":"technical support","email":"asapbellemare@gmail.com","url":"https://github.com/arnaudbellemare/geosition/issues"},"address":{"@type":"PostalAddress","addressCountry":"IT"}},"potentialAction":{"@type":"SearchAction","target":"https://geositionai.com/?url={url}","query-input":"required name=url"}}
 </script>
 <!-- Schema JSON-LD: WebPage -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","name":"The GEOSITION Manifesto","url":"https://geosition-web.onrender.com/manifesto","description":"Why AI search visibility should be auditable, open, and accessible to every website on the internet.","isPartOf":{"@type":"WebSite","name":"GEOSITION","url":"https://geosition-web.onrender.com"},"author":{"@type":"Organization","name":"Arnaud Bellemare","url":"https://github.com/arnaudbellemare"},"datePublished":"2026-03-28","dateModified":"2026-03-30","inLanguage":"en"}
+{"@context":"https://schema.org","@type":"WebPage","name":"The GEOSITION Manifesto","url":"https://geositionai.com/manifesto","description":"Why AI search visibility should be auditable, open, and accessible to every website on the internet.","isPartOf":{"@type":"WebSite","name":"GEOSITION","url":"https://geositionai.com"},"author":{"@type":"Organization","name":"Arnaud Bellemare","url":"https://github.com/arnaudbellemare"},"datePublished":"2026-03-28","dateModified":"2026-03-30","inLanguage":"en"}
 </script>
 <!-- Schema JSON-LD: FAQPage -->
 <script type="application/ld+json">
@@ -244,7 +244,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 1 -->
   <section id="s1">
     <span class="section-num">01 —</span>
-    <h2>The web changed. Most websites don't know it yet.</h2>
+    <h2 id="the-web-changed-most-websites-don-t-know-it-yet">The web changed. Most websites don't know it yet.</h2>
     <p>For two decades, search worked the same way. You published content. A crawler indexed it. Users clicked links. The cycle was legible, auditable, understood. An entire ecosystem of tools, agencies, and expertise grew around it — because it was a system you could study and improve.</p>
     <blockquote><p>That cycle is breaking.</p></blockquote>
     <p>When someone asks ChatGPT which project management tool to use, they don't see ten blue links. They get a synthesized answer. One or two sources get cited. The rest don't exist. When Perplexity answers a question about the best Python libraries for data science, it doesn't return a SERP — it returns a verdict. When Claude summarizes "the leading GEO optimization tools," it draws from a training corpus and live retrieval that most websites have never been optimized for.</p>
@@ -256,7 +256,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 2 -->
   <section id="s2">
     <span class="section-num">02 —</span>
-    <h2>The visibility gap is a tooling problem.</h2>
+    <h2 id="the-visibility-gap-is-a-tooling-problem">The visibility gap is a tooling problem.</h2>
     <p>The problem isn't that the signals are unknown. Research from Princeton's NLP group (KDD 2024) was the first to quantify what actually increases AI citation rates: source citations boost visibility by 27–115%. Quotation inclusion adds 41%. Statistical claims add 33%. Fluent, authoritative prose adds 29%. These are measurable effects from a peer-reviewed study on 10,000 queries validated on real Perplexity.ai responses.</p>
     <p>AutoGEO (ICLR 2026, Carnegie Mellon) went further — using LLM-based rule extraction and reinforcement learning to improve on Princeton's baseline by 50.99%. The research is there. The signals are documented. The <code>llms.txt</code> specification from Answer.AI is published. The <code>geo-checklist.dev</code> standard exists. The path from "invisible" to "cited" is not a mystery.</p>
     <p>The problem is that most website owners have no idea any of this exists.</p>
@@ -268,30 +268,30 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 3 -->
   <section id="s3">
     <span class="section-num">03 —</span>
-    <h2>What GEOSITION stands for.</h2>
+    <h2 id="what-geosition-stands-for">What GEOSITION stands for.</h2>
     <div class="principles-grid">
       <div class="principle-card">
-        <h3>Auditability over opacity</h3>
+        <h3 id="auditability-over-opacity">Auditability over opacity</h3>
         <p>A score means nothing if you can't verify how it was calculated. Every check in our scoring engine is documented, tied to published research, and open for inspection. When we say Schema JSON-LD is worth 16 points, you can read exactly which signals we measure and why. When we say a site scores 47/100, we tell you exactly which 53 points are missing and precisely what it would take to earn them back.</p>
       </div>
       <div class="principle-card">
-        <h3>Scientific foundation over marketing claims</h3>
+        <h3 id="scientific-foundation-over-marketing-claims">Scientific foundation over marketing claims</h3>
         <p>We don't invent signals. Every check in our engine traces back to empirical research or documented specifications: Princeton KDD 2024, AutoGEO ICLR 2026, the <code>llms.txt</code> spec by Answer.AI, the <code>geo-checklist.dev</code> emerging standard, the established schema.org vocabulary. When we say a signal statistically increases AI citation rates, we cite the paper. When research updates, we update the weights.</p>
       </div>
       <div class="principle-card">
-        <h3>Universality over platform bias</h3>
+        <h3 id="universality-over-platform-bias">Universality over platform bias</h3>
         <p>GEOSITION works on any publicly accessible URL, regardless of what technology powers it. It doesn't care if your site runs on a custom Rust backend, a static site generator, a PHP monolith, a headless architecture, or anything in between. The HTTP response is what AI engines see. That's what we audit. The tool has no concept of "supported platforms" — if it responds to an HTTP request, we can audit it.</p>
       </div>
       <div class="principle-card">
-        <h3>Open source over gatekeeping</h3>
+        <h3 id="open-source-over-gatekeeping">Open source over gatekeeping</h3>
         <p>The algorithms are public. The weights are in the source code. The scoring rubric is in the documentation. Every architectural decision, every weight change, every new check is visible in the git history with a commit message explaining the rationale. You can fork this, extend it, integrate it into your CI pipeline, run it against your own infrastructure, and contribute improvements back — without asking permission or paying a license fee. Visibility shouldn't require a subscription.</p>
       </div>
       <div class="principle-card">
-        <h3>Precision over noise</h3>
+        <h3 id="precision-over-noise">Precision over noise</h3>
         <p>An audit that returns 50 vague recommendations helps no one. Every recommendation we surface is concrete, actionable, and tied to a specific score impact. "Add a FAQPage schema: +3 points." "Allow OAI-SearchBot in robots.txt: +13 points." "Create /llms.txt with at least 1,000 words: +4 points." You know exactly what you're getting for the work you do, and you can prioritize by return on effort.</p>
       </div>
       <div class="principle-card">
-        <h3>Developer experience as a first-class concern</h3>
+        <h3 id="developer-experience-as-a-first-class-concern">Developer experience as a first-class concern</h3>
         <p>The web interface is for discovery. The CLI is where real work happens. JSON output that pipes into other tools. CI integration via <code>geo-action</code>. An MCP server for AI agent workflows. A Python API for custom integrations and monitoring scripts. GEOSITION is built by developers, for developers, with the assumption that a tool only gets used if it fits naturally into an existing workflow.</p>
       </div>
     </div>
@@ -300,7 +300,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 4 -->
   <section id="s4">
     <span class="section-num">04 —</span>
-    <h2>The eight signals that determine AI visibility.</h2>
+    <h2 id="the-eight-signals-that-determine-ai-visibility">The eight signals that determine AI visibility.</h2>
     <div class="signals-grid">
       <div class="signal-row">
         <div class="signal-meta">
@@ -364,7 +364,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 4b: Beyond the Score -->
   <section id="s4b">
     <span class="section-num">04b —</span>
-    <h2>Beyond the score: what no competitor tells you.</h2>
+    <h2 id="beyond-the-score-what-no-competitor-tells-you">Beyond the score: what no competitor tells you.</h2>
     <p>The 0-100 score is one dimension. But real-world AI visibility depends on factors that aren't easily reducible to points. GEOSITION runs six additional informational checks that surface risks and signals no competitor currently detects:</p>
     <div class="signals-grid">
       <div class="signal-row">
@@ -416,7 +416,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 5 -->
   <section id="s5">
     <span class="section-num">05 —</span>
-    <h2>Who this is for.</h2>
+    <h2 id="who-this-is-for">Who this is for.</h2>
     <ul class="audience-list">
       <li>Every developer who has ever deployed a project and wondered why it doesn't appear in AI-generated answers about the problem it solves.</li>
       <li>Every agency managing client sites that need to maintain visibility as search behavior fundamentally shifts.</li>
@@ -430,7 +430,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 6 -->
   <section id="s6">
     <span class="section-num">06 —</span>
-    <h2>What we commit to.</h2>
+    <h2 id="what-we-commit-to">What we commit to.</h2>
     <div class="commitments">
       <div class="commitment">
         <strong>The core tool will stay open source.</strong>
@@ -454,7 +454,7 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   <!-- Section 7 -->
   <section id="s7">
     <span class="section-num">07 —</span>
-    <h2>The bottom line.</h2>
+    <h2 id="the-bottom-line">The bottom line.</h2>
     <div class="bottom-line">
       <p>AI search is the next major shift in how people find, evaluate, and trust information online. The signals that determine visibility in that shift are measurable, documented, and optimizable today.</p>
       <p>Most of the web doesn't know this yet. That gap won't stay open forever.</p>
