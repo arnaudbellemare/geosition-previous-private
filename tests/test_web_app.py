@@ -139,7 +139,7 @@ def test_platform_landing_links_product_video_and_serves_refresh_styles(client):
     assert landing.status_code == 200
     assert 'href="https://slopacc.com/"' in landing.text
     assert landing.text.count('<svg class="clone-symbol"') == 2
-    assert 'href="/platform/assets/landing-refresh.css?v=51"' in landing.text
+    assert 'href="/platform/assets/landing-refresh.css?v=53"' in landing.text
     assert stylesheet.status_code == 200
     assert stylesheet.headers["content-type"].startswith("text/css")
     assert video.status_code == 200
@@ -280,6 +280,7 @@ def test_platform_landing_keeps_fast_seo_asset_hints(client):
     css = client.get("/platform/assets/site.css")
 
     assert response.status_code == 200
+    assert css.status_code == 200
     html = response.text
     assert 'rel="preload" as="image" href="/platform/assets/reel-skincare-poster.jpg"' in html
     assert 'fetchpriority="high"' in html
@@ -1045,3 +1046,14 @@ def test_ai_service_json_restituisce_capabilities(client):
     assert "name" in data
     assert "capabilities" in data
     assert len(data["capabilities"]) > 0
+
+
+def test_public_guided_audit_discloses_scope_and_accepts_prefilled_url(client):
+    landing = client.get("/platform")
+    demo = client.get("/demo?url=example.com&start=1")
+    assert "'/demo?url='" in landing.text
+    assert demo.status_code == 200
+    assert "This checks your page and public site signals" in demo.text
+    assert 'id="first-actions"' in demo.text
+    assert "auditParams.get('url')" in demo.text
+    assert "data.error" in demo.text

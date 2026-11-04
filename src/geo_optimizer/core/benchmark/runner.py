@@ -91,7 +91,12 @@ def run_domain_benchmark(
     for row in answer_rows:
         prompt_text = str(row.get("prompt", "")).strip()
         answer_text = str(row.get("answer_text", "")).strip()
-        if not prompt_text or not answer_text:
+        if (
+            not prompt_text
+            or not answer_text
+            or row.get("status", "success") != "success"
+            or answer_text.startswith("[collection error:")
+        ):
             continue
         provider = str(row.get("provider", "unknown"))
         model = str(row.get("model", ""))
@@ -163,16 +168,12 @@ def run_domain_benchmark(
     task_gaps = build_task_gaps(page_coverage, task_metrics)
     unique_value = assess_unique_value(audit_result, page_coverage)
 
-    technical_score = 50
-    if audit_result and audit_result.signals:
-        technical_score = 80 if audit_result.signals.https else 40
-
     score, band, breakdown = aggregate_benchmark_score(
         task_metrics=task_metrics,
         matrix=matrix,
         unique_value=unique_value,
+        unique_value_measured=audit_result is not None,
         gap_count=len(task_gaps),
-        technical_score=technical_score,
     )
 
     provider_coverage: dict[str, int] = {}

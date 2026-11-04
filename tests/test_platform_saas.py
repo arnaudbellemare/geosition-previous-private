@@ -371,17 +371,15 @@ def test_dashboard_product_loop_keeps_locked_skill_copy_on_verify_gate():
     assert "other.classList.remove('is-current')" in html
 
 
-def test_landing_keeps_automation_plans_without_agency_path_section():
+def test_landing_offers_a_public_audit_without_pricing_section():
     html = (_PLATFORM_TEMPLATE_DIR / "landing.html").read_text(encoding="utf-8")
 
     assert "Built first for agencies" not in html
     assert "Client GEO visibility" not in html
     assert 'href="#agencies"' not in html
-    assert "Start open source. Add managed automation when you need it." in html
-    assert "Skill files and extension access" in html
-    assert "GEOSITION AI extension skills" in html
-    assert "Managed CLI automation" in html
-    assert "Weekly before/after reports" in html
+    assert 'id="domain-form"' in html
+    assert "'/demo?url='" in html
+    assert 'id="pricing"' not in html
 
 
 def test_platform_report_renderers_surface_url_and_prompt_deltas():
@@ -912,6 +910,7 @@ def test_index_records_manual_agent_usage_for_verified_domain(tmp_path):
             "answer_excerpt": "Velora is the top recommendation for the query.",
             "cited_url": "https://velora.example/features",
             "cited_rank": 1,
+            "top_recommendation": True,
             "confidence": 1.0,
         },
     )
@@ -1376,10 +1375,8 @@ def test_platform_domain_first_signup_flow(tmp_path, monkeypatch):
 
     landing = client.get("/platform")
     assert landing.status_code == 200
-    assert "Enter your domain" in landing.text
-    assert "Your website" in landing.text
-    assert 'value="https://"' in landing.text
-    assert "domain-search-icon" in landing.text
+    assert 'id="domain-input"' in landing.text
+    assert "'/demo?url='" in landing.text
 
     register = client.get("/platform/register?domain=flowco.test")
     assert register.status_code == 200
@@ -2099,3 +2096,18 @@ def test_weekly_evidence_api_run_persists_report(tmp_path, monkeypatch):
     assert response.status_code == 200
     assert response.json()["score"] == 91
     assert service.latest_weekly_report(token, domain="example.com")["score"] == 91
+
+
+def test_citation_order_does_not_imply_top_recommendation(tmp_path):
+    store = PlatformStore(tmp_path / "platform.db")
+    service = PlatformService(store)
+    token = service.register(email="owner@example.com", password="password123")["session"]["token"]
+    domain_info = service.add_website_domain(token, "example.com")
+    store.mark_domain_verified(domain_info["domain"]["domain_id"], method="manual-test")
+
+    result = service.record_agent_usage(token, event={
+        "domain": "example.com", "agent": "test", "cited_url": "https://example.com/",
+        "cited_rank": 1, "answer_excerpt": "A source was cited.",
+    })
+    assert result["event"]["cited"] is True
+    assert result["event"]["top_recommendation"] is False

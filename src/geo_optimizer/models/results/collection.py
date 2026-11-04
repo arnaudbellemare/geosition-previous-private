@@ -45,6 +45,8 @@ class CollectedAnswer:
     collected_at: str = ""
     keyword_topic: str = ""
     persona: str = ""
+    status: str = "success"  # success | error
+    error_code: str = ""
 
 
 @dataclass

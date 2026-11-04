@@ -23,6 +23,8 @@ def get_adapter(provider_id: str, **kwargs):
     key = provider_id.strip().lower()
     if key not in ADAPTER_REGISTRY:
         raise ValueError(f"Unknown collector adapter: {provider_id}. Choose from: {', '.join(ADAPTER_REGISTRY)}")
+    if key in {"chatgpt", "google_ai"}:
+        kwargs.setdefault("platform", key)
     return ADAPTER_REGISTRY[key](**kwargs)
 
 

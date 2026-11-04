@@ -65,6 +65,8 @@ def build_citation_share_summary(
         run_at=run.run_at,
         benchmark_score=run.benchmark_score,
         band=run.band,
+        scoring_version=run.breakdown.scoring_version,
+        evidence_coverage=run.breakdown.measured_weight,
         sample_size=sample_size,
         target_cited_count=target_cited_count,
         target_citation_rate=target_cited_count / denominator,

@@ -29,8 +29,8 @@ def assess_unique_value(
 
     if audit is None:
         return UniqueValueAssessment(
-            unique_value_score=score,
-            commodity_risk="medium",
+            unique_value_score=None,
+            commodity_risk="unknown",
             positive_signals=positive,
             negative_signals=["no site audit available"],
             summary="Run with --audit-url to score on-site proof and structure.",

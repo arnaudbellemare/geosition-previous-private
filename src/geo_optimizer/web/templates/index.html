@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GEOSITION — AI Search Visibility Audit</title>
-<meta name="description" content="Audit your website's visibility to AI search engines. Score 0-100 with actionable fixes for ChatGPT, Perplexity, Claude, Gemini.">
+<meta name="description" content="Check your public website for crawlability, structured data, content, and other signals, with practical next steps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#06080f;--bg-card:#0d1117;--bg-card-hover:#111820;
   --border:#1b2332;--border-hover:#2d3a4f;
-  --text:#e2e8f0;--text-dim:#64748b;--text-muted:#475569;
+  --text:#e2e8f0;--text-dim:#a5b4c7;--text-muted:#94a3b8;
   --accent:#3b82f6;--accent2:#8b5cf6;
   --green:#22c55e;--cyan:#06b6d4;--yellow:#eab308;--red:#ef4444;
   --radius:12px;--radius-sm:8px;
@@ -272,21 +272,16 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
   </nav>
 
   <div class="hero">
-    <h1>GEOSITION</h1>
-    <p>Audit your website's visibility to ChatGPT, Perplexity, Claude &amp; Gemini</p>
-  </div>
-
-  <div class="stats-bar" id="stats-bar">
-    <span class="stat-chip"><span id="ic-star">&#9733;</span> <span class="num" id="stars">—</span> stars</span>
-    <span class="stat-chip">&#128230; <span class="num" id="downloads">—</span>/mo</span>
-    <span class="stat-chip">&#128269; <span class="num" id="audits">—</span> audits</span>
+    <h1>Check your website</h1>
+    <p>Start with a free check of your public page and get practical next steps. No account or technical setup needed.</p>
+    <p>This checks your page and public site signals. It does not measure rankings, AI mentions, or private analytics.</p>
   </div>
 
   <div class="audit-form">
     <input type="url" id="url-input" placeholder="https://example.com" required autocomplete="url"
       pattern="https?://.*\..*" title="Insert a valid URL (es. https://example.com)"
       aria-label="Website URL to audit">
-    <button class="btn-primary" id="btn">Run Audit</button>
+    <button class="btn-primary" id="btn">Check my website</button>
     <div class="input-hint" id="url-hint" style="display:none"></div>
   </div>
 
@@ -294,9 +289,17 @@ footer .credit{font-size:.72rem;color:var(--text-muted)}
     <div class="spinner-ring"></div>
     <div class="spinner-text" id="spin-text">Connecting...</div>
   </div>
-  <div class="error" id="error"></div>
+  <div class="error" id="error" role="alert"></div>
 
   <div class="result-card" id="result">
+    <section aria-labelledby="first-actions-heading" style="margin-bottom:1.5rem">
+      <h2 id="first-actions-heading">Your first steps</h2>
+      <p style="color:var(--text-dim);margin:.5rem 0">These are suggestions based on the public page we checked. Review each change before applying it.</p>
+      <ol id="first-actions" style="padding-left:1.3rem;line-height:1.6"></ol>
+      <button type="button" class="btn-primary" id="copy-first-actions" hidden>Copy steps for my developer</button>
+      <span id="copy-first-actions-status" aria-live="polite"></span>
+      <p style="color:var(--text-dim);margin-top:.75rem">This score is a checklist-based estimate, not a search ranking or a measure of AI citations.</p>
+    </section>
     <div class="gauge-wrap">
       <svg class="gauge-svg" viewBox="0 0 120 120">
         <circle class="gauge-bg" cx="60" cy="60" r="50"/>
@@ -388,17 +391,6 @@ const SPIN_MSGS = ['Checking robots.txt...','Analyzing llms.txt...','Parsing sch
     const h = await fetch('/health');
     if(h.ok){const d=await h.json();var vb=document.getElementById('nav-ver');if(vb)vb.textContent='v'+d.version;}
   }catch(e){}
-  try{
-    const s = await fetch('/api/stats');
-    if(s.ok){
-      const d=await s.json();
-      const fmt=n=>n>=1000?(n/1000).toFixed(1)+'k':String(n);
-      document.getElementById('stars').textContent=fmt(d.github_stars);
-      document.getElementById('downloads').textContent=fmt(d.pypi_downloads_month);
-      document.getElementById('audits').textContent=fmt(d.audits_run);
-      var ns=document.getElementById('nav-stars');if(ns&&d.github_stars)ns.textContent='★ '+d.github_stars;
-    }
-  }catch(e){}
 })();
 
 /* ─── Audit ─── */
@@ -425,7 +417,7 @@ async function runAudit(){
   const input=$('url-input');
   const hint=$('url-hint');
   let url=input.value.trim();
-  if(!url){hint.style.display='none';return}
+  if(!url){hint.textContent='Enter your website address to begin.';hint.style.display='block';input.focus();return}
   /* Validazione lato client */
   if(!isValidUrl(url)){
     hint.textContent='Please enter a valid URL (e.g. https://example.com)';
@@ -442,7 +434,8 @@ async function runAudit(){
   try{
     const res=await fetch('/api/audit?url='+encodeURIComponent(url));
     const data=await res.json();
-    if(!res.ok)throw new Error(data.detail||'Audit failed');
+    if(res.status===401)throw new Error('This audit currently requires access. Contact the site administrator to continue.');
+    if(!res.ok||data.error)throw new Error(data.detail||data.error||'Audit failed');
     renderResult(data,url);
   }catch(e){
     $('error').textContent=e.message;$('error').style.display='block';
@@ -500,6 +493,28 @@ function renderResult(data,url){
 
   /* Recommendations */
   const recs=data.recommendations||[];
+  const firstActions=$('first-actions');firstActions.textContent='';
+  const actions=recs.slice(0,3);
+  if(!actions.length){const li=document.createElement('li');li.textContent='No immediate recommendations were returned. Review the detailed checks below.';firstActions.appendChild(li)}
+  function whyItMatters(action){
+    const text=action.toLowerCase();
+    if(text.includes('robots')||text.includes('crawler')||text.includes('bot'))return 'This affects which crawlers can access your site; choose which services you want to allow.';
+    if(text.includes('llms.txt'))return 'This optional file can organize links for AI tools; it is not a proven ranking factor.';
+    if(text.includes('schema')||text.includes('structured'))return 'Structured data helps supported systems understand the information on your page.';
+    if(text.includes('title')||text.includes('meta'))return 'Clear page titles and descriptions help people and search engines understand the page.';
+    return 'Review this suggestion with whoever manages your website before making changes.';
+  }
+  for(const action of actions){
+    const li=document.createElement('li'),title=document.createElement('strong'),explanation=document.createElement('p');
+    title.textContent=action;explanation.textContent=whyItMatters(action);
+    explanation.style.cssText='color:var(--text-dim);margin:.2rem 0 .8rem';
+    li.appendChild(title);li.appendChild(explanation);firstActions.appendChild(li);
+  }
+  $('copy-first-actions').hidden=!actions.length;
+  $('copy-first-actions').onclick=async function(){
+    try{await navigator.clipboard.writeText(actions.map((action,index)=>(index+1)+'. '+action).join('\n'));$('copy-first-actions-status').textContent=' Copied.'}
+    catch(error){$('copy-first-actions-status').textContent=' Could not copy. You can select the steps above.'}
+  };
   $('recs-count').textContent='('+recs.length+')';
   const rl=$('recs-list');rl.textContent='';rl.classList.remove('open');
   $('recs-toggle').classList.remove('open');
@@ -561,6 +576,9 @@ function renderResult(data,url){
 /* ─── Event listeners ─── */
 $('btn').addEventListener('click',runAudit);
 $('url-input').addEventListener('keypress',e=>{if(e.key==='Enter')runAudit()});
+const auditParams=new URLSearchParams(location.search);
+const auditUrl=auditParams.get('url');
+if(auditUrl){$('url-input').value=auditUrl;if(auditParams.get('start')==='1')runAudit()}
 $('recs-toggle').addEventListener('click',function(){
   this.classList.toggle('open');$('recs-list').classList.toggle('open');
 });

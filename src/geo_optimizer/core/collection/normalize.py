@@ -66,7 +66,14 @@ def answer_to_benchmark_row(answer: CollectedAnswer) -> dict:
 
 def batch_to_benchmark_answers(batch: CollectedAnswerBatch) -> list[dict]:
     """Convert a canonical batch into benchmark runner input rows."""
-    return [answer_to_benchmark_row(answer) for answer in batch.answers if answer.query_text and answer.answer_text]
+    return [
+        answer_to_benchmark_row(answer)
+        for answer in batch.answers
+        if answer.query_text
+        and answer.answer_text
+        and answer.status == "success"
+        and not answer.answer_text.startswith("[collection error:")
+    ]
 
 
 def batch_to_dict(batch: CollectedAnswerBatch) -> dict:
@@ -84,7 +91,7 @@ def batch_to_dict(batch: CollectedAnswerBatch) -> dict:
             "language": answer.language,
             "device": answer.device,
             "logged_in_state": answer.logged_in_state,
-            "answer_text": answer.answer_text,
+            "answer_text": answer.answer_text if answer.status == "success" else "",
             "citations": [
                 {
                     "url": c.url,
@@ -106,6 +113,8 @@ def batch_to_dict(batch: CollectedAnswerBatch) -> dict:
             "collected_at": answer.collected_at,
             "keyword_topic": answer.keyword_topic,
             "persona": answer.persona,
+            "status": answer.status,
+            "error_code": answer.error_code,
         }
 
     return {
@@ -150,6 +159,10 @@ def batch_from_dict(payload: dict) -> CollectedAnswerBatch:
 
     answers: list[CollectedAnswer] = []
     for item in payload.get("answers", []):
+        answer_text = str(item.get("answer_text", ""))
+        legacy_error = answer_text.startswith("[collection error:")
+        raw_status = str(item.get("status", "success")).strip().lower()
+        status = "success" if not legacy_error and raw_status in {"success", "ok", "done", "completed"} else "error"
         citations = [
             CollectedCitation(
                 url=str(c.get("url", "")),
@@ -172,7 +185,7 @@ def batch_from_dict(payload: dict) -> CollectedAnswerBatch:
                 language=str(item.get("language", "en")),
                 device=str(item.get("device", "desktop")),
                 logged_in_state=str(item.get("logged_in_state", "unknown")),
-                answer_text=str(item.get("answer_text", "")),
+                answer_text=answer_text if status == "success" else "",
                 citations=citations,
                 mentioned_domains=list(item.get("mentioned_domains", [])),
                 mentioned_brands=list(item.get("mentioned_brands", [])),
@@ -185,6 +198,8 @@ def batch_from_dict(payload: dict) -> CollectedAnswerBatch:
                 collected_at=str(item.get("collected_at", "")),
                 keyword_topic=str(item.get("keyword_topic", "")),
                 persona=str(item.get("persona", "")),
+                status=status,
+                error_code="collection_failed" if legacy_error else str(item.get("error_code", "")),
             )
         )
 

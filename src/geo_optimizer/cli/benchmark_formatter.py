@@ -21,33 +21,31 @@ def build_benchmark_decision_plan(result: BenchmarkRunResult) -> dict[str, objec
         if metric.target_cited_count > 0 and metric.avg_citation_position is not None
     ]
     best_position = min(positions) if positions else None
-    top_recommendation = best_position is not None and best_position <= 1.0
-
     base: dict[str, object] = {
         "source": "arXiv:2605.25517",
-        "workflow": "top_recommendation -> cited -> retrieval_path_or_content_brief -> retest",
+        "workflow": "citation evidence -> review sources -> improve content -> retest",
         "sample_size": sample_size,
         "target_cited_count": cited_count,
         "best_citation_position": best_position,
         "rerun": "Rerun the benchmark after the fixes are shipped.",
     }
-    if top_recommendation:
+    if not sample_size:
         return {
             **base,
-            "status": "top_recommendation",
-            "priority": "Monitor and retest",
-            "next_step": "You are the top recommendation. Keep monitoring drift and retest periodically.",
-            "fix_order": ["monitor", "retest", "trend_delta"],
+            "status": "unmeasured",
+            "priority": "Collect usable answers",
+            "next_step": "Collect usable answers before evaluating citation visibility.",
+            "fix_order": ["collect_answers"],
         }
     if cited_count > 0:
         return {
             **base,
-            "status": "cited_not_top",
-            "priority": "Fix gatekeepers",
+            "status": "cited",
+            "priority": "Review citation evidence",
             "next_step": (
-                "You are cited but not top. Fix topic match, price/detail, freshness, and top-list position first."
+                "Your site was cited in sampled answers. Review the cited pages and repeat the same prompts to track changes."
             ),
-            "fix_order": ["topic_match", "price_or_product_detail", "freshness", "top_list_position"],
+            "fix_order": ["review_citations", "improve_relevant_pages", "retest"],
         }
     return {
         **base,
@@ -63,6 +61,10 @@ def build_benchmark_decision_plan(result: BenchmarkRunResult) -> dict[str, objec
 def format_benchmark_text(result: BenchmarkRunResult) -> str:
     """Human-readable benchmark summary."""
     plan = build_benchmark_decision_plan(result)
+
+    def measured(value):
+        return f"{value}/100" if value is not None else "Not measured"
+
     lines = [
         f"GEO Benchmark: {result.benchmark_score}/100 ({result.band})",
         f"Domain: {result.domain} | Run #{result.run_id} | {result.run_at}",
@@ -72,13 +74,15 @@ def format_benchmark_text(result: BenchmarkRunResult) -> str:
         "Score breakdown:",
         f"  Citation share:        {result.breakdown.citation_share}/100",
         f"  Task coverage:         {result.breakdown.task_coverage}/100",
-        f"  Competitor position:   {result.breakdown.competitor_position}/100",
-        f"  Unique value:          {result.breakdown.unique_value}/100",
-        f"  Domain/backlink:       {result.breakdown.domain_backlink}/100",
-        f"  SERP/rank:             {result.breakdown.serp_rank}/100",
-        f"  Technical performance: {result.breakdown.technical_performance}/100",
+        f"  Competitor position:   {measured(result.breakdown.competitor_position)}",
+        f"  Unique value:          {measured(result.breakdown.unique_value)}",
+        f"  Domain/backlink:       {measured(result.breakdown.domain_backlink)}",
+        f"  SERP/rank:             {measured(result.breakdown.serp_rank)}",
+        f"  Technical performance: {measured(result.breakdown.technical_performance)}",
+        f"  Evidence coverage:     {result.breakdown.measured_weight:.0%} (model: {result.breakdown.scoring_version})",
         "",
-        f"Unique Value: {result.unique_value.unique_value_score}/100 | Commodity risk: {result.unique_value.commodity_risk}",
+        f"Unique Value: {measured(result.unique_value.unique_value_score)}"
+        f" | Commodity risk: {result.unique_value.commodity_risk}",
         f"  {result.unique_value.summary}",
         "",
         "Citation share by task/provider:",
@@ -199,6 +203,8 @@ def format_negotiation_html(report: NegotiationReportData) -> str:
     gaps = "".join(f"<li><strong>{_h(g.task)}</strong>: {_h(g.recommendation)}</li>" for g in result.task_gaps)
     strongest = ", ".join(_h(page) for page in report.strongest_pages) or "n/a"
     weakest = ", ".join(_h(page) for page in report.weakest_pages) or "n/a"
+    unique_score = result.unique_value.unique_value_score
+    unique_label = f"{unique_score}/100" if unique_score is not None else "Not measured"
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -223,7 +229,7 @@ def format_negotiation_html(report: NegotiationReportData) -> str:
   <ul>
     <li>Citation share component: {result.breakdown.citation_share}/100</li>
     <li>Task coverage: {result.breakdown.task_coverage}/100</li>
-    <li>Unique value: {result.unique_value.unique_value_score}/100 ({_h(result.unique_value.commodity_risk)} commodity risk)</li>
+    <li>Unique value: {_h(unique_label)} ({_h(result.unique_value.commodity_risk)} commodity risk)</li>
   </ul>
   <h2>Competitor matrix</h2>
   <table>

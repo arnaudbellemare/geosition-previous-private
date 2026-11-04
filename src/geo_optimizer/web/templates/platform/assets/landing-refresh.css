@@ -618,3 +618,29 @@
 .clone-menu summary .menu-chevron { display:inline-flex; align-items:center; justify-content:center; flex:none; width:10px; height:10px; }
 .clone-menu summary .menu-chevron svg { display:block; width:10px; height:7px; }
 .clone-menu[open] summary .menu-chevron { display:inline-flex; transform:rotate(180deg); }
+
+/* Give the domain action a clear ready state and tactile feedback. */
+.clone-prompt-form { transition:border-color 180ms ease,box-shadow 180ms ease; }
+.clone-prompt-form:focus-within { outline:none; border-color:#a8aaa2; box-shadow:0 0 0 3px #20211f12; }
+.clone-prompt-form button { display:grid; place-items:center; width:40px; height:40px; padding:0; background:#e8e8e3; color:#62625c; transition:background-color 180ms ease,color 180ms ease,transform 180ms cubic-bezier(.2,.8,.2,1); }
+.clone-prompt-form button svg { display:block; width:21px; height:21px; transition:transform 180ms cubic-bezier(.2,.8,.2,1); }
+.clone-prompt-form.is-ready button { background:#171715; color:#fff; }
+@media (hover:hover) { .clone-prompt-form button:hover { background:#171715; color:#fff; transform:scale(1.05); }.clone-prompt-form button:hover svg { transform:translateY(-2px); } }
+.clone-prompt-form button:active { transform:scale(.94); }
+.clone-prompt-form button:focus-visible { outline:2px solid #171715; outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { .clone-prompt-form,.clone-prompt-form button,.clone-prompt-form button svg { transition:none; }.clone-prompt-form button:hover,.clone-prompt-form button:active,.clone-prompt-form button:hover svg { transform:none; } }
+
+/* Flip the arrow through the button on hover or keyboard focus. */
+.clone-prompt-form button { overflow:hidden; }
+@media (prefers-reduced-motion:no-preference) {
+ .clone-prompt-form button:focus-visible svg { animation:domain-arrow-flip 520ms cubic-bezier(.22,1,.36,1); }
+ @media (hover:hover) {
+  .clone-prompt-form button:hover svg { transform:none; animation:domain-arrow-flip 520ms cubic-bezier(.22,1,.36,1); }
+ }
+}
+@keyframes domain-arrow-flip {
+ 0% { transform:translateY(0) rotate(0); opacity:1; }
+ 40% { transform:translateY(-24px) rotate(120deg); opacity:0; }
+ 41% { transform:translateY(24px) rotate(240deg); opacity:0; }
+ 100% { transform:translateY(0) rotate(360deg); opacity:1; }
+}

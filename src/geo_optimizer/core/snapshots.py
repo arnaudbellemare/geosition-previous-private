@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
-from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
 from geo_optimizer.models.config import DEFAULT_SNAPSHOT_LIMIT, SNAPSHOTS_DB_PATH
 from geo_optimizer.models.results import AnswerCitation, AnswerSnapshot, AnswerSnapshotArchive
 
@@ -49,6 +48,8 @@ def _normalize_filter_date(value: str | None, end_of_day: bool = False) -> str |
 
 def _citation_from_url(url: str, position: int) -> AnswerCitation:
     """Crea una citazione normalizzata da una URL."""
+    from geo_optimizer.core.benchmark.domains import normalize_benchmark_domain
+
     cleaned = url.rstrip(").,;]")
     parsed = urlparse(cleaned)
     return AnswerCitation(

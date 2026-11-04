@@ -126,8 +126,8 @@ class CompetitorSubstitutionMatrix:
 class UniqueValueAssessment:
     """Explainable unique value vs commodity risk."""
 
-    unique_value_score: int = 0
-    commodity_risk: str = "medium"  # low | medium | high
+    unique_value_score: int | None = None
+    commodity_risk: str = "unknown"  # low | medium | high | unknown
     positive_signals: list[str] = field(default_factory=list)
     negative_signals: list[str] = field(default_factory=list)
     summary: str = ""
@@ -195,11 +195,13 @@ class BenchmarkScoreBreakdown:
 
     citation_share: int = 0
     task_coverage: int = 0
-    competitor_position: int = 0
-    unique_value: int = 0
-    domain_backlink: int = 0
-    serp_rank: int = 0
-    technical_performance: int = 0
+    competitor_position: int | None = None
+    unique_value: int | None = None
+    domain_backlink: int | None = None
+    serp_rank: int | None = None
+    technical_performance: int | None = None
+    scoring_version: str = "legacy"
+    measured_weight: float = 1.0
 
 
 @dataclass
@@ -282,6 +284,8 @@ class CitationShareSummary:
     run_at: str = ""
     benchmark_score: int = 0
     band: str = ""
+    scoring_version: str = "legacy"
+    evidence_coverage: float = 1.0
     sample_size: int = 0
     target_cited_count: int = 0
     target_citation_rate: float = 0.0

@@ -102,14 +102,13 @@ def build_recommendations(
 
     # Fix #453: split robots recommendation — create vs update
     if not robots.found:
-        recommendations.append("Create robots.txt with Allow rules for AI bots (GPTBot, ClaudeBot, PerplexityBot)")
+        recommendations.append("Review crawler access and decide whether robots.txt rules are needed for your site.")
     elif not robots.citation_bots_ok:
-        recommendations.append("Update robots.txt to include all AI bots (GPTBot, ClaudeBot, PerplexityBot)")
+        recommendations.append("Review robots.txt rules and choose which search and AI crawlers to allow.")
     if not llms.found:
         recommendations.append(
-            f"Create /llms.txt for AI indexing: geo llms --base-url {base_url}. "
-            "Note: llms.txt is an organizational signal, not a proven ranking factor. "
-            "It helps structure content for AI systems."
+            f"Consider an optional /llms.txt to organize useful links: geo llms --base-url {base_url}. "
+            "It is an organizational signal, not a proven ranking factor."
         )
     elif llms.found:
         # #247: llms.txt Policy Intelligence — recommendations on content quality

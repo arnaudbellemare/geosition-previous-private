@@ -38,7 +38,7 @@
         <label for="org-name">Company name</label>
         <input type="text" name="org_name" id="org-name" autocomplete="organization" />
         <button type="submit">Create account and continue</button>
-        <div id="err" class="err"></div>
+        <div id="err" class="err" role="alert"></div>
       </form>
       <p class="links"><a href="/platform">← Back to platform</a></p>
     </div>
@@ -71,7 +71,9 @@
     document.getElementById('reg-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const res = await fetch('/api/v1/auth/register', {
+      const errorBox = document.getElementById('err');
+      let res;
+      try { res = await fetch('/api/v1/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -80,9 +82,21 @@
           org_name: fd.get('org_name') || '',
           domain: fd.get('domain') || '',
         }),
-      });
+      }); } catch (error) {
+        errorBox.textContent = 'Could not connect. Please check your connection and try again.';
+        return;
+      }
       const data = await readApiResponse(res);
-      if (!res.ok) { document.getElementById('err').textContent = data.detail || 'Registration failed'; return; }
+      if (!res.ok) { errorBox.textContent = data.detail || 'Registration failed'; return; }
+      if (data.domain_error) {
+        errorBox.textContent = 'Your account was created, but the website could not be added: ' + data.domain_error + ' ';
+        e.target.querySelector('button[type="submit"]').disabled = true;
+        const link = document.createElement('a');
+        link.href = '/platform/dashboard';
+        link.textContent = 'Continue to your workspace to add your website';
+        errorBox.appendChild(link);
+        return;
+      }
       var domain = (fd.get('domain') || '').trim();
       location.href = domain ? '/platform/dashboard?domain=' + encodeURIComponent(domain) : '/platform/dashboard';
     });

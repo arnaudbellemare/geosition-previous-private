@@ -73,6 +73,8 @@ def test_benchmark_store_run_persistence(tmp_path):
 
     summary = store.get_latest_citation_share_summary("velora.example")
     assert summary is not None
+    assert summary.scoring_version == "evidence-v2"
+    assert summary.evidence_coverage == result.breakdown.measured_weight
     assert summary.sample_size == 2
     assert summary.target_cited_count == 2
     assert summary.target_citation_rate == 1.0
@@ -282,7 +284,7 @@ def test_benchmark_cli_run_json(tmp_path):
             ],
         )
     assert result.exit_code == 0
-    assert json.loads(result.output)["decision_plan"]["status"] == "not_cited"
+    assert json.loads(result.output)["decision_plan"]["status"] == "unmeasured"
 
 
 def test_benchmark_decision_plan_branches():
@@ -301,12 +303,11 @@ def test_benchmark_decision_plan_branches():
         task_metrics=[TaskCitationMetrics(sample_size=1, target_cited_count=0, citation_rate=0.0)]
     )
 
-    assert build_benchmark_decision_plan(top)["status"] == "top_recommendation"
+    assert build_benchmark_decision_plan(top)["status"] == "cited"
     assert build_benchmark_decision_plan(cited)["fix_order"] == [
-        "topic_match",
-        "price_or_product_detail",
-        "freshness",
-        "top_list_position",
+        "review_citations",
+        "improve_relevant_pages",
+        "retest",
     ]
     assert build_benchmark_decision_plan(uncited)["fix_order"] == [
         "crawlability",
@@ -462,3 +463,92 @@ def test_benchmark_formatter_includes_citation_economics():
     assert "Citation economics:" in text
     assert "Selection premium: 1.14x (SELECTED)" in text
     assert "Value concentration: 0.79x (UNDERVALUED)" in text
+
+
+def test_collection_error_is_safe_and_excluded_from_benchmark(tmp_path):
+    from geo_optimizer.core.collection.normalize import batch_to_benchmark_answers, load_canonical_batch
+    from geo_optimizer.core.collection.pipeline import collect_and_normalize
+    from geo_optimizer.core.collection.store import CollectionArtifactStore
+    from geo_optimizer.models.results.collection import PromptSpec
+
+    class FailingAdapter:
+        provider_id = "gemini"
+        surface = "gemini_grounding"
+        collection_mode = "api"
+
+        def collect(self, request):
+            assert request.language == "fr"
+            raise RuntimeError("sensitive-test-value")
+
+    with patch("geo_optimizer.core.collection.pipeline.get_adapter", return_value=FailingAdapter()):
+        batch = collect_and_normalize(
+            target_domain="example.com",
+            prompts=[PromptSpec(prompt_id="p1", query_text="Bonjour", language="fr")],
+            providers=["gemini"],
+            artifact_store=CollectionArtifactStore(base_dir=tmp_path, org_slug="test"),
+        )
+    assert batch.answers[0].status == "error"
+    assert batch.answers[0].language == "fr"
+    assert batch_to_benchmark_answers(batch) == []
+    saved = next(tmp_path.rglob("*.json"))
+    assert "sensitive-test-value" not in saved.read_text()
+    assert load_canonical_batch(saved).answers[0].error_code == "collection_failed"
+
+
+def test_benchmark_legacy_error_and_word_substrings_are_not_evidence():
+    from geo_optimizer.core.benchmark.competitors import extract_competitor_mentions
+    from geo_optimizer.core.collection.normalize import batch_from_dict, batch_to_benchmark_answers
+
+    batch = batch_from_dict({"answers": [{"prompt": "question", "answer_text": "[collection error: secret]"}]})
+    assert batch.answers[0].status == "error"
+    assert batch.answers[0].answer_text == ""
+    assert batch_to_benchmark_answers(batch) == []
+    mentions = extract_competitor_mentions("This is a good option.", target_domain="on.com", competitors=[])
+    assert not mentions[0].mentioned
+    mentions = extract_competitor_mentions("Put the product on the shelf.", target_domain="on.com", competitors=[])
+    assert not mentions[0].mentioned
+
+
+def test_benchmark_scoring_excludes_unmeasured_components():
+    from geo_optimizer.core.benchmark.score import aggregate_benchmark_score
+    from geo_optimizer.models.results.benchmark import CompetitorSubstitutionMatrix, UniqueValueAssessment
+
+    score, _, breakdown = aggregate_benchmark_score(
+        task_metrics=[TaskCitationMetrics(task="discovery", provider="test", sample_size=1, citation_rate=0.5)],
+        matrix=CompetitorSubstitutionMatrix(),
+        unique_value=UniqueValueAssessment(unique_value_score=40),
+    )
+    assert breakdown.domain_backlink is None
+    assert breakdown.serp_rank is None
+    assert breakdown.technical_performance is None
+    assert breakdown.competitor_position is None
+    assert breakdown.scoring_version == "evidence-v2"
+    assert breakdown.measured_weight == 0.6
+    assert score == round((50 * 0.25 + 12 * 0.2 + 40 * 0.15) / 0.6)
+
+
+def test_collection_provider_alias_targets_requested_surface():
+    from geo_optimizer.core.collection.adapters import get_adapter
+
+    assert get_adapter("chatgpt").platform == "chatgpt"
+    assert get_adapter("google_ai").platform == "google_ai"
+
+
+def test_benchmark_empty_or_zero_citations_never_claim_top_recommendation():
+    from geo_optimizer.core.benchmark.score import _competitor_position_score
+    from geo_optimizer.models.results.benchmark import CompetitorMatrixRow, CompetitorSubstitutionMatrix
+
+    matrix = CompetitorSubstitutionMatrix(
+        competitor_domains=["rival.example"],
+        rows=[CompetitorMatrixRow(task="discovery", target_rate=0, competitor_rates={"rival.example": 0})],
+    )
+    assert _competitor_position_score(matrix) is None
+    assert build_benchmark_decision_plan(BenchmarkRunResult())["status"] == "unmeasured"
+
+
+def test_no_site_audit_does_not_invent_unique_value():
+    from geo_optimizer.core.benchmark.unique_value import assess_unique_value
+
+    result = assess_unique_value(None, [])
+    assert result.unique_value_score is None
+    assert result.commodity_risk == "unknown"

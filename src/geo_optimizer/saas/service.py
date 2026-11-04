@@ -1239,6 +1239,12 @@ class PlatformService:
                 "run_id": result.run_id,
                 "score": result.benchmark_score,
                 "band": result.band,
+                "score_model": result.breakdown.scoring_version,
+                "evidence_coverage": result.breakdown.measured_weight,
+                "answers_attempted": len(batch.answers),
+                "answers_included": len(answer_rows),
+                "answers_unusable": len(batch.answers) - len(answer_rows),
+                "score_breakdown": asdict(result.breakdown),
                 "executive_summary": result.executive_summary,
                 "task_gaps": [asdict(g) for g in result.task_gaps[:5]],
                 "matrix_rows": [asdict(r) for r in result.competitor_matrix.rows],
@@ -1410,6 +1416,8 @@ class PlatformService:
                     "providers": selected_providers,
                     "collection_run_id": batch.collection_run_id,
                     "answers_collected": 0,
+                    "answers_attempted": len(batch.answers),
+                    "answers_unusable": len(batch.answers),
                     "batch": batch_to_dict(batch),
                     "run": asdict(completed) if completed else {},
                 }
@@ -1421,13 +1429,18 @@ class PlatformService:
                 score=int(benchmark["benchmark"]["score"]),
                 band=str(benchmark["benchmark"]["band"]),
                 external_run_id=str(benchmark["benchmark"]["run_id"]),
-                result_summary=f"Collected {len(successful_answers)} answer(s) and ran benchmark.",
+                result_summary=(
+                    f"Collected {len(successful_answers)} of {len(batch.answers)} attempted answers; "
+                    f"{len(batch.answers) - len(successful_answers)} could not be used."
+                ),
             )
             return {
                 "status": "completed",
                 "providers": selected_providers,
                 "collection_run_id": batch.collection_run_id,
                 "answers_collected": len(successful_answers),
+                "answers_attempted": len(batch.answers),
+                "answers_unusable": len(batch.answers) - len(successful_answers),
                 "benchmark": benchmark["benchmark"],
                 "run": asdict(completed) if completed else {},
             }
@@ -1474,9 +1487,7 @@ class PlatformService:
             or self._text_mentions_domain(answer_excerpt, domain)
             or self._citation_matches_domain(page_url, domain),
         )
-        top_recommendation = self._bool_or_default(
-            event.get("top_recommendation"), cited_rank == 1 if cited_rank else False
-        )
+        top_recommendation = self._bool_or_default(event.get("top_recommendation"), False)
         confidence = self._clamp_float(event.get("confidence", 1.0), 0.0, 1.0)
         value_units = self._compute_value_units(
             surfaced=surfaced,
@@ -1908,7 +1919,8 @@ class PlatformService:
             cited_rank = first.position if first else None
             cited = bool(first)
             surfaced = cited or self._text_mentions_domain(answer_text, domain)
-            top_recommendation = cited_rank == 1 if cited_rank else False
+            # Citation order does not establish recommendation rank.
+            top_recommendation = False
             confidence = self._clamp_float(row.get("parse_confidence", 1.0), 0.0, 1.0)
             events.append(
                 self.store.record_agent_usage_event(

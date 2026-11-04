@@ -1473,6 +1473,8 @@ class TestBuildRecommendations:
         assert len(recs) > 0
         assert any("robots.txt" in r for r in recs)
         assert any("llms.txt" in r for r in recs)
+        assert not any("all AI bots" in r for r in recs)
+        assert any("not a proven ranking factor" in r for r in recs)
         assert any("WebSite" in r for r in recs)
         assert any("FAQPage" in r or "FAQ" in r for r in recs)
         assert any("description" in r.lower() for r in recs)

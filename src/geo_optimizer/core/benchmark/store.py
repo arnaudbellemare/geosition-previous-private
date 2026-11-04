@@ -356,6 +356,8 @@ class BenchmarkStore:
             "domain_backlink": breakdown.domain_backlink,
             "serp_rank": breakdown.serp_rank,
             "technical_performance": breakdown.technical_performance,
+            "scoring_version": breakdown.scoring_version,
+            "measured_weight": breakdown.measured_weight,
         }
         with self._connect() as conn:
             cursor = conn.execute(

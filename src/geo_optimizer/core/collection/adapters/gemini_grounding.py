@@ -30,12 +30,12 @@ class GeminiGroundingAdapter:
         if not self.api_key:
             raise RuntimeError("GEMINI_API_KEY is required for Gemini grounding collection")
 
-        url = _GEMINI_URL.format(model=self.model) + f"?key={self.api_key}"
+        url = _GEMINI_URL.format(model=self.model)
         body = {
             "contents": [{"parts": [{"text": request.prompt.query_text}]}],
             "tools": [{"googleSearch": {}}],
         }
-        response = requests.post(url, json=body, timeout=self.timeout)
+        response = requests.post(url, headers={"x-goog-api-key": self.api_key}, json=body, timeout=self.timeout)
         response.raise_for_status()
         raw = response.json()
 
@@ -64,7 +64,6 @@ class GeminiGroundingAdapter:
             provider="gemini",
             surface=self.surface,
             model=self.model,
-            country=request.country or request.prompt.country,
             language=request.language,
             answer_text=answer_text,
             citations=citations,
@@ -82,12 +81,12 @@ class GeminiGroundingAdapter:
         if not self.api_key:
             raise RuntimeError("GEMINI_API_KEY is required for Gemini grounding collection")
 
-        url = _GEMINI_URL.format(model=self.model) + f"?key={self.api_key}"
+        url = _GEMINI_URL.format(model=self.model)
         body = {
             "contents": [{"parts": [{"text": request.prompt.query_text}]}],
             "tools": [{"googleSearch": {}}],
         }
-        response = requests.post(url, json=body, timeout=self.timeout)
+        response = requests.post(url, headers={"x-goog-api-key": self.api_key}, json=body, timeout=self.timeout)
         response.raise_for_status()
         raw = response.json()
         answer = self._from_raw(raw, request)
@@ -109,6 +108,7 @@ class GeminiGroundingAdapter:
             provider="gemini",
             surface=self.surface,
             model=self.model,
+            language=request.language,
             answer_text=answer_text,
             citations=citations,
             mentioned_domains=sorted({_domain_from_url(u) for u in urls if _domain_from_url(u)}),

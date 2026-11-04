@@ -25,15 +25,20 @@ def _avg_citation_rate(metrics: list[TaskCitationMetrics]) -> float:
     return total / len(metrics)
 
 
-def _competitor_position_score(matrix: CompetitorSubstitutionMatrix) -> int:
-    if not matrix.rows:
-        return 50
+def _competitor_position_score(matrix: CompetitorSubstitutionMatrix) -> int | None:
+    rows = [
+        row
+        for row in matrix.rows
+        if row.competitor_rates and (row.target_rate > 0 or any(rate > 0 for rate in row.competitor_rates.values()))
+    ]
+    if not rows:
+        return None
     wins = 0
-    for row in matrix.rows:
-        competitor_max = max(row.competitor_rates.values()) if row.competitor_rates else 0.0
-        if row.target_rate >= competitor_max:
+    for row in rows:
+        competitor_max = max(row.competitor_rates.values())
+        if row.target_rate > 0 and row.target_rate >= competitor_max:
             wins += 1
-    return int(round(100 * wins / len(matrix.rows)))
+    return int(round(100 * wins / len(rows)))
 
 
 def _task_coverage_score(metrics: list[TaskCitationMetrics], gap_count: int) -> int:
@@ -52,16 +57,18 @@ def aggregate_benchmark_score(
     domain_backlink_score: int | None = None,
     serp_rank_score: int | None = None,
     technical_score: int | None = None,
+    unique_value_measured: bool = True,
 ) -> tuple[int, str, BenchmarkScoreBreakdown]:
     """Compute weighted GEO benchmark score with optional component overrides."""
     breakdown = BenchmarkScoreBreakdown(
         citation_share=int(round(_avg_citation_rate(task_metrics) * 100)),
         task_coverage=_task_coverage_score(task_metrics, gap_count),
         competitor_position=_competitor_position_score(matrix),
-        unique_value=unique_value.unique_value_score,
-        domain_backlink=domain_backlink_score if domain_backlink_score is not None else 50,
-        serp_rank=serp_rank_score if serp_rank_score is not None else 50,
-        technical_performance=technical_score if technical_score is not None else 50,
+        unique_value=unique_value.unique_value_score if unique_value_measured else None,
+        domain_backlink=domain_backlink_score,
+        serp_rank=serp_rank_score,
+        technical_performance=technical_score,
+        scoring_version="evidence-v2",
     )
 
     components = {
@@ -73,8 +80,10 @@ def aggregate_benchmark_score(
         "serp_rank": breakdown.serp_rank,
         "technical_performance": breakdown.technical_performance,
     }
-    total = 0.0
-    for key, weight in BENCHMARK_SCORE_WEIGHTS.items():
-        total += components[key] * weight
-    score = int(round(total))
+    measured_weight = sum(weight for key, weight in BENCHMARK_SCORE_WEIGHTS.items() if components[key] is not None)
+    breakdown.measured_weight = round(measured_weight, 4)
+    total = sum(
+        components[key] * weight for key, weight in BENCHMARK_SCORE_WEIGHTS.items() if components[key] is not None
+    )
+    score = int(round(total / measured_weight)) if measured_weight else 0
     return score, _band_for_score(score), breakdown

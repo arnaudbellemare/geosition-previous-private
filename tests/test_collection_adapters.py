@@ -44,3 +44,18 @@ def test_brightdata_adapter_allows_localhost_tracker_url():
     assert answer.provider == "google_ai"
     assert answer.citations[0].url == "https://example.com"
     post.assert_called_once()
+
+
+def test_gemini_key_is_sent_in_header_and_language_is_preserved():
+    from geo_optimizer.core.collection.adapters.gemini_grounding import GeminiGroundingAdapter
+
+    response = Mock()
+    response.json.return_value = {"candidates": [{"content": {"parts": [{"text": "Réponse"}]}}]}
+    adapter = GeminiGroundingAdapter(api_key="test-key")
+    request = CollectionRequest(prompt=PromptSpec(query_text="Question"), language="fr", country="CA")
+    with patch("requests.post", return_value=response) as post:
+        answer, _ = adapter.collect_with_raw(request)
+    assert "test-key" not in post.call_args.args[0]
+    assert post.call_args.kwargs["headers"]["x-goog-api-key"] == "test-key"
+    assert answer.language == "fr"
+    assert not answer.country

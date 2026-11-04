@@ -91,12 +91,13 @@ def collect_and_normalize(
                 prompt=prompt,
                 target_domain=target_domain,
                 country=country or prompt.country,
+                language=prompt.language,
                 device=device,
             )
             try:
                 answer, _raw = _save_raw_for_adapter(adapter, request, store, run_id)
                 answers.append(answer)
-            except Exception as exc:
+            except Exception:
                 answers.append(
                     CollectedAnswer(
                         prompt_id=prompt.prompt_id,
@@ -104,9 +105,12 @@ def collect_and_normalize(
                         query_class=prompt.query_class,
                         provider=adapter.provider_id,
                         surface=getattr(adapter, "surface", adapter.provider_id),
-                        answer_text=f"[collection error: {exc}]",
+                        answer_text="",
                         collection_mode=getattr(adapter, "collection_mode", "api"),
                         parse_confidence=0.0,
+                        language=request.language,
+                        status="error",
+                        error_code="collection_failed",
                     )
                 )
 

@@ -47,7 +47,10 @@ def extract_competitor_mentions(
     for domain in all_domains:
         name = domain.split(".")[0]
         cited = domain in domain_positions
-        mentioned = domain in answer_text.lower() or name in answer_text.lower()
+        domain_mentioned = bool(re.search(r"(?<!\w)" + re.escape(domain) + r"(?!\w)", answer_text, re.I))
+        # Very short domain labels are frequently ordinary words, not brand evidence.
+        name_mentioned = len(name) >= 3 and bool(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", answer_text, re.I))
+        mentioned = domain_mentioned or name_mentioned
         records.append(
             CompetitorMentionRecord(
                 competitor_domain=domain,

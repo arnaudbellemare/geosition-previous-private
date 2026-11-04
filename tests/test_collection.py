@@ -68,6 +68,11 @@ def test_legacy_answers_upgrade():
     assert batch.answers[0].query_text == "Legacy prompt"
 
 
+def test_completed_imported_answer_remains_usable():
+    batch = batch_from_dict({"answers": [{"prompt": "Question", "answer_text": "An answer", "status": "done"}]})
+    assert len(batch_to_benchmark_answers(batch)) == 1
+
+
 def test_tracker_bridge_scrape():
     """Bright Data scrape shape normalizes to canonical answer."""
     raw = {

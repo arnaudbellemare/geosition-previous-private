@@ -67,7 +67,6 @@ class PerplexityApiAdapter:
             provider=self.provider_id,
             surface=self.surface,
             model=self.model,
-            country=request.country or request.prompt.country,
             language=request.language,
             device=request.device,
             answer_text=answer_text,

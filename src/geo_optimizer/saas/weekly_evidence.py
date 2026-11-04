@@ -313,7 +313,7 @@ def _run_optional_benchmark(
         "band": result.band,
         "citation_share": int(result.breakdown.citation_share),
         "task_coverage": int(result.breakdown.task_coverage),
-        "competitor_position": int(result.breakdown.competitor_position),
+        "competitor_position": result.breakdown.competitor_position,
         "provider_coverage": dict(result.provider_coverage),
         "task_gaps": [asdict(gap) for gap in result.task_gaps[:10]],
         "executive_summary": result.executive_summary,

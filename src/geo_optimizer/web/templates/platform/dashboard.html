@@ -56,7 +56,7 @@
           </div>
           <div class="audit-score-ring" id="overall-score-ring" style="--score: 0">
             <strong id="overall-score">--</strong>
-            <span>Overall Score</span>
+            <span>AI Benchmark</span>
           </div>
         </section>
 
@@ -268,6 +268,7 @@
             <h2>AI citation share</h2>
             <p id="visibility-empty" class="msg">Run an AI benchmark to start monitoring citation share.</p>
             <div id="visibility-detail" class="visibility-detail" hidden>
+              <p id="visibility-method" class="msg"></p>
               <p class="msg" id="visibility-provider-coverage"></p>
               <div class="visibility-columns">
                 <div>
@@ -749,10 +750,6 @@
       out.textContent = 'Page audit ' + run.status + ' · ' + score + (run.result_summary && run.result_summary[0] !== '{' ? ' · ' + run.result_summary : '');
       if (run.status === 'completed') {
         await refreshPageAudits(domain);
-        if (run.score !== null && run.score !== undefined) {
-          setOverallScore(Number(run.score || 0));
-          setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(run.score || 0)))) + '%');
-        }
       }
       return run;
     }
@@ -916,6 +913,10 @@
         return;
       }
       var summary = data.summary || {};
+      setText('visibility-method', summary.scoring_version === 'evidence-v2'
+        ? 'Sampled answers: ' + summary.sample_size + '. Measured score components: '
+          + Math.round(summary.evidence_coverage * 100) + '%. This score is a heuristic, not a ranking.'
+        : 'This earlier score used the legacy model and may include unavailable measurements. Run a new benchmark to compare.');
       var benchmarkScore = Number(summary.benchmark_score || 0);
       var citationPct = pct(summary.target_citation_rate);
       setText('visibility-citation-rate', citationPct);
@@ -924,7 +925,7 @@
       setMetricBar('visibility-citation-rate', citationPct);
       setMetricBar('visibility-score', String(Math.max(0, Math.min(100, benchmarkScore))) + '%');
       setMetricBar('visibility-sample', summary.sample_size ? '100%' : '0%');
-      setOverallScore(benchmarkScore || scoreFromRate(summary.target_citation_rate));
+      setOverallScore(benchmarkScore);
       fillKeyValueList(
         document.getElementById('visibility-competitors'),
         summary.competitor_citation_rates,
@@ -1275,8 +1276,8 @@
       root.appendChild(listBlock);
     }
     function renderAuditResult(data, ok) {
-      if (!ok) {
-        renderRunError('audit-out', 'Audit could not run', data.detail || JSON.stringify(data));
+      if (!ok || data.error || data.band === 'failed') {
+        renderRunError('audit-out', 'Audit could not run', data.detail || data.error || 'Please try again.');
         return;
       }
       var score = Number(data.score || 0);
@@ -1317,8 +1318,10 @@
         band: band,
         scoreLabel: 'Benchmark',
         title: 'AI visibility baseline captured.',
-        summary: benchmark.executive_summary
-          || 'GEOSITION saved prompt evidence for this domain. Fix the gaps below, then re-run the same prompt set to prove movement.',
+        summary: (benchmark.executive_summary || 'GEOSITION saved prompt evidence for this domain.')
+          + (benchmark.evidence_coverage === undefined ? '' : ' Measured score components: '
+            + Math.round(benchmark.evidence_coverage * 100) + '%. Answers included: '
+            + benchmark.answers_included + ' of ' + benchmark.answers_attempted + '.'),
         beforeLabel: 'Prompt proof',
         beforeValue: 'Run #' + (benchmark.run_id || '--'),
         beforeCopy: 'Stored benchmark evidence and Index events are now tied to this domain.',
@@ -1342,9 +1345,7 @@
       const res = await fetch('/api/v1/audit', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ domain }) });
       const data = await readApiResponse(res);
       renderAuditResult(data, res.ok);
-      if (res.ok) {
-        setOverallScore(Number(data.score || 0));
-        setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.score || 0)))) + '%');
+      if (res.ok && !data.error && data.band !== 'failed') {
         setProductStep('fix', 'current', 'Fix queue ready');
       }
     };
@@ -1379,8 +1380,6 @@
       if (data.storage_warning) out.textContent += '\n' + data.storage_warning;
       renderSitemapPages(data.pages || []);
       if (data.average_score !== undefined) {
-        setOverallScore(Number(data.average_score || 0));
-        setMetricBar('visibility-score', String(Math.max(0, Math.min(100, Number(data.average_score || 0)))) + '%');
         setProductStep('pages', 'done', 'Pages audited');
         setProductStep('benchmark', 'current', 'Benchmark next');
       }

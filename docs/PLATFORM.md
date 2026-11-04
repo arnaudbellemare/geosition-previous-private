@@ -144,6 +144,21 @@ Open:
 - **https://localhost:8000/platform** — register / dashboard
 - **https://localhost:8000/docs** — OpenAPI (includes `/api/v1/*`)
 
+## Guided public first audit
+
+When the public audit API is enabled (no `GEO_API_TOKEN` configured), a visitor can enter a website on the landing
+page and run a first check without creating an account. The existing URL validation, secure fetch, and rate limits
+still apply. The public check covers the submitted page and supporting public site signals; it does not establish
+Google rankings, AI answer mentions, site-wide coverage, or private analytics. Results show up to three suggested
+actions, which the visitor can copy for their developer. If the API is token-protected, the public page explains
+that access is required instead of bypassing authentication.
+
+The benchmark uses the `evidence-v2` scoring model for new runs: unavailable components are excluded rather than
+assigned placeholder scores, and the result includes the proportion of configured component weight measured.
+Legacy scores remain labeled `legacy` and should not be compared directly with the new model. Failed collection
+attempts are not treated as answers or non-citations. API collection can record a requested prompt language, but
+the Gemini and Perplexity API lanes do not claim an effective country where it was not enforced.
+
 ## Flow
 
 1. **Register** with any email you can access, including Gmail, Outlook, or a company email.
