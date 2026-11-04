@@ -138,7 +138,8 @@ def test_platform_landing_links_product_video_and_serves_refresh_styles(client):
 
     assert landing.status_code == 200
     assert 'href="https://slopacc.com/"' in landing.text
-    assert 'href="/platform/assets/landing-refresh.css?v=35"' in landing.text
+    assert landing.text.count('<svg class="clone-symbol"') == 2
+    assert 'href="/platform/assets/landing-refresh.css?v=43"' in landing.text
     assert stylesheet.status_code == 200
     assert stylesheet.headers["content-type"].startswith("text/css")
     assert video.status_code == 200

@@ -496,3 +496,36 @@
 .clone-start-link { color:#62625c; }
 .clone-start-link:hover { text-decoration:underline; }
 @media (max-width:760px) { .clone-prompt h2 { margin-bottom:40px; }.clone-prompt-form { padding-left:20px; } }
+/* Draw the brand mark as a graphic so mobile keyboards never render an emoji. */
+.clone-symbol { display:block; flex:none; width:24px; height:24px; }
+.clone-footer-brand > a:first-child { display:inline-flex; align-items:center; gap:10px; }
+@media (max-width:760px) { .clone-symbol { width:22px; height:22px; } }
+
+/* Keep the full email preview visible in the mobile audit card. */
+@media (max-width:760px) {
+ .clone-feature-row .clone-feature-peach { height:auto!important; min-height:448px; }
+ .clone-feature-peach .clone-audit { flex:none; }
+ .clone-feature-peach .clone-audit-card { flex:none; }
+ .clone-feature-peach .clone-audit-card img { height:auto; max-height:none; }
+}
+@media (min-width:761px) and (max-width:1000px) {
+ .clone-feature-row .clone-feature-peach { height:auto!important; min-height:400px; }
+ .clone-feature-peach .clone-audit, .clone-feature-peach .clone-audit-card { flex:none; }
+ .clone-feature-peach .clone-audit-card img { height:auto; max-height:none; }
+}
+
+/* Let the benchmarking card follow its square animation on small screens. */
+@media (max-width:760px) {
+ .clone-feature-row-second .clone-feature-lavender { height:auto; min-height:0; }
+ .clone-feature-lavender .clone-benchmark { flex:none; width:100%; margin:40px 0 0; }
+ .clone-feature-lavender .clone-benchmark video { width:100%; height:auto; aspect-ratio:1; object-fit:contain; }
+}
+@media (min-width:761px) and (max-width:1000px) {
+ .clone-feature-row .clone-feature-wide { height:auto!important; min-height:400px; }
+}
+
+/* Align the square benchmarking animation with the copy above it. */
+.clone-feature-lavender .clone-benchmark video { object-position:center top; }
+/* Extend the animation's own background through its panel without cropping it. */
+.clone-feature-lavender .clone-benchmark { overflow:hidden; background:#e9e2d9; border-radius:12px; }
+.clone-feature-lavender .clone-benchmark video { object-position:center; }
