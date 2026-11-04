@@ -131,6 +131,63 @@ def test_homepage_serves_platform_without_redirect(client):
     assert '<main id="main-content">' in response.text
 
 
+def test_platform_landing_links_product_video_and_serves_refresh_styles(client):
+    landing = client.get("/platform")
+    stylesheet = client.get("/platform/assets/landing-refresh.css")
+    video = client.get("/platform/assets/reel-skincare-v2.mp4")
+
+    assert landing.status_code == 200
+    assert 'href="https://slopacc.com/"' in landing.text
+    assert 'href="/platform/assets/landing-refresh.css?v=35"' in landing.text
+    assert stylesheet.status_code == 200
+    assert stylesheet.headers["content-type"].startswith("text/css")
+    assert video.status_code == 200
+    assert video.headers["content-type"].startswith("video/mp4")
+    assert "prefers-reduced-motion: reduce" in landing.text
+
+
+def test_platform_landing_ai_intro_assets_are_available(client):
+    landing = client.get("/platform")
+
+    assert 'aria-label="GEOSITION is your AI-powered marketing partner"' in landing.text
+    assert 'aria-label="AI search platforms"' in landing.text
+    assert "Audit categories" in landing.text
+    for filename in (
+        "commerce-ai-assistant.png",
+        "commerce-shopping-bag.png",
+        "commerce-storefront.png",
+        "platform-icon-perplexity.svg",
+        "platform-icon-google.svg",
+        "platform-icon-claude.svg",
+        "platform-icon-googlegemini.svg",
+    ):
+        assert client.get(f"/platform/assets/{filename}").status_code == 200
+
+
+def test_platform_landing_workspace_preview_identifies_sample_commerce_data(client):
+    response = client.get("/platform")
+
+    assert response.status_code == 200
+    assert (
+        'aria-label="Illustrative GEOSITION workspace showing an AI assistant and example citation benchmark results"'
+        in response.text
+    )
+    assert "Illustrative preview" in response.text
+    assert "example.com/serum" in response.text
+    assert "example.com/sneaker" in response.text
+
+
+def test_platform_asset_serves_webm_reference_media(client, tmp_path):
+    (tmp_path / "example.webm").write_bytes(b"video")
+
+    with patch("geo_optimizer.web.platform_routes._PLATFORM_ASSETS", tmp_path):
+        response = client.get("/platform/assets/example.webm")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("video/webm")
+    assert response.content == b"video"
+
+
 def test_root_fastapi_entrypoint_exports_web_app():
     """Root main.py deve esporre la stessa app FastAPI della piattaforma."""
     import main as entrypoint
@@ -223,15 +280,13 @@ def test_platform_landing_keeps_fast_seo_asset_hints(client):
 
     assert response.status_code == 200
     html = response.text
-    assert 'rel="preload" as="image" href="/platform/assets/hero-bg.png"' in html
+    assert 'rel="preload" as="image" href="/platform/assets/reel-skincare-poster.jpg"' in html
     assert 'fetchpriority="high"' in html
     assert 'rel="canonical" href="https://geositionai.com/platform"' in html
     assert 'property="og:url" content="https://geositionai.com/platform"' in html
     assert "https://geosition.dev/platform" not in html
-    assert "/platform/assets/terminal-cta-trees-crop.png" in html
-    assert "/platform/assets/mobile-cta-trees.webp" not in html
-    assert "/platform/assets/mobile-cta-trees.webp" in css.text
-    assert "/platform/static/terminal-cta-trees-crop.png" not in html
+    assert "/platform/assets/reel-skincare-v2.mp4" in html
+    assert "/platform/assets/reel-coffee-v2.mp4" in html
     assert "family=Inter" in html
     assert "family=Newsreader" in html
     assert "family=JetBrains+Mono" in html
@@ -253,23 +308,18 @@ def test_platform_landing_has_honest_mobile_first_conversion_path(client):
     assert 'id="domain-error" aria-live="polite"' in html
     assert "domainForm.classList.add('is-invalid')" in html
     assert "event.key === 'Escape'" in html
-    assert 'href="/demo">Run audit</a>' in html
-    assert 'href="/demo">Run a public audit</a>' in html
-    assert 'href="/demo">Audit tool</a>' in html
+    assert 'href="/demo">GEO audit</a>' in html
+    assert 'href="https://slopacc.com/">Product video ↗</a>' in html
+    assert 'id="pricing"' not in html
+    assert 'id="product"' in html
+    assert 'class="reel-stage reel-stage-second"' in html
+    assert 'Illustrative moving storefront examples' in html
     assert 'data-pricing-frequency=' not in html
     assert 'data-discount-badge' not in html
-    assert 'id="citation-globe"' in html
-    assert "if (globeCanvas && !reduce)" in html
-    assert "Get paid when agents use your work" in html
-    assert "/platform/assets/earn-per-citation.webp" in css.text
-    assert "/platform/assets/publishers-data.webp" in css.text
-    assert "/platform/assets/ai-companies.webp" in css.text
-    assert "The new AI economy · Roadmap" in html
-    assert "Wall of love" not in html
-    assert "Illustrative data" in html
 
 
-def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
+
+def test_gestion_velora_profile_is_indexable_and_website_is_linked_from_platform(client):
     landing = client.get("/platform")
     profile = client.get("/gestion-velora")
 
@@ -297,7 +347,7 @@ def test_gestion_velora_profile_is_indexable_and_linked_from_platform(client):
     assert 'id="sources"' in profile.text
     assert 'lang="fr-CA">Site officiel en français' in profile.text
     assert 'hreflang="en-CA"' in profile.text
-    assert 'href="/gestion-velora"' in landing.text
+    assert 'href="/gestion-velora"' not in landing.text
     assert 'href="https://www.gestionvelora.com/"' in landing.text
 
 

@@ -30,9 +30,10 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="image" href="/platform/assets/hero-bg.png" imagesrcset="/platform/assets/hero-bg.png 900w" imagesizes="(max-width: 900px) 100vw, 900px" fetchpriority="high" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="(min-width: 761px)" />
+  <link rel="preload" as="image" href="/platform/assets/reel-skincare-poster.jpg" fetchpriority="high" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-globe-stories" />
+  <link rel="stylesheet" href="/platform/assets/landing-refresh.css?v=35" />
 
   <script type="application/ld+json"__NONCE_ATTR__>
   {
@@ -113,490 +114,166 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="topbar">Start with your domain. Then create a workspace, verify ownership, benchmark competitors, and track citation value · <a href="#start-domain">Check domain →</a></div>
-
-  <nav class="site-nav">
-    <div class="container">
-      <a class="brand" href="/platform">
-        <span class="brand-name">GEOSITION</span>
-      </a>
+  <nav class="site-nav clone-nav" aria-label="Main navigation">
+    <div class="container clone-nav-inner">
+      <a class="brand" href="/platform"><span class="clone-symbol" aria-hidden="true">✳</span><span class="brand-name">GEOSITION</span></a>
       <div class="nav-links" id="nav-links">
-        <a href="#product">Product</a>
-        <a href="#how">How it works</a>
-        <a href="#pricing">Pricing</a>
-        <a class="mobile-nav-account" href="/platform/login">Sign in</a>
-        <a class="mobile-nav-account mobile-nav-primary" href="/platform/register">Get started</a>
+        <details class="clone-menu"><summary>Product <span aria-hidden="true">⌄</span></summary><div class="clone-menu-panel"><div><small>ABOUT</small><a href="#product">The platform</a><a href="#start-domain">Get started</a><a href="/about">About GEOSITION</a></div><div><small>VISIBILITY</small><a href="#product">AI visibility</a><a href="/demo">GEO audit</a><a href="/docs/">Documentation</a></div><div><small>TOOLS</small><a href="/platform/register">Benchmarking</a><a href="https://slopacc.com/">Product video ↗</a><a href="https://github.com/arnaudbellemare/geosition">Open-source toolkit ↗</a></div><a class="clone-menu-feature" href="#product"><span>Explore GEOSITION ↗</span></a></div></details>
+        <details class="clone-menu"><summary>Solutions <span aria-hidden="true">⌄</span></summary><div class="clone-menu-panel clone-solutions"><div><small>GET STARTED</small><a href="/demo">Run a public audit</a><a href="/platform/register">Create a workspace</a></div><div><small>RESOURCES</small><a href="/research">Research</a><a href="/docs/">Documentation</a><a href="https://slopacc.com/">Create product videos ↗</a></div></div></details>
+        <a href="#product">Platform</a>
+        <a class="mobile-nav-account" href="/platform/login">Sign in</a><a class="mobile-nav-account mobile-nav-primary" href="/platform/register">Get started</a>
       </div>
-      <div class="nav-actions">
-        <a class="btn btn-ghost" href="/platform/login">Sign in</a>
-        <a class="btn btn-primary" href="/platform/register">Get started</a>
-        <button class="nav-hamburger" id="nav-toggle" type="button" aria-label="Open menu" aria-controls="nav-links" aria-expanded="false">☰</button>
-      </div>
+      <div class="nav-actions"><a class="btn btn-ghost" href="/platform/login">Sign in</a><a class="btn btn-primary" href="/platform/register">Get started</a><button class="nav-hamburger" id="nav-toggle" type="button" aria-label="Open menu" aria-controls="nav-links" aria-expanded="false">☰</button></div>
     </div>
   </nav>
 
   <main id="main-content">
-  <header class="hero">
-    <div class="hero-bg" aria-hidden="true">
-      <img src="/platform/assets/hero-bg.png" alt="" width="900" height="700" decoding="async" fetchpriority="high" />
+  <section class="refresh-intro" aria-labelledby="refresh-title">
+    <div class="refresh-inner">
+      <h1 id="refresh-title">Get found, cited, and chosen in the age of AI.</h1>
+      <div class="refresh-actions"><a class="refresh-button dark" href="#start-domain">Check your domain <span aria-hidden="true">↗</span></a><a class="refresh-button light" href="#product">Explore the platform <span aria-hidden="true">↓</span></a></div>
     </div>
-    <div class="container hero-grid">
-      <div>
-        <div class="eyebrow"><span class="spark">✦</span> Infrastructure for content in the AI era</div>
-        <h1>Enter your domain. See where AI answers use your content.</h1>
-        <p class="hero-action-copy">
-          GEOSITION turns your website into an AI visibility workspace: benchmark prompts, compare competitors,
-          run GEO/SEO/CRO audits, and track whether content usage is becoming more valuable over time.
-        </p>
-        <div class="domain-start" id="start-domain">
-          <label class="domain-start-label" for="domain-input">Your website</label>
-          <form class="domain-bar" id="domain-form" novalidate>
-            <svg class="domain-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
-              <path d="m21 21-4.34-4.34" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2" />
-            </svg>
-            <input id="domain-input" name="domain" type="url" value="https://" required inputmode="url" aria-describedby="domain-error" autocomplete="url" spellcheck="false" />
-            <button class="domain-submit-arrow" type="submit" aria-label="Continue with this website">
-              <span aria-hidden="true">→</span>
-            </button>
-          </form>
-          <p class="domain-error" id="domain-error" aria-live="polite"></p>
-        </div>
-        <div class="hero-secondary-links">
-          <a href="#how">See how it works</a>
-          <a href="/platform/login">Already have a workspace? Sign in</a>
-        </div>
-        <div class="hero-trust">
-          <span class="hero-trust-pillar">Open source</span>
-          <span class="hero-trust-audit">GEO · SEO · CRO</span>
-          <span class="hero-trust-proof">Lighthouse verified</span>
-        </div>
-      </div>
-
-      <div class="hero-visual">
-        <section class="panel panel-glass" id="terminal" aria-labelledby="live-standings-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="live-standings-title">Live standings</h2>
-            <span class="live">sample</span>
-          </div>
-          <p class="panel-note">Your terminal unlocks after account sign-in and domain verification.</p>
-          <ul class="standings" id="standings-list">
-            <li>
-              <span class="rank">1</span>
-              <span class="name you">gestionvelora.com</span>
-              <div class="track"><span class="bar c-green" style="width:96%"></span></div>
-              <span class="val" data-base="34">34%</span>
-            </li>
-            <li>
-              <span class="rank">2</span>
-              <span class="name">condo-expert.ca</span>
-              <div class="track"><span class="bar c-blue" style="width:64%"></span></div>
-              <span class="val" data-base="22">22%</span>
-            </li>
-            <li>
-              <span class="rank">3</span>
-              <span class="name">regiesqc.com</span>
-              <div class="track"><span class="bar c-purple" style="width:52%"></span></div>
-              <span class="val" data-base="18">18%</span>
-            </li>
-            <li>
-              <span class="rank">4</span>
-              <span class="name">reddit.com</span>
-              <div class="track"><span class="bar c-orange" style="width:36%"></span></div>
-              <span class="val" data-base="12">12%</span>
-            </li>
-          </ul>
-        </section>
-      </div>
-    </div>
-  </header>
-
-  <section class="section globe-feature-section" aria-labelledby="globe-feature-title">
-    <div class="container">
-      <div class="globe-feature">
-        <div class="globe-feature-copy">
-          <h2 id="globe-feature-title">
-            <span class="globe-title-kicker">Build with</span>
-            <span class="globe-title-brand">GEOSITION</span>
-            <em>Map prompts, providers, competitors, and verified domains into one live view of where agents cite you.</em>
-          </h2>
-          <a class="globe-feature-button" href="/platform/register">
-            Join today <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <div class="globe-feature-visual" role="img" aria-label="Animated citation globe">
-          <canvas id="citation-globe" width="720" height="720" aria-hidden="true"></canvas>
-        </div>
-      </div>
-    </div>
+    <div class="reel-stage" aria-label="Illustrative moving storefront examples"><div class="reel-track"><div class="reel-copy-group"><article class="reel-card" aria-label="Laps storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-run-poster.jpg" src="/platform/assets/reference-amboras/laps-hero-loop.mp4" data-reference-poster="/platform/assets/reference-amboras/laps-hero-poster.webp" data-fallback-video="/platform/assets/reel-run.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Lift storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-coffee-poster.jpg" src="/platform/assets/reference-amboras/lift-hero-loop.mp4" data-reference-poster="/platform/assets/reference-amboras/lift-hero-poster.webp" data-fallback-video="/platform/assets/reel-coffee-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Stayput storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/stayput-hero-top-cropped-v3.webm" data-reference-poster="/platform/assets/reference-amboras/stayput-hero-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Hearthen storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/hearthen-animated-hero-desktop.webm" data-reference-poster="/platform/assets/reference-amboras/hearthen-hero-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="2" aria-hidden="true"></video></article></div><div class="reel-copy-group" aria-hidden="true"><article class="reel-card" aria-label="Laps storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-run-poster.jpg" src="/platform/assets/reference-amboras/laps-hero-loop.mp4" data-reference-poster="/platform/assets/reference-amboras/laps-hero-poster.webp" data-fallback-video="/platform/assets/reel-run.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Lift storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-coffee-poster.jpg" src="/platform/assets/reference-amboras/lift-hero-loop.mp4" data-reference-poster="/platform/assets/reference-amboras/lift-hero-poster.webp" data-fallback-video="/platform/assets/reel-coffee-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Stayput storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/stayput-hero-top-cropped-v3.webm" data-reference-poster="/platform/assets/reference-amboras/stayput-hero-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Hearthen storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/hearthen-animated-hero-desktop.webm" data-reference-poster="/platform/assets/reference-amboras/hearthen-hero-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="2" aria-hidden="true"></video></article></div></div></div>
+    <div class="reel-stage reel-stage-second" aria-label="More illustrative moving storefront examples"><div class="reel-track reel-track-reverse"><div class="reel-copy-group"><article class="reel-card" aria-label="Zahra storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/zahra-hero-loop-v2.mp4" data-reference-poster="/platform/assets/reference-amboras/zahra-loop-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Zippa storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-citrus-poster.jpg" src="/platform/assets/reference-amboras/zippa-hero-pingpong-v2.mp4" data-reference-poster="/platform/assets/reference-amboras/zippa-hero-poster-v2.webp" data-fallback-video="/platform/assets/reel-citrus.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Halcy storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-coffee-poster.jpg" src="/platform/assets/reference-amboras/halcy-hero-converted-v4.webm" data-reference-poster="/platform/assets/reference-amboras/halcy-hero-poster.webp" data-fallback-video="/platform/assets/reel-coffee-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Atelier storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/atelier-hero-loop.mp4" data-reference-poster="/platform/assets/reference-amboras/atelier-hero-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="1" aria-hidden="true"></video></article></div><div class="reel-copy-group" aria-hidden="true"><article class="reel-card" aria-label="Zahra storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/zahra-hero-loop-v2.mp4" data-reference-poster="/platform/assets/reference-amboras/zahra-loop-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Zippa storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-citrus-poster.jpg" src="/platform/assets/reference-amboras/zippa-hero-pingpong-v2.mp4" data-reference-poster="/platform/assets/reference-amboras/zippa-hero-poster-v2.webp" data-fallback-video="/platform/assets/reel-citrus.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Halcy storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-coffee-poster.jpg" src="/platform/assets/reference-amboras/halcy-hero-converted-v4.webm" data-reference-poster="/platform/assets/reference-amboras/halcy-hero-poster.webp" data-fallback-video="/platform/assets/reel-coffee-v2.mp4" data-speed="1" aria-hidden="true"></video></article><article class="reel-card" aria-label="Atelier storefront reference"><video muted loop playsinline preload="none" poster="/platform/assets/reel-skincare-poster.jpg" src="/platform/assets/reference-amboras/atelier-hero-loop.mp4" data-reference-poster="/platform/assets/reference-amboras/atelier-hero-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" data-speed="1" aria-hidden="true"></video></article></div></div></div>
+    <p class="reference-credit" hidden>Showcase footage and illustrations: Amboras</p>
+    <div class="refresh-strip" aria-label="AI search platforms"><span class="refresh-strip-label">Built for</span><div class="engine-marquee"><div class="engine-track"><div class="engine-group"><span class="engine-logo engine-chatgpt"><span aria-hidden="true">✳</span> ChatGPT</span><span class="engine-logo engine-perplexity"><img src="/platform/assets/platform-icon-perplexity.svg" alt="" width="26" height="26" /> perplexity</span><span class="engine-logo engine-google"><img src="/platform/assets/platform-icon-google.svg" alt="" width="26" height="26" /> Google</span><span class="engine-logo engine-claude"><img src="/platform/assets/platform-icon-claude.svg" alt="" width="26" height="26" /> Claude</span><span class="engine-logo engine-gemini"><img src="/platform/assets/platform-icon-googlegemini.svg" alt="" width="26" height="26" /> Gemini</span></div><div class="engine-group" aria-hidden="true"><span class="engine-logo engine-chatgpt"><span aria-hidden="true">✳</span> ChatGPT</span><span class="engine-logo engine-perplexity"><img src="/platform/assets/platform-icon-perplexity.svg" alt="" width="26" height="26" /> perplexity</span><span class="engine-logo engine-google"><img src="/platform/assets/platform-icon-google.svg" alt="" width="26" height="26" /> Google</span><span class="engine-logo engine-claude"><img src="/platform/assets/platform-icon-claude.svg" alt="" width="26" height="26" /> Claude</span><span class="engine-logo engine-gemini"><img src="/platform/assets/platform-icon-googlegemini.svg" alt="" width="26" height="26" /> Gemini</span></div></div></div></div>
   </section>
-
-  <section class="section alt" id="product">
-    <div class="container">
-      <div class="feature-suite">
-        <div class="feature-suite-head">
-          <h2 id="citation-operations-title">AI citation operations, in one workspace</h2>
-          <p>Connect a domain, monitor where agents cite you, and turn every run into evidence your team can act on.</p>
-        </div>
-        <div class="feature-suite-grid">
-          <article class="suite-card suite-card-table">
-            <div class="suite-card-head">
-              <div class="suite-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <h3 id="example-citation-evidence">Example citation evidence</h3>
-              <p>Illustrative source, provider, and verified-domain results.</p>
+  <section class="refresh-statement" aria-labelledby="statement-title"><h2 id="statement-title" aria-label="GEOSITION is your AI-powered marketing partner"><span class="statement-line"><span class="statement-word">GEOSITION</span><img class="statement-illustration reference-illustration" src="/platform/assets/reference-amboras/intro-agent-tux.webp" data-fallback="/platform/assets/commerce-ai-assistant.png" alt="" width="160" height="160" /><span class="statement-word">is</span></span><span class="statement-line"><span class="statement-word">your</span><img class="statement-illustration reference-illustration" src="/platform/assets/reference-amboras/intro-bag.webp" data-fallback="/platform/assets/commerce-shopping-bag.png" alt="" width="160" height="160" /><span class="statement-word">AI-powered</span></span><span class="statement-line"><span class="statement-word">marketing</span><img class="statement-illustration reference-illustration" src="/platform/assets/reference-amboras/intro-store.webp" data-fallback="/platform/assets/commerce-storefront.png" alt="" width="160" height="160" /><span class="statement-word">partner.</span></span></h2><p>Helping commerce and businesses get found in AI search.</p><a class="refresh-button dark" href="#start-domain">Meet GEOSITION <span aria-hidden="true">↗</span></a></section>
+  <section class="clone-facts" aria-label="GEOSITION at a glance"><dl class="clone-facts-grid"><div class="clone-fact"><dt>Audit categories</dt><dd>8</dd></div><div class="clone-fact"><dt>Points in a GEO score</dt><dd>100</dd></div><div class="clone-fact"><dt>Ways to use GEOSITION</dt><dd>3</dd></div></dl></section>
+  <section class="clone-platform" id="product" aria-labelledby="clone-platform-title">
+    <h2 id="clone-platform-title">One clearer picture.<br>Every next move.</h2>
+    <article class="clone-overview">
+      <div class="clone-overview-copy"><h3>One<br>workspace.</h3><p>Your domain, audits, benchmarks and<br>citation evidence. All in the same place.</p></div>
+      <div class="clone-dashboard" role="img" aria-label="Illustrative GEOSITION workspace showing an AI assistant and example citation benchmark results">
+        <div class="workspace-shell" aria-hidden="true">
+          <div class="workspace-rail">
+            <span class="rail-icon">⌂</span><span class="rail-icon">▦</span><span class="rail-icon rail-active">◉</span><span class="rail-icon">⬡</span><span class="rail-icon">▧</span><span class="rail-icon">◇</span><span class="rail-icon">▥</span><span class="rail-icon">✉</span><span class="rail-icon">◎</span><span class="rail-icon">♧</span><span class="rail-icon">⌘</span>
+          </div>
+          <div class="workspace-chat">
+            <div class="workspace-chat-head"><span class="workspace-avatar">✳</span><strong>GEOSITION AI</strong><span class="workspace-chat-actions">▢ &nbsp; ⋮</span></div>
+            <div class="workspace-chat-body"><div class="workspace-question">Which product pages need attention?</div><div class="workspace-response"><p>Two product pages have opportunities to improve.</p><div class="workspace-suggestion"><span class="suggestion-icon">▤</span><span><strong>Face serum</strong><small>example.com / products</small></span><b>›</b></div><div class="workspace-suggestion"><span class="suggestion-icon">◫</span><span><strong>Everyday sneaker</strong><small>example.com / products</small></span><b>›</b></div></div><div class="workspace-followup">Shall we review the recommendations?</div></div>
+          </div>
+          <div class="workspace-content">
+            <div class="workspace-topbar"><div class="workspace-domain"><span class="workspace-domain-dot"></span> example.com <span>⌄</span></div><div class="workspace-search">⌕ &nbsp; Search pages and settings <kbd>⌘ K</kbd></div><div class="workspace-tools">♧ &nbsp; ◇ &nbsp; ⓘ &nbsp; <span>G</span></div></div>
+            <div class="workspace-content-body"><div class="workspace-title"><div><h4>Citation overview</h4><small>Illustrative preview</small></div><div class="workspace-title-actions"><span>⇩ &nbsp; Export</span><strong>＋ &nbsp; Run benchmark</strong></div></div>
+              <div class="workspace-metrics"><div><small>Prompts</small><b>18</b><span>⌕</span></div><div><small>Cited</small><b>9</b><span>✳</span></div><div><small>Opportunities</small><b>3</b><span>◇</span></div></div>
+              <div class="workspace-table-wrap"><div class="workspace-table-search"><span>⌕ &nbsp; Search prompts, pages, and providers...</span><b>▽ &nbsp; ⇅ &nbsp; ◉</b></div><table class="workspace-table"><thead><tr><th>□</th><th>Prompt &nbsp; ↓</th><th>Provider &nbsp; ↕</th><th>Page &nbsp; ↕</th><th>Status</th><th>Position</th><th></th></tr></thead><tbody>
+                <tr><td>□</td><td><b>Best face serum</b><small>Skincare collection</small></td><td>ChatGPT</td><td>example.com/serum</td><td><span class="workspace-badge cited">● &nbsp; Cited</span></td><td>2nd</td><td>•••</td></tr>
+                <tr><td>□</td><td><b>Running shoes</b><small>Footwear collection</small></td><td>Perplexity</td><td>example.com/sneaker</td><td><span class="workspace-badge review">● &nbsp; Review</span></td><td>—</td><td>•••</td></tr>
+                <tr><td>□</td><td><b>Gift ideas</b><small>Gift collection</small></td><td>Gemini</td><td>example.com/gifts</td><td><span class="workspace-badge cited">● &nbsp; Cited</span></td><td>3rd</td><td>•••</td></tr>
+              </tbody></table></div>
             </div>
-            <div class="suite-table-wrap">
-              <table class="suite-table">
-                <thead>
-                  <tr><th>#</th><th>Date</th><th>Status</th><th>Source</th><th>Value</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td data-label="#">1</td><td data-label="Date">06/03</td><td data-label="Status"><span class="suite-badge success">Cited</span></td><td data-label="Source"><span class="suite-source"><span class="suite-avatar">GV</span><span>gestionvelora.com</span></span></td><td data-label="Value">41%</td></tr>
-                  <tr><td data-label="#">2</td><td data-label="Date">05/21</td><td data-label="Status"><span class="suite-badge warning">Review</span></td><td data-label="Source"><span class="suite-source"><span class="suite-avatar">CE</span><span>condo-expert.ca</span></span></td><td data-label="Value">23%</td></tr>
-                  <tr><td data-label="#">3</td><td data-label="Date">05/08</td><td data-label="Status"><span class="suite-badge success">Cited</span></td><td data-label="Source"><span class="suite-source"><span class="suite-avatar">RQ</span><span>regiesqc.com</span></span></td><td data-label="Value">18%</td></tr>
-                  <tr><td data-label="#">4</td><td data-label="Date">04/29</td><td data-label="Status"><span class="suite-badge danger">Lost</span></td><td data-label="Source"><span class="suite-source"><span class="suite-avatar">RD</span><span>reddit.com</span></span></td><td data-label="Value">10%</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="suite-card-foot"><span>Illustrative data</span><span>Four sample rows</span></div>
-          </article>
-          <article class="suite-card suite-card-review">
-            <div class="suite-icon">▲</div>
-            <h3 id="audit-what-agents-skip">Audit what agents skip</h3>
-            <p>Run GEO, SEO, CRO, and Lighthouse checks before each benchmark collection.</p>
-            <div class="suite-review-stack" aria-hidden="true">
-              <div class="suite-review-card">
-                <div><span class="suite-avatar">AI</span><strong>GEOSITION audit</strong><small>2m</small></div>
-                <span></span><span></span><span></span>
-              </div>
-              <div class="suite-play-card"><span>▶</span></div>
-            </div>
-          </article>
-          <article class="suite-card suite-card-assistant">
-            <div class="suite-icon">✦</div>
-            <h3 id="ask-the-citation-agent">Ask the citation agent</h3>
-            <p>Turn prompt runs into next actions, reports, and copy fixes for the pages that matter.</p>
-            <div class="suite-agent-box" aria-hidden="true">
-              <span>✦</span>
-              <p>Which competitor replaced us in Gemini this week?</p>
-              <div class="suite-agent-controls">
-                <span>+</span>
-                <span>◎</span>
-                <span>↑</span>
-              </div>
-            </div>
-          </article>
+          </div>
         </div>
       </div>
+    </article>
+    <div class="clone-feature-row">
+      <article class="clone-feature clone-feature-wide"><h3>AI visibility</h3><p>See where your brand appears in AI answers.</p><div class="clone-answer"><video class="reference-demo-video" muted playsinline loop preload="auto" src="/platform/assets/reference-amboras/store-design-smooth-loop.mp4" poster="/platform/assets/reel-skincare-poster.jpg" data-reference-poster="/platform/assets/reference-amboras/store-design-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" aria-label="Illustrative Amboras storefront design animation"></video></div></article>
+      <article class="clone-feature clone-feature-peach"><h3>Website audits</h3><p>Find the technical and content gaps that matter.</p><div class="clone-audit" role="img" aria-label="Illustrative commerce automation example"><div class="audit-node">♧ &nbsp; Checkout abandoned</div><span class="audit-connector"></span><div class="audit-node audit-delay">◷ &nbsp; Wait 1 hour</div><span class="audit-connector"></span><div class="clone-audit-card"><img class="reference-illustration" src="/platform/assets/reference-amboras/email-preview.png" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="Example commerce reminder email" loading="lazy" /></div></div></article>
+    </div>
+    <div class="clone-feature-row clone-feature-row-second">
+      <article class="clone-feature clone-feature-olive"><h3>SEO · GEO · AEO</h3><p>Improve how your store appears in Google, ChatGPT and answer engines.</p><div class="clone-results" role="img" aria-label="Illustrative search results for ceramic vases, not actual rankings"><div class="search-query"><b>G</b><span>sculptural ceramic vases</span><span>⌕</span></div><div class="search-tabs"><b>All</b><span>Images</span><span>Shopping</span><span>Video</span></div><div class="search-results"><div class="search-result " style="--slot:0"><div class="search-source"><b>C</b><span>Clay House<small>https://clayhouse.example › vases</small></span></div><img class="reference-illustration" src="/platform/assets/reference-amboras/sculptural-vase.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><div class="search-title">Ceramic vases for your home</div><div class="search-snippet">Explore sculptural shapes and natural finishes.</div></div><div class="search-result " style="--slot:1"><div class="search-source"><b>T</b><span>The Living Edit<small>https://livingedit.example › vases</small></span></div><img class="reference-illustration" src="/platform/assets/reference-amboras/terracotta-vase.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><div class="search-title">Choosing a ceramic vase</div><div class="search-snippet">A guide to materials, shapes and styling.</div></div><div class="search-result " style="--slot:2"><div class="search-source"><b>S</b><span>Studio Objects<small>https://studioobjects.example › vases</small></span></div><img class="reference-illustration" src="/platform/assets/reference-amboras/sculptural-vase.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><div class="search-title">Vases and everyday objects</div><div class="search-snippet">Considered pieces for shelves and tables.</div></div><div class="search-result search-featured" style="--slot:3"><div class="search-source"><b>F</b><span>FORME<small>https://forme.example › vases</small></span></div><img class="reference-illustration" src="/platform/assets/reference-amboras/terracotta-vase.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><div class="search-title">Sculptural ceramic vases | FORME</div><div class="search-snippet">Discover ceramic vases in warm, earthy tones.</div></div></div></div></article>
+      <article class="clone-feature clone-feature-video" id="video"><h3>Product video</h3><p>Bring your product stories to life with <a href="https://slopacc.com/">Slopacc ↗</a>.</p><div class="clone-media-gallery" tabindex="0" role="region" aria-label="Illustrative product imagery; focus and scroll to browse"><div class="product-column"><div class="product-set"><img class="reference-illustration" src="/platform/assets/reference-amboras/sculptural-vase.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/amber-serum.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/leather-bag.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/green-headphones.webp" data-fallback="/platform/assets/reel-run-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/olive-oil.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /></div><div class="product-set" aria-hidden="true"><img class="reference-illustration" src="/platform/assets/reference-amboras/sculptural-vase.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/amber-serum.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/leather-bag.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/green-headphones.webp" data-fallback="/platform/assets/reel-run-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/olive-oil.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /></div></div><div class="product-column"><div class="product-set"><img class="reference-illustration" src="/platform/assets/reference-amboras/ceramic-cup.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/silver-watch.webp" data-fallback="/platform/assets/reel-run-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/linen-towels.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/glass-perfume.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/terracotta-vase.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /></div><div class="product-set" aria-hidden="true"><img class="reference-illustration" src="/platform/assets/reference-amboras/ceramic-cup.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/silver-watch.webp" data-fallback="/platform/assets/reel-run-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/linen-towels.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/glass-perfume.webp" data-fallback="/platform/assets/reel-skincare-poster.jpg" alt="" loading="lazy" /><img class="reference-illustration" src="/platform/assets/reference-amboras/terracotta-vase.webp" data-fallback="/platform/assets/reel-coffee-poster.jpg" alt="" loading="lazy" /></div></div></div></article>
+      <article class="clone-feature clone-feature-lavender"><h3>Benchmarking</h3><p>Compare your brand with the competition.</p><div class="clone-benchmark"><video class="reference-demo-video" muted playsinline loop preload="metadata" src="/platform/assets/reference-amboras/testing-v2.mp4" poster="/platform/assets/reel-skincare-poster.jpg" data-reference-poster="/platform/assets/reference-amboras/testing-v2-poster.webp" data-fallback-video="/platform/assets/reel-skincare-v2.mp4" aria-label="Illustrative Amboras storefront variants animation"></video></div></article>
     </div>
   </section>
-
-  <section class="section alt" id="how">
-    <div class="container">
-      <div class="bento-intro">
-        <div class="section-label">How it works</div>
-        <h2 id="domain-map-title"><span>Connect your domain,</span> watch the citation map fill in</h2>
-        <p>GEOSITION turns verified ownership, provider runs, competitors, and prompts into one workspace. Metrics below are illustrative.</p>
-      </div>
-      <div class="gradient-bento">
-        <article class="bento-card bento-wide bento-blue">
-          <div class="bento-card-content">
-            <h3 id="verified-domains">Verified domains</h3>
-            <p class="bento-value">12</p>
-            <p class="bento-copy">Connect DNS or HTTPS once, then keep every benchmark attached to the right workspace.</p>
-          </div>
-        </article>
-        <article class="bento-card bento-teal">
-          <div class="bento-card-content">
-            <h3 id="citation-share">Citation share</h3>
-            <p class="bento-value">34%</p>
-            <p class="bento-copy">Track when agents choose you over nearby competitors.</p>
-          </div>
-        </article>
-        <article class="bento-card bento-amber">
-          <div class="bento-card-content">
-            <h3 id="provider-coverage">Provider coverage</h3>
-            <p class="bento-value">4</p>
-            <p class="bento-copy">Compare ChatGPT, Gemini, Perplexity, and browser answers side by side.</p>
-          </div>
-        </article>
-        <article class="bento-card bento-violet">
-          <div class="bento-card-content">
-            <h3 id="prompt-set">Prompt set</h3>
-            <p class="bento-value">128</p>
-            <p class="bento-copy">Run repeated questions across buyer journeys, local searches, and category research.</p>
-          </div>
-        </article>
-        <article class="bento-card bento-rose">
-          <div class="bento-card-content">
-            <h3 id="entity-confidence">Entity confidence</h3>
-            <p class="bento-value">4.8/5</p>
-            <p class="bento-copy">Audit the schema, content, and proof signals that help agents understand who deserves the citation.</p>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section alt legacy-gemini" hidden aria-hidden="true">
-    <div class="gemini-effect">
-      <div class="gemini-sticky">
-        <p class="gemini-title">Connect your domain</p>
-        <p class="gemini-description">See how agents cite you across providers, competitors, and verified prompts.</p>
-        <div class="gemini-button-wrap" aria-hidden="true">
-          <a class="gemini-button" href="/platform/register">Start with GEOSITION</a>
-        </div>
-        <svg
-          width="1440"
-          height="890"
-          viewBox="0 0 1440 890"
-          xmlns="http://www.w3.org/2000/svg"
-          class="gemini-svg"
-          aria-hidden="true"
-        >
-          <path data-gemini-path d="M0 663C145.5 663 191 666.265 269 647C326.5 630 339.5 621 397.5 566C439 531.5 455 529.5 490 523C509.664 519.348 521 503.736 538 504.236C553.591 504.236 562.429 514.739 584.66 522.749C592.042 525.408 600.2 526.237 607.356 523.019C624.755 515.195 641.446 496.324 657 496.735C673.408 496.735 693.545 519.572 712.903 526.769C718.727 528.934 725.184 528.395 730.902 525.965C751.726 517.115 764.085 497.106 782 496.735C794.831 496.47 804.103 508.859 822.469 518.515C835.13 525.171 850.214 526.815 862.827 520.069C875.952 513.049 889.748 502.706 903.5 503.736C922.677 505.171 935.293 510.562 945.817 515.673C954.234 519.76 963.095 522.792 972.199 524.954C996.012 530.611 1007.42 534.118 1034 549C1077.5 573.359 1082.5 594.5 1140 629C1206 670 1328.5 662.5 1440 662.5" stroke="#ffb7c5" stroke-width="2" fill="none" />
-          <path data-gemini-path d="M0 587.5C147 587.5 277 587.5 310 573.5C348 563 392.5 543.5 408 535C434 523.5 426 526.235 479 515.235C494 512.729 523 510.435 534.5 512.735C554.5 516.735 555.5 523.235 576 523.735C592 523.735 616 496.735 633 497.235C648.671 497.235 661.31 515.052 684.774 524.942C692.004 527.989 700.2 528.738 707.349 525.505C724.886 517.575 741.932 498.33 757.5 498.742C773.864 498.742 791.711 520.623 810.403 527.654C816.218 529.841 822.661 529.246 828.451 526.991C849.246 518.893 861.599 502.112 879.5 501.742C886.47 501.597 896.865 506.047 907.429 510.911C930.879 521.707 957.139 519.639 982.951 520.063C1020.91 520.686 1037.5 530.797 1056.5 537C1102.24 556.627 1116.5 570.704 1180.5 579.235C1257.5 589.5 1279 587 1440 588" stroke="#ffddb7" stroke-width="2" fill="none" />
-          <path data-gemini-path d="M0 514C147.5 514.333 294.5 513.735 380.5 513.735C405.976 514.94 422.849 515.228 436.37 515.123C477.503 514.803 518.631 506.605 559.508 511.197C564.04 511.706 569.162 512.524 575 513.735C588 516.433 616 521.702 627.5 519.402C647.5 515.402 659 499.235 680.5 499.235C700.5 499.235 725 529.235 742 528.735C757.654 528.735 768.77 510.583 791.793 500.59C798.991 497.465 807.16 496.777 814.423 499.745C832.335 507.064 850.418 524.648 866 524.235C882.791 524.235 902.316 509.786 921.814 505.392C926.856 504.255 932.097 504.674 937.176 505.631C966.993 511.248 970.679 514.346 989.5 514.735C1006.3 515.083 1036.5 513.235 1055.5 513.235C1114.5 513.235 1090.5 513.235 1124 513.235C1177.5 513.235 1178.99 514.402 1241 514.402C1317.5 514.402 1274.5 512.568 1440 513.235" stroke="#b1c5ff" stroke-width="2" fill="none" />
-          <path data-gemini-path d="M0 438.5C150.5 438.5 261 438.318 323.5 456.5C351 464.5 387.517 484.001 423.5 494.5C447.371 501.465 472 503.735 487 507.735C503.786 512.212 504.5 516.808 523 518.735C547 521.235 564.814 501.235 584.5 501.235C604.5 501.235 626 529.069 643 528.569C658.676 528.569 672.076 511.63 695.751 501.972C703.017 499.008 711.231 498.208 718.298 501.617C735.448 509.889 751.454 529.98 767 529.569C783.364 529.569 801.211 507.687 819.903 500.657C825.718 498.469 832.141 499.104 837.992 501.194C859.178 508.764 873.089 523.365 891 523.735C907.8 524.083 923 504.235 963 506.735C1034.5 506.735 1047.5 492.68 1071 481.5C1122.5 457 1142.23 452.871 1185 446.5C1255.5 436 1294 439 1439.5 439" stroke="#4fabff" stroke-width="2" fill="none" />
-          <path data-gemini-path d="M0.5 364C145.288 362.349 195 361.5 265.5 378C322 391.223 399.182 457.5 411 467.5C424.176 478.649 456.916 491.677 496.259 502.699C498.746 503.396 501.16 504.304 503.511 505.374C517.104 511.558 541.149 520.911 551.5 521.236C571.5 521.236 590 498.736 611.5 498.736C631.5 498.736 652.5 529.236 669.5 528.736C685.171 528.736 697.81 510.924 721.274 501.036C728.505 497.988 736.716 497.231 743.812 500.579C761.362 508.857 778.421 529.148 794 528.736C810.375 528.736 829.35 508.68 848.364 502.179C854.243 500.169 860.624 500.802 866.535 502.718C886.961 509.338 898.141 519.866 916 520.236C932.8 520.583 934.5 510.236 967.5 501.736C1011.5 491 1007.5 493.5 1029.5 480C1069.5 453.5 1072 440.442 1128.5 403.5C1180.5 369.5 1275 360.374 1439 364" stroke="#076eff" stroke-width="2" fill="none" />
-          <defs>
-            <filter id="geminiBlur">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
-            </filter>
-          </defs>
-        </svg>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="stories" aria-labelledby="citation-economy-title">
-    <div class="container">
-      <div class="section-head center">
-        <div class="section-label">The new AI economy · Roadmap</div>
-        <h2 class="story-economy-title" id="citation-economy-title">Get paid when agents use your work</h2>
-        <p>GEOSITION measures how source content contributes to AI answers. The roadmap turns that evidence into a fairer settlement layer for creators, publishers, and data providers.</p>
-      </div>
-      <div class="stories-grid">
-        <article class="story-card">
-          <div class="story-img s1" role="img" aria-label="Writer working beside a window">
-            <span class="story-badge">Writers &amp; creators</span>
-            <div class="story-title">Earn per citation, not per follower</div>
-          </div>
-          <div class="story-meta"><p>Measure where original expertise contributes to an answer so future compensation can reflect usefulness rather than audience size alone.</p></div>
-        </article>
-        <article class="story-card">
-          <div class="story-img s2" role="img" aria-label="Editorial team working with published data">
-            <span class="story-badge">Publishers &amp; data</span>
-            <div class="story-title">Value what agents quote</div>
-          </div>
-          <div class="story-meta"><p>See which answers use your reporting or datasets and build a defensible evidence trail for future licensing and settlement conversations.</p></div>
-        </article>
-        <article class="story-card">
-          <div class="story-img s3" role="img" aria-label="AI infrastructure team at work">
-            <span class="story-badge">AI companies</span>
-            <div class="story-title">Source content fairly, at scale</div>
-          </div>
-          <div class="story-meta"><p>Connect answer-level source measurement to a transparent contribution record that can support fair, scalable content partnerships.</p></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section open-stack-section">
-    <div class="container">
-      <div class="open-stack">
-        <div class="open-stack-copy">
-          <div class="section-label">Plugged into your stack</div>
-          <h2 id="open-source-title">Run the citation workspace without giving up the keys.</h2>
-          <p>GEOSITION stays portable: self-host the audit engine, choose the providers you benchmark, and export every run to storage you control.</p>
-          <a class="btn btn-dark" href="https://github.com/arnaudbellemare/geosition">View the repo <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="open-stack-ledger" aria-label="GEOSITION stack components">
-          <div class="stack-row stack-row-wide">
-            <span class="stack-index">01</span>
-            <strong>GEOSITION</strong>
-            <span>GEO, SEO, CRO, schema, copy, and Lighthouse audits.</span>
-          </div>
-          <div class="stack-row">
-            <span class="stack-index">02</span>
-            <strong>Geo AEO Tracker</strong>
-            <span>Local-first browser collection for recurring prompt runs.</span>
-          </div>
-          <div class="stack-row">
-            <span class="stack-index">03</span>
-            <strong>Provider lanes</strong>
-            <span>ChatGPT, Gemini, Perplexity, and browser answers.</span>
-          </div>
-          <div class="stack-row">
-            <span class="stack-index">04</span>
-            <strong>Portable storage</strong>
-            <span>SQLite for local runs, Supabase or S3 when you scale.</span>
-          </div>
-          <div class="stack-row">
-            <span class="stack-index">05</span>
-            <strong>Clean exports</strong>
-            <span>HTML, CSV, JSON, and report artifacts with no lock-in.</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section alt" id="pricing">
-    <div class="container">
-      <div class="section-head center sans pricing-head">
-        <div class="section-label">Pricing</div>
-        <h2 id="pricing-title">Start open source. Add managed automation when you need it.</h2>
-        <p>The CLI is available today. The hosted workspace is early access, and managed agency automation is available by request.</p>
-      </div>
-      <div class="pricing-grid">
-        <article class="price-card">
-          <div class="price-card-head">
-            <h3 id="free">Free</h3>
-            <p>Open-source audit toolkit for local GEO checks.</p>
-            <div class="price"><span class="price-value">$0</span><span class="price-period">/ forever</span></div>
-          </div>
-          <ul class="price-features">
-            <li><span class="check-icon" aria-hidden="true"></span>GEO, SEO, Lighthouse &amp; CRO audits</li>
-            <li><span class="check-icon" aria-hidden="true"></span>llms.txt, schema &amp; fix recommendations</li>
-            <li><span class="check-icon" aria-hidden="true"></span>CLI plus HTML, CSV &amp; JSON reports</li>
-          </ul>
-          <div class="price-card-action"><a class="btn btn-ghost" href="/demo">Run audit</a></div>
-        </article>
-        <article class="price-card featured">
-          <div class="price-badges"><span class="popular-badge">Early access</span></div>
-          <div class="price-card-head">
-            <h3 id="workspace">Workspace</h3>
-            <p>Domain verification and citation benchmarks for one team.</p>
-            <div class="price"><span class="price-value">Free</span><span class="price-period">during early access</span></div>
-          </div>
-          <ul class="price-features">
-            <li><span class="check-icon" aria-hidden="true"></span>Gmail, Outlook, or company email sign-in</li>
-            <li><span class="check-icon" aria-hidden="true"></span>Domain verification over DNS or HTTPS</li>
-            <li><span class="check-icon" aria-hidden="true"></span>Competitors, prompts &amp; benchmarks</li>
-            <li><span class="check-icon" aria-hidden="true"></span>GEO audit on verified domains</li>
-          </ul>
-          <div class="price-card-action"><a class="btn btn-primary" href="/platform/register">Create workspace</a></div>
-        </article>
-        <article class="price-card">
-          <div class="price-card-head">
-            <h3 id="agency-automation">Agency Automation</h3>
-            <p>Recurring collection, extension access, and client-ready proof for consultants.</p>
-            <div class="price"><span class="price-value">By request</span><span class="price-period">managed runs</span></div>
-          </div>
-          <ul class="price-features">
-            <li><span class="check-icon" aria-hidden="true"></span>Scheduled page audits and prompt benchmarks</li>
-            <li><span class="check-icon" aria-hidden="true"></span>GEOSITION AI extension skills and CLI automation</li>
-            <li><span class="check-icon" aria-hidden="true"></span>Client-ready weekly delta reports</li>
-          </ul>
-          <div class="price-card-action"><a class="btn btn-ghost" href="/platform/register">Request agency access</a></div>
-        </article>
-      </div>
-      <div class="plan-matrix" aria-label="Skill files and GEOSITION AI access by plan">
-        <div class="plan-matrix-head">
-          <h3 id="skill-files-and-extension-access">Skill files and extension access</h3>
-          <p>Free means you can copy the core context. Paid means GEOSITION runs the recurring loop for clients and gives the AI extension the full automation surface.</p>
-        </div>
-        <div class="plan-matrix-table">
-          <div class="plan-row plan-row-head"><span>Capability</span><span>Free</span><span>Workspace</span><span>Agency Automation</span></div>
-          <div class="plan-row"><span>Copy core skill files</span><span>Included</span><span>Included</span><span>Included</span></div>
-          <div class="plan-row"><span>Open-source CLI audits</span><span>Included</span><span>Included</span><span>Included</span></div>
-          <div class="plan-row"><span>Verified dashboard workspace</span><span>Manual</span><span>Included</span><span>Multi-client</span></div>
-          <div class="plan-row"><span>Recurring page audits</span><span>Manual</span><span>Manual</span><span>Scheduled</span></div>
-          <div class="plan-row"><span>Recurring prompt benchmarks</span><span>Manual</span><span>Manual</span><span>Scheduled</span></div>
-          <div class="plan-row"><span>GEOSITION AI extension skills</span><span>Core bundle</span><span>Core bundle</span><span>Full access</span></div>
-          <div class="plan-row"><span>Managed CLI automation</span><span>Self-run</span><span>Self-run</span><span>Included</span></div>
-          <div class="plan-row"><span>Weekly before/after reports</span><span>Export manually</span><span>Run manually</span><span>Client-ready automation</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="faq-section" aria-labelledby="faq-title">
-    <div class="container">
-      <h2 id="faq-title">Frequently asked questions</h2>
-      <div class="faq-list">
-        <div class="faq-item">
-          <h3 id="what-is-geosition">What is GEOSITION?</h3>
-          <p>The measurement and improvement layer for the agentic web: track how AI systems cite your domain, benchmark competitors, run GEO SEO and CRO audits with Google Lighthouse verification, fix copywriting gaps, verify your domain, and monitor citation share over time.</p>
-        </div>
-        <div class="faq-item">
-          <h3 id="does-geosition-help-with-seo-cro-and-lighthouse">Does GEOSITION help with SEO, CRO, and Lighthouse?</h3>
-          <p>Yes. Beyond citation tracking, GEOSITION runs full site audits covering GEO readiness, classic SEO signals, conversion (CRO) checks, and Google Lighthouse performance and SEO scores. It surfaces copywriting fixes, verifies your domain, and lets you re-run collections to monitor what changed.</p>
-        </div>
-        <div class="faq-item">
-          <h3 id="do-you-pay-me-when-agents-cite-my-content">Do you pay me when agents cite my content?</h3>
-          <p>Today GEOSITION measures and reports citation contribution. Automatic micropayments and partner settlement are on the roadmap, built on the same benchmark data.</p>
-        </div>
-        <div class="faq-item">
-          <h3 id="can-i-self-host-geosition">Can I self-host GEOSITION?</h3>
-          <p>Yes. GEOSITION is MIT-licensed. Run locally with SQLite or point to Supabase and S3-compatible storage for production.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="mega-cta" aria-labelledby="terminal-cta-title">
-    <div class="container mega-cta-inner">
-      <div class="mega-cta-copy">
-        <div class="mega-cta-pill">AI citation command center</div>
-        <h2 id="terminal-cta-title">Ready to open the terminal?</h2>
-        <p>Register your domain, audit the gaps, and monitor citation share as GEOSITION learns where agents choose you.</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href="/platform/register">Get started free</a>
-          <a class="btn btn-ghost btn-lg" href="/demo">Run a public audit</a>
-        </div>
-      </div>
-      <figure class="mega-cta-visual" aria-hidden="true">
-        <img src="/platform/assets/terminal-cta-trees-crop.png" alt="" width="1825" height="862" loading="lazy" decoding="async" />
-      </figure>
-    </div>
-  </section>
-
+  <section class="clone-prompt" id="start-domain"><h2>Your next brand starts here</h2><form id="domain-form" class="clone-prompt-form" novalidate><label class="sr-only" for="domain-input">Your website address</label><input id="domain-input" name="domain" type="url" placeholder="Tell GEOSITION your website..." required inputmode="url" aria-describedby="domain-error" autocomplete="url" spellcheck="false" /><button type="submit" aria-label="Continue with this website">↑</button></form><p class="clone-prompt-error" id="domain-error" aria-live="polite"></p><div class="clone-prompt-links"><a href="#product">AI visibility</a><a href="/demo">GEO audit</a><a href="/platform/register">Benchmarking</a><a href="https://slopacc.com/">Product video ↗</a></div><a class="clone-start-link" href="/platform/register">Start from scratch →</a></section>
   </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a class="brand" href="/platform"><span class="brand-name">GEOSITION</span></a>
-          <p>AI citation intelligence with GEO, SEO and CRO audits. Open source, self-hostable, built to monitor what agents cite.</p>
-        </div>
-        <div>
-          <p class="footer-heading">Product</p>
-          <a href="/platform">Platform</a>
-          <a href="/demo">Audit tool</a>
-          <a href="#pricing">Pricing</a>
-        </div>
-        <div>
-          <p class="footer-heading">Resources</p>
-          <a href="/docs/">Docs</a>
-          <a href="https://arnaudbellemare.github.io/geosition/">Skill guide</a>
-          <a href="/research">Research</a>
-          <a href="/about">About GEOSITION</a>
-          <a href="/gestion-velora">Gestion Velora profile</a>
-          <a href="https://www.gestionvelora.com/">Gestion Velora website</a>
-        </div>
-        <div>
-          <p class="footer-heading">Account</p>
-          <a href="/platform/register">Register</a>
-          <a href="/platform/login">Sign in</a>
-          <a href="/platform/dashboard">Dashboard</a>
-        </div>
-      </div>
-    </div>
-    <div class="footer-closure">
-      <p class="footer-tagline">
-        <span id="footer-typewriter" data-text="It's only up from here.">It's only up from here.</span><span class="typewriter-cursor" aria-hidden="true">|</span>
-      </p>
-      <div class="footer-wordmark-zone" aria-hidden="true">
-        <span class="footer-wordmark">GEOSITION</span>
-      </div>
-    </div>
-  </footer>
+  <footer class="clone-footer"><div class="clone-footer-grid"><div class="clone-footer-brand"><a href="/platform">✳ &nbsp; GEOSITION</a><p>Visibility for<br>the AI era.</p><a class="clone-footer-about" href="/about">What is GEOSITION? &nbsp;→</a></div><div><h3>PRODUCT</h3><a href="#product">AI visibility</a><a href="/demo">GEO audits</a><a href="/platform/register">Benchmarking</a><a href="https://slopacc.com/">Product video ↗</a></div><div><h3>SOLUTIONS</h3><a href="/platform/register">Create a workspace</a><a href="/platform/login">Sign in</a></div><div><h3>RESOURCES</h3><a href="/docs/">Documentation</a><a href="/research">Research</a><a href="https://github.com/arnaudbellemare/geosition">GitHub ↗</a></div><div class="footer-second-row"><h3>SUPPORT</h3><a href="https://github.com/arnaudbellemare/geosition/issues">Get help ↗</a><a href="/docs/troubleshooting">Troubleshooting</a></div><div class="footer-second-row"><h3>COMPANY</h3><a href="/about">About</a><a href="/roadmap">Roadmap</a><a href="https://www.gestionvelora.com/">Gestion Velora website ↗</a></div><div class="footer-second-row"><h3>OPEN SOURCE</h3><a href="https://pypi.org/project/geosition/">PyPI ↗</a><a href="https://github.com/arnaudbellemare/geosition">GitHub ↗</a></div></div><div class="clone-footer-bottom"><span>© 2026 GEOSITION. Open source under the MIT license.</span><a href="https://github.com/arnaudbellemare/geosition">View the source ↗</a></div></footer>
 
   <script__NONCE_ATTR__>
     (function () {
+      document.querySelectorAll('.reference-illustration').forEach(function (illustration) {
+        function useFallback() {
+          if (illustration.dataset.fallback && !illustration.dataset.fallbackUsed) {
+            illustration.dataset.fallbackUsed = 'true';
+            illustration.src = illustration.dataset.fallback;
+          }
+        }
+        function showReferenceCredit() {
+          if (!illustration.dataset.fallbackUsed && illustration.naturalWidth) {
+            var credit = document.querySelector('.reference-credit');
+            if (credit) credit.hidden = false;
+          }
+        }
+        illustration.addEventListener('error', useFallback);
+        illustration.addEventListener('load', showReferenceCredit);
+        if (illustration.complete) {
+          if (illustration.naturalWidth) showReferenceCredit();
+          else useFallback();
+        }
+      });
+      var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var reelVideos = document.querySelectorAll('.reel-card video, .reference-demo-video');
+      var visibleReels = new Set();
+      function alignReelVideo(video) {
+        if (video.classList.contains('reference-demo-video')) return;
+        if (Number.isFinite(video.duration) && video.duration > 0) {
+          video.currentTime = (performance.now() / 1000 * (Number(video.dataset.speed) || 1)) % video.duration;
+        }
+      }
+      reelVideos.forEach(function (video) {
+        video.addEventListener('loadedmetadata', function () {
+          video.playbackRate = Number(video.dataset.speed) || 1;
+          if (!video.dataset.referenceFailed && video.dataset.referencePoster) {
+            video.poster = video.dataset.referencePoster;
+            var referenceCredit = document.querySelector('.reference-credit');
+            if (referenceCredit) referenceCredit.hidden = false;
+          }
+          alignReelVideo(video);
+        });
+        video.addEventListener('error', function () {
+          if (!video.dataset.referenceFailed && video.dataset.fallbackVideo) {
+            video.dataset.referenceFailed = 'true';
+            video.dataset.speed = '1';
+            video.playbackRate = 1;
+            video.src = video.dataset.fallbackVideo;
+            updateReelVideo(video);
+          }
+        });
+      });
+      function updateReelVideo(video) {
+        if (motionQuery.matches || document.hidden || !visibleReels.has(video)) {
+          video.pause();
+        } else {
+          if (video.paused) alignReelVideo(video);
+          var playback = video.play();
+          if (playback && playback.catch) playback.catch(function () {});
+        }
+      }
+      function syncReelMotion() { reelVideos.forEach(updateReelVideo); }
+      if ('IntersectionObserver' in window) {
+        var reelObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) visibleReels.add(entry.target);
+            else visibleReels.delete(entry.target);
+            updateReelVideo(entry.target);
+          });
+        }, { rootMargin: '100px' });
+        reelVideos.forEach(function (video) { reelObserver.observe(video); });
+      } else {
+        reelVideos.forEach(function (video) { visibleReels.add(video); });
+        syncReelMotion();
+      }
+      if (motionQuery.addEventListener) motionQuery.addEventListener('change', syncReelMotion);
+      else if (motionQuery.addListener) motionQuery.addListener(syncReelMotion);
+      document.addEventListener('visibilitychange', syncReelMotion);
+
+      var productGallery = document.querySelector('.clone-media-gallery');
+      if (productGallery) productGallery.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        productGallery.scrollBy({ top: event.key === 'ArrowDown' ? 180 : -180, behavior: motionQuery.matches ? 'auto' : 'smooth' });
+      });
+      var statement = document.querySelector('.refresh-statement');
+      if (statement && 'IntersectionObserver' in window && !motionQuery.matches) {
+        var statementObserver = new IntersectionObserver(function (entries) {
+          if (entries[0].isIntersecting) { statement.classList.add('statement-visible'); statementObserver.disconnect(); }
+        }, { threshold: 0.1 });
+        statement.classList.add('statement-animated');
+        statementObserver.observe(statement);
+      }
+
       var toggle = document.getElementById('nav-toggle');
       var links = document.getElementById('nav-links');
       if (toggle && links) {
@@ -629,13 +306,23 @@
         });
       }
 
+      document.querySelectorAll('.clone-menu').forEach(function (menu) {
+        menu.addEventListener('toggle', function () {
+          if (menu.open) document.querySelectorAll('.clone-menu').forEach(function (other) { if (other !== menu) other.open = false; });
+        });
+        menu.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', function () { menu.open = false; }); });
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') document.querySelectorAll('.clone-menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+      });
+
       var domainInput = document.getElementById('domain-input');
       var domainForm = document.getElementById('domain-form');
       var domainError = document.getElementById('domain-error');
       function normalizedDomain() {
         var raw = (domainInput && domainInput.value || '').trim();
         try {
-          var parsed = new URL(raw);
+          var parsed = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
           if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) return '';
           var hostname = parsed.hostname.replace(/\.$/, '');
           if (!hostname.includes('.') || hostname === 'localhost') return '';

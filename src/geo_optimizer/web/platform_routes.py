@@ -582,6 +582,9 @@ async def platform_hero_bg() -> Response:
 
 
 _ASSET_MEDIA_TYPES = {
+    ".css": "text/css",
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
     ".ico": "image/x-icon",
     ".png": "image/png",
     ".jpg": "image/jpeg",
