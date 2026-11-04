@@ -33,7 +33,7 @@
   <link rel="preload" as="image" href="/platform/assets/reel-skincare-poster.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,18..72,400;0,18..72,500;0,18..72,600;1,18..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/platform/assets/site.css?v=geosition-20260722-globe-stories" />
-  <link rel="stylesheet" href="/platform/assets/landing-refresh.css?v=47" />
+  <link rel="stylesheet" href="/platform/assets/landing-refresh.css?v=51" />
 
   <script type="application/ld+json"__NONCE_ATTR__>
   {
@@ -118,8 +118,8 @@
     <div class="container clone-nav-inner">
       <a class="brand" href="/platform"><svg class="clone-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/></svg><span class="brand-name">GEOSITION</span></a>
       <div class="nav-links" id="nav-links">
-        <details class="clone-menu"><summary>Product <span aria-hidden="true">⌄</span></summary><div class="clone-menu-panel"><div><small>ABOUT</small><a href="#product">The platform</a><a href="#start-domain">Get started</a><a href="/about">About GEOSITION</a></div><div><small>VISIBILITY</small><a href="#product">AI visibility</a><a href="/demo">GEO audit</a><a href="/docs/">Documentation</a></div><div><small>TOOLS</small><a href="/platform/register">Benchmarking</a><a href="https://slopacc.com/">Product video ↗</a><a href="https://github.com/arnaudbellemare/geosition">Open-source toolkit ↗</a></div><a class="clone-menu-feature" href="#product"><span>Explore GEOSITION ↗</span></a></div></details>
-        <details class="clone-menu"><summary>Solutions <span aria-hidden="true">⌄</span></summary><div class="clone-menu-panel clone-solutions"><div><small>GET STARTED</small><a href="/demo">Run a public audit</a><a href="/platform/register">Create a workspace</a></div><div><small>RESOURCES</small><a href="/research">Research</a><a href="/docs/">Documentation</a><a href="https://slopacc.com/">Create product videos ↗</a></div></div></details>
+        <details class="clone-menu"><summary>Product <span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 12 8" fill="none"><path d="M1 1.5 6 6.5 11 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="clone-menu-panel"><div><small>ABOUT</small><a href="#product">The platform</a><a href="#start-domain">Get started</a><a href="/about">About GEOSITION</a></div><div><small>VISIBILITY</small><a href="#product">AI visibility</a><a href="/demo">GEO audit</a><a href="/docs/">Documentation</a></div><div><small>TOOLS</small><a href="/platform/register">Benchmarking</a><a href="https://slopacc.com/">Product video ↗</a><a href="https://github.com/arnaudbellemare/geosition">Open-source toolkit ↗</a></div><a class="clone-menu-feature" href="#product"><span>Explore GEOSITION ↗</span></a></div></details>
+        <details class="clone-menu"><summary>Solutions <span class="menu-chevron" aria-hidden="true"><svg viewBox="0 0 12 8" fill="none"><path d="M1 1.5 6 6.5 11 1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="clone-menu-panel clone-solutions"><div><small>GET STARTED</small><a href="/demo">Run a public audit</a><a href="/platform/register">Create a workspace</a></div><div><small>RESOURCES</small><a href="/research">Research</a><a href="/docs/">Documentation</a><a href="https://slopacc.com/">Create product videos ↗</a></div></div></details>
         <a href="#product">Platform</a>
         <a class="mobile-nav-account" href="/platform/login">Sign in</a><a class="mobile-nav-account mobile-nav-primary" href="/platform/register">Get started</a>
       </div>
@@ -259,6 +259,21 @@
       if (motionQuery.addEventListener) motionQuery.addEventListener('change', syncReelMotion);
       else if (motionQuery.addListener) motionQuery.addListener(syncReelMotion);
       document.addEventListener('visibilitychange', syncReelMotion);
+
+      var auditFlow = document.querySelector('.clone-audit');
+      if (auditFlow && 'IntersectionObserver' in window) {
+        var auditInView = false;
+        function syncAuditFlow() {
+          auditFlow.classList.toggle('is-visible', auditInView && !document.hidden);
+        }
+        auditFlow.classList.add('is-ready');
+        var auditObserver = new IntersectionObserver(function (entries) {
+          auditInView = entries[0].isIntersecting;
+          syncAuditFlow();
+        }, { threshold: 0.15 });
+        auditObserver.observe(auditFlow);
+        document.addEventListener('visibilitychange', syncAuditFlow);
+      }
 
       var productGallery = document.querySelector('.clone-media-gallery');
       if (productGallery) productGallery.addEventListener('keydown', function (event) {

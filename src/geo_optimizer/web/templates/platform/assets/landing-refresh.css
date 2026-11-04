@@ -589,3 +589,32 @@
  .workspace-item img { width:17px; height:17px; }
  .workspace-badge { padding:2px; }
 }
+
+/* Reveal the automation steps in order, then repeat the sequence. */
+@media (prefers-reduced-motion:no-preference) {
+ .clone-feature-peach .clone-audit.is-ready > * { animation-duration:9s; animation-delay:0s; animation-timing-function:ease; animation-iteration-count:infinite; animation-fill-mode:both; animation-play-state:paused; }
+ .clone-feature-peach .clone-audit.is-ready.is-visible > * { animation-play-state:running; }
+ .clone-feature-peach .clone-audit.is-ready > .audit-node:first-child { animation-name:audit-step-one; }
+ .clone-feature-peach .clone-audit.is-ready > .audit-connector:nth-child(2) { animation-name:audit-line-one; transform-origin:top; }
+ .clone-feature-peach .clone-audit.is-ready > .audit-delay { animation-name:audit-step-two; }
+ .clone-feature-peach .clone-audit.is-ready > .audit-connector:nth-child(4) { animation-name:audit-line-two; transform-origin:top; }
+ .clone-feature-peach .clone-audit.is-ready > .clone-audit-card { animation-name:audit-step-three; }
+}
+@keyframes audit-step-one { 0% { opacity:0; transform:translateY(6px); } 6%,90% { opacity:1; transform:translateY(0); } 100% { opacity:0; transform:translateY(0); } }
+@keyframes audit-line-one { 0%,9% { opacity:0; transform:scaleY(0); } 16%,90% { opacity:1; transform:scaleY(1); } 100% { opacity:0; transform:scaleY(1); } }
+@keyframes audit-step-two { 0%,18% { opacity:0; transform:translateY(6px); } 26%,90% { opacity:1; transform:translateY(0); } 100% { opacity:0; transform:translateY(0); } }
+@keyframes audit-line-two { 0%,29% { opacity:0; transform:scaleY(0); } 36%,90% { opacity:1; transform:scaleY(1); } 100% { opacity:0; transform:scaleY(1); } }
+@keyframes audit-step-three { 0%,39% { opacity:0; transform:translateY(6px); } 48%,90% { opacity:1; transform:translateY(0); } 100% { opacity:0; transform:translateY(0); } }
+@media (prefers-reduced-motion:no-preference) {
+ .clone-feature-peach .clone-audit.is-ready > div { animation-duration:9s; animation-delay:0s; animation-timing-function:ease; animation-iteration-count:infinite; animation-fill-mode:both; }
+}
+@media (prefers-reduced-motion:no-preference) {
+ .clone-feature-peach .clone-audit.is-ready > div { animation-play-state:paused; }
+ .clone-feature-peach .clone-audit.is-ready.is-visible > div { animation-play-state:running; }
+}
+
+/* Keep navigation labels and chevrons centered on the same line. */
+.clone-menu summary { display:flex; align-items:center; gap:6px; line-height:1.2; }
+.clone-menu summary .menu-chevron { display:inline-flex; align-items:center; justify-content:center; flex:none; width:10px; height:10px; }
+.clone-menu summary .menu-chevron svg { display:block; width:10px; height:7px; }
+.clone-menu[open] summary .menu-chevron { display:inline-flex; transform:rotate(180deg); }
