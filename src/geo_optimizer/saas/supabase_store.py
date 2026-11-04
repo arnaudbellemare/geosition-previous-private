@@ -6,7 +6,7 @@ import json
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 
 import requests
@@ -15,6 +15,7 @@ from geo_optimizer.models.config import PLATFORM_SESSION_DAYS
 from geo_optimizer.saas.models import (
     AgentUsageEvent,
     IndexTelemetrySummary,
+    IndexTrendPoint,
     Organization,
     OrgBenchmarkLink,
     OrgCompetitor,
@@ -27,7 +28,7 @@ from geo_optimizer.saas.models import (
     WeeklyEvidenceMetric,
     WeeklyEvidenceRun,
 )
-from geo_optimizer.saas.store import _int_or_none, _normalize_domain, _prompt_external_id, _slugify
+from geo_optimizer.saas.store import _int_or_none, _IntInput, _normalize_domain, _prompt_external_id, _slugify
 
 _TABLE_USERS = "geo_platform_users"
 _TABLE_ORGS = "geo_organizations"
@@ -598,7 +599,7 @@ class SupabasePlatformStore:
                 "domain": normalized,
                 "page_url": str(page.get("page_url") or page.get("url") or "")[:1000],
                 "sitemap_url": sitemap_url[:1000],
-                "score": int(page.get("score") or 0),
+                "score": int(cast(_IntInput, page.get("score") or 0)),
                 "band": str(page.get("band") or "")[:64],
                 "http_status": _int_or_none(page.get("http_status")),
                 "error": str(page.get("error") or "")[:1000],
@@ -1076,15 +1077,15 @@ class SupabasePlatformStore:
         return SupabasePlatformStore._count_by(missed, "query", limit=limit)
 
     @staticmethod
-    def _trend_points(events: list[AgentUsageEvent], *, limit: int = 30) -> list[dict[str, object]]:
-        buckets: dict[str, dict[str, object]] = {}
+    def _trend_points(events: list[AgentUsageEvent], *, limit: int = 30) -> list[IndexTrendPoint]:
+        buckets: dict[str, IndexTrendPoint] = {}
         for event in events:
             day = (event.created_at or "")[:10] or "unknown"
             bucket = buckets.setdefault(day, {"date": day, "events": 0, "cited": 0, "top": 0, "value_units": 0.0})
-            bucket["events"] = int(bucket["events"]) + 1
-            bucket["cited"] = int(bucket["cited"]) + (1 if event.cited else 0)
-            bucket["top"] = int(bucket["top"]) + (1 if event.top_recommendation else 0)
-            bucket["value_units"] = round(float(bucket["value_units"]) + event.value_units, 2)
+            bucket["events"] += 1
+            bucket["cited"] += 1 if event.cited else 0
+            bucket["top"] += 1 if event.top_recommendation else 0
+            bucket["value_units"] = round(bucket["value_units"] + event.value_units, 2)
         return [buckets[day] for day in sorted(buckets)[-limit:]]
 
     @staticmethod

@@ -23,9 +23,7 @@ def _require_yaml():
     try:
         import yaml
     except ImportError as exc:  # pragma: no cover - coperto indirettamente dai test ambiente
-        raise RuntimeError(
-            "Skill loading requires PyYAML. Install geosition[config] or geosition[dev]."
-        ) from exc
+        raise RuntimeError("Skill loading requires PyYAML. Install geosition[config] or geosition[dev].") from exc
 
     return yaml
 

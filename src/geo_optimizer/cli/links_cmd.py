@@ -32,7 +32,9 @@ def links_cmd(sitemap: str, max_pages: int, output_format: str, output_file: str
         sys.exit(1)
 
     result = analyze_link_graph(sitemap_url=sitemap, max_pages=max_pages)
-    payload = json.dumps(asdict(result), indent=2, ensure_ascii=False) if output_format == "json" else _format_text(result)
+    payload = (
+        json.dumps(asdict(result), indent=2, ensure_ascii=False) if output_format == "json" else _format_text(result)
+    )
 
     if output_file:
         with open(output_file, "w", encoding="utf-8") as f:
@@ -73,4 +75,3 @@ def _format_text(result) -> str:
     if result.error:
         lines.extend(["", f"❌ Error: {result.error}"])
     return "\n".join(lines)
-

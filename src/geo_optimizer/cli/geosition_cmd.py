@@ -231,7 +231,7 @@ def _render_autopilot_report_html(artifact: Dict[str, Any]) -> str:
         f"<li><strong>{escape(str(item.get('file_name', 'generated')))}</strong><br>{escape(str(item.get('description', '')))}</li>"
         for item in fixes
     )
-    generated = []
+    generated: list[str] = []
     for iteration in iterations:
         applied = iteration.get("applied") or {}
         generated.extend(applied.get("applied_files", []) or [])
@@ -339,7 +339,7 @@ def _citation_report_payload(
             {
                 "label": "Audit score",
                 "value": f"{audit_score}/100",
-                "note": "Open-source GEO score across robots, llms.txt, schema, metadata, content, signals, AI discovery, and entity clarity.",
+                "note": "GEOSITION GEO score across robots, llms.txt, schema, metadata, content, signals, AI discovery, and entity clarity.",
             },
             {
                 "label": "Citation share",
@@ -434,7 +434,9 @@ def init_command(host: str, port: int, force: bool) -> None:
 @geosition.command()
 @click.option("--host", default=DEFAULT_HOST, show_default=True, help="Host to listen on.")
 @click.option("--port", default=DEFAULT_PORT, show_default=True, help="Port to listen on.")
-@click.option("--path", "platform_path", default=DEFAULT_PLATFORM_PATH, show_default=True, help="Initial platform path.")
+@click.option(
+    "--path", "platform_path", default=DEFAULT_PLATFORM_PATH, show_default=True, help="Initial platform path."
+)
 @click.option("--reload", is_flag=True, help="Enable uvicorn reload for local development.")
 @click.option("--no-open", is_flag=True, help="Do not open the browser automatically.")
 def start(host: str, port: int, platform_path: str, reload: bool, no_open: bool) -> None:
@@ -495,7 +497,11 @@ def doctor(host: str, port: int) -> None:
         ("click", "installed", importlib.util.find_spec("click") is not None),
         ("fastapi", "installed", importlib.util.find_spec("fastapi") is not None),
         ("uvicorn", "installed", importlib.util.find_spec("uvicorn") is not None),
-        ("platform templates", "present", (Path(__file__).resolve().parents[1] / "web" / "templates" / "platform").is_dir()),
+        (
+            "platform templates",
+            "present",
+            (Path(__file__).resolve().parents[1] / "web" / "templates" / "platform").is_dir(),
+        ),
         ("data dir", str(resolve_data_dir()), True),
         ("collection dir", str(resolve_collection_home()), True),
         ("platform db", str(resolve_platform_db_path()), True),
@@ -518,7 +524,9 @@ def doctor(host: str, port: int) -> None:
 @click.pass_context
 @click.option("--host", default=DEFAULT_HOST, show_default=True, help="Host to open.")
 @click.option("--port", default=DEFAULT_PORT, show_default=True, help="Port to open.")
-@click.option("--path", "platform_path", default=DEFAULT_PLATFORM_PATH, show_default=True, help="Platform path to open.")
+@click.option(
+    "--path", "platform_path", default=DEFAULT_PLATFORM_PATH, show_default=True, help="Platform path to open."
+)
 @click.option("--start-if-missing", is_flag=True, help="Start the foreground server if it is not running.")
 def dashboard(ctx: click.Context, host: str, port: int, platform_path: str, start_if_missing: bool) -> None:
     """Open the local GEOSITION dashboard."""
@@ -561,7 +569,14 @@ def wizard(ctx: click.Context, output_dir: Optional[str], demo: bool) -> None:
     run_audit = click.confirm("Run audit now?", default=True)
     audit_json = None
     if run_audit:
-        ctx.invoke(run_command, target=url, output_dir=str(runs_dir), open_dashboard=False, host=DEFAULT_HOST, port=DEFAULT_PORT)
+        ctx.invoke(
+            run_command,
+            target=url,
+            output_dir=str(runs_dir),
+            open_dashboard=False,
+            host=DEFAULT_HOST,
+            port=DEFAULT_PORT,
+        )
         newest = sorted(runs_dir.glob(f"{slug}-*.json"))
         audit_json = str(newest[-1]) if newest else None
 
@@ -672,7 +687,9 @@ def run_command(target: str, output_dir: Optional[str], open_dashboard: bool, ho
 @click.argument("target", metavar="DOMAIN_OR_URL")
 @click.option("--answers-file", type=click.Path(path_type=Path), help="Canonical benchmark answers JSON.")
 @click.option("--competitor", "competitors", multiple=True, help="Competitor domain to compare in benchmark evidence.")
-@click.option("--log-file", type=click.Path(path_type=Path), help="Apache/Nginx/JSON server log for AI crawler evidence.")
+@click.option(
+    "--log-file", type=click.Path(path_type=Path), help="Apache/Nginx/JSON server log for AI crawler evidence."
+)
 @click.option(
     "--lighthouse-provider",
     type=click.Choice(["pagespeed", "cli", "none"]),
@@ -683,7 +700,9 @@ def run_command(target: str, output_dir: Optional[str], open_dashboard: bool, ho
 @click.option("--no-lighthouse", is_flag=True, help="Skip Lighthouse collection.")
 @click.option("--benchmark-db", type=click.Path(path_type=Path), help="Benchmark SQLite database path.")
 @click.option("--output-dir", default=None, help="Directory for JSON/HTML report artifacts.")
-@click.option("--format", "output_format", type=click.Choice(["json", "html", "both"]), default="both", show_default=True)
+@click.option(
+    "--format", "output_format", type=click.Choice(["json", "html", "both"]), default="both", show_default=True
+)
 def weekly_report(
     target: str,
     answers_file: Optional[Path],
@@ -753,7 +772,11 @@ def citation_report(
         provider_coverage=provider_coverage,
         prompt_count=prompt_count,
     )
-    out = Path(output_file).expanduser() if output_file else _runs_dir() / f"{slug}-ai-citation-report-{_utc_stamp()}.html"
+    out = (
+        Path(output_file).expanduser()
+        if output_file
+        else _runs_dir() / f"{slug}-ai-citation-report-{_utc_stamp()}.html"
+    )
     _write_text(out, _render_citation_report_html(payload))
     click.echo(f"Saved AI citation report: {out}")
 
@@ -829,7 +852,11 @@ def demo(output_dir: Optional[str]) -> None:
     if not source.exists():
         raise click.ClickException(f"Demo fixtures not found: {source}")
 
-    demo_dir = (_runs_dir(output_dir).parent / "demo" / DEMO_DOMAIN) if output_dir else (_geosition_home() / "demo" / DEMO_DOMAIN)
+    demo_dir = (
+        (_runs_dir(output_dir).parent / "demo" / DEMO_DOMAIN)
+        if output_dir
+        else (_geosition_home() / "demo" / DEMO_DOMAIN)
+    )
     demo_dir.mkdir(parents=True, exist_ok=True)
     for name in ("README.md", "benchmark-prompts.json", "benchmark-answers.json"):
         shutil.copyfile(source / name, demo_dir / name)
@@ -931,7 +958,12 @@ def worker() -> None:
 @worker.command(name="start")
 @click.option("--once", is_flag=True, help="Run due jobs once and exit.")
 @click.option("--interval", default=300, show_default=True, type=int, help="Seconds between worker polls.")
-@click.option("--answers-file", type=click.Path(path_type=Path), default=None, help="Canonical or legacy answers JSON for due benchmarks.")
+@click.option(
+    "--answers-file",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Canonical or legacy answers JSON for due benchmarks.",
+)
 @click.option("--benchmark-db", type=click.Path(path_type=Path), default=None, help="Benchmark database path.")
 @click.option("--platform-url", default="", help="Hosted GEOSITION platform URL, e.g. https://geositionai.com.")
 @click.option("--worker-token", default="", help="Hosted worker token. Defaults to GEOSITION_WORKER_TOKEN.")

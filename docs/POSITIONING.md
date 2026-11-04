@@ -10,7 +10,7 @@ The primary user is changing. **AI agents** are taking over information work tha
 
 ## Current marketing target
 
-Lead with the **open-source GEOSITION CLI** as the launch-ready product. The CLI, audit/fix loop, benchmark command, local reports, and self-hosted workflow are close enough to market as an open-source developer/operator toolkit.
+Lead with the **source-available GEOSITION CLI** as the launch-ready product. The CLI, audit/fix loop, benchmark command, local reports, and self-hosted workflow are close enough to market as an source-available developer/operator toolkit.
 
 Position the hosted SaaS as **early access / roadmap**, not the primary promise yet. Before it can be sold as a production hosted platform, it still needs hardened auth and email flows, billing, scheduled runs, production storage operations, and clearer managed-service reliability guarantees.
 

@@ -5,5 +5,5 @@ User-Agent: *
 Allow: /
 
 # This documentation site welcomes all AI crawlers for indexing and citation.
-# All content is open-source under MIT License.
+# License terms: https://github.com/arnaudbellemare/geosition/blob/main/LICENSE
 # Contact: asapbellemare@gmail.com

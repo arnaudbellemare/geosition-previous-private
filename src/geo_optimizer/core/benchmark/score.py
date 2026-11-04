@@ -82,8 +82,6 @@ def aggregate_benchmark_score(
     }
     measured_weight = sum(weight for key, weight in BENCHMARK_SCORE_WEIGHTS.items() if components[key] is not None)
     breakdown.measured_weight = round(measured_weight, 4)
-    total = sum(
-        components[key] * weight for key, weight in BENCHMARK_SCORE_WEIGHTS.items() if components[key] is not None
-    )
+    total = sum(value * BENCHMARK_SCORE_WEIGHTS[key] for key, value in components.items() if value is not None)
     score = int(round(total / measured_weight)) if measured_weight else 0
     return score, _band_for_score(score), breakdown

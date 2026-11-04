@@ -40,9 +40,9 @@ def assess_unique_value(
     if audit.content and audit.content.h1_text:
         text_blob = audit.content.h1_text
     if audit.meta:
-        text_blob += f" {audit.meta.title} {audit.meta.description}"
+        text_blob += f" {audit.meta.title_text} {audit.meta.description_text}"
 
-    if audit.schema and audit.schema.found:
+    if audit.schema and audit.schema.any_schema_found:
         score += 8
         positive.append("structured schema present")
     else:
@@ -56,7 +56,7 @@ def assess_unique_value(
         score -= 5
         negative.append("low citation readiness")
 
-    if audit.brand_entity and audit.brand_entity.found:
+    if audit.brand_entity and (audit.brand_entity.names_found or audit.brand_entity.kg_pillar_count):
         score += 6
         positive.append("entity/organization signals")
     else:

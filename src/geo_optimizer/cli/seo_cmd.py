@@ -75,13 +75,22 @@ def domain_cmd(url: str, competitors: tuple[str, ...], output_format: str) -> No
         f"Estimated traffic: {result.estimated_traffic}",
         "",
         "Top pages:",
-        *[f"  - {page.url} ({page.estimated_traffic} visits est., {page.keyword_count} keywords)" for page in result.top_pages],
+        *[
+            f"  - {page.url} ({page.estimated_traffic} visits est., {page.keyword_count} keywords)"
+            for page in result.top_pages
+        ],
         "",
         "Ranked keywords:",
         *[f"  - #{kw.position} {kw.keyword} ({kw.volume}/mo)" for kw in result.ranked_keywords[:10]],
     ]
     if result.competitors:
-        lines.extend(["", "Competitors:", *[f"  - {c.domain}: authority {c.authority}, overlap {c.overlap_keywords}" for c in result.competitors]])
+        lines.extend(
+            [
+                "",
+                "Competitors:",
+                *[f"  - {c.domain}: authority {c.authority}, overlap {c.overlap_keywords}" for c in result.competitors],
+            ]
+        )
     if result.keyword_gaps:
         lines.extend(
             [
@@ -117,13 +126,22 @@ def backlinks_cmd(domain_name: str, output_format: str) -> None:
         f"Referring domains: {len(result.referring_domains)}",
         "",
         "Top referring domains:",
-        *[f"  - {item.domain}: {item.backlinks} links, authority {item.authority}" for item in result.referring_domains[:10]],
+        *[
+            f"  - {item.domain}: {item.backlinks} links, authority {item.authority}"
+            for item in result.referring_domains[:10]
+        ],
         "",
         "Top anchors:",
         *[f"  - {anchor}: {count}" for anchor, count in list(result.anchors.items())[:10]],
     ]
     if result.new_lost_history:
-        lines.extend(["", "New/lost history:", *[f"  - {p.date}: +{p.new_links} / -{p.lost_links}" for p in result.new_lost_history[-12:]]])
+        lines.extend(
+            [
+                "",
+                "New/lost history:",
+                *[f"  - {p.date}: +{p.new_links} / -{p.lost_links}" for p in result.new_lost_history[-12:]],
+            ]
+        )
     if result.warnings:
         lines.extend(["", *[f"Warning: {warning}" for warning in result.warnings]])
     click.echo("\n".join(lines))

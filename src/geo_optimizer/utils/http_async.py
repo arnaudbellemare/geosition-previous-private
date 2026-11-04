@@ -21,6 +21,7 @@ from geo_optimizer.utils.http import MAX_RESPONSE_SIZE, _pinning_ctx, _pinning_l
 # Maximum number of redirects to follow manually
 _MAX_REDIRECTS = 10
 
+
 def is_httpx_available() -> bool:
     """Check whether httpx is installed."""
     try:

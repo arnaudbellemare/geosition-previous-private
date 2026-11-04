@@ -401,7 +401,7 @@ def test_public_geo_discovery_points_to_production_platform(client):
     assert "https://geosition-web.onrender.com" not in robots.text
 
     assert llms.status_code == 200
-    assert "> Open-source Generative Engine Optimization" in llms.text
+    assert "> Source-available Generative Engine Optimization" in llms.text
     assert "[GEOSITION platform](https://geositionai.com/platform)" in llms.text
     assert "Primary Platform Flow" in llms.text
     assert "Copy Skill Files into an AI coding tool" in llms.text

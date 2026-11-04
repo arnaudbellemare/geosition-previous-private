@@ -16,7 +16,6 @@ class DecaySignal:
 
 
 @dataclass
-
 class ContentDecayResult:
     """Content decay prediction for a page (#383)."""
 
@@ -31,7 +30,6 @@ class ContentDecayResult:
 
 
 @dataclass
-
 class BotStats:
     """Statistics for a single AI bot from server logs (#227)."""
 
@@ -43,7 +41,6 @@ class BotStats:
 
 
 @dataclass
-
 class CrawledPage:
     """A page crawled by AI bots (#227)."""
 
@@ -53,7 +50,6 @@ class CrawledPage:
 
 
 @dataclass
-
 class LogAnalysisResult:
     """Server log analysis for AI crawler activity (#227)."""
 
@@ -71,7 +67,6 @@ class LogAnalysisResult:
 
 
 @dataclass
-
 class PlatformScore:
     """Readiness score for a specific AI platform (#228)."""
 
@@ -82,7 +77,6 @@ class PlatformScore:
 
 
 @dataclass
-
 class PlatformCitationResult:
     """Multi-platform citation readiness profile (#228)."""
 
@@ -94,7 +88,6 @@ class PlatformCitationResult:
 
 
 @dataclass
-
 class BrandSentimentResult:
     """Brand sentiment analysis from LLM responses (#378)."""
 
@@ -115,7 +108,6 @@ class BrandSentimentResult:
 
 
 @dataclass
-
 class AttributionSegment:
     """A segment of LLM response matched to source content (#375)."""
 
@@ -126,7 +118,6 @@ class AttributionSegment:
 
 
 @dataclass
-
 class CitationAttributionResult:
     """Citation attribution chain analysis (#375)."""
 
@@ -145,7 +136,6 @@ class CitationAttributionResult:
 
 
 @dataclass
-
 class TurnResult:
     """Result of a single conversation turn (#376)."""
 
@@ -157,7 +147,6 @@ class TurnResult:
 
 
 @dataclass
-
 class MultiTurnResult:
     """Multi-turn conversation persistence analysis (#376)."""
 
@@ -176,7 +165,6 @@ class MultiTurnResult:
 
 
 @dataclass
-
 class CitationMapEntry:
     """A single entry in the cross-platform citation map (#356)."""
 
@@ -189,7 +177,6 @@ class CitationMapEntry:
 
 
 @dataclass
-
 class CitationMapResult:
     """Cross-platform citation map aggregation (#356)."""
 
@@ -206,7 +193,6 @@ class CitationMapResult:
 
 
 @dataclass
-
 class PromptResult:
     """Result of executing a single prompt (#379)."""
 
@@ -219,7 +205,6 @@ class PromptResult:
 
 
 @dataclass
-
 class PromptLibraryResult:
     """Batch prompt execution results (#379)."""
 
@@ -237,7 +222,6 @@ class PromptLibraryResult:
 
 
 @dataclass
-
 class ContextWindowResult:
     """Context window utilization analysis (#370). Informational — does not affect GEO score."""
 
@@ -256,7 +240,6 @@ class ContextWindowResult:
 
 
 @dataclass
-
 class InstructionReadinessResult:
     """AI agent instruction following readiness (#371). Informational — does not affect GEO score."""
 

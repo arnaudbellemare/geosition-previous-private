@@ -12,6 +12,8 @@ import logging
 import time
 from urllib.parse import urljoin
 
+import requests
+
 # ─── Re-exports from split modules (backward compatibility, #402) ────────────
 from geo_optimizer.core.audit_ai_discovery import (
     _audit_ai_discovery_from_responses,
@@ -302,9 +304,9 @@ def _build_audit_result(
     tracking=None,  # v4.13: analytics / tracking presence
     indexability=None,  # v4.14: indexability conflict detection
     freshness=None,  # v4.14: freshness signals
-    indexnow=None,   # v4.10: IndexNow protocol readiness
-    aeo=None,        # v4.10: Answer Engine Optimization
-    sxo=None,        # v4.10: Search Experience Optimization
+    indexnow=None,  # v4.10: IndexNow protocol readiness
+    aeo=None,  # v4.10: Answer Engine Optimization
+    sxo=None,  # v4.10: Search Experience Optimization
 ) -> AuditResult:
     """Build AuditResult from sub-audits (fix #97: shared sync/async logic).
 
@@ -550,15 +552,11 @@ def _build_audit_result(
                 f"Remove it from: {effective_indexability.conflict_detail or 'meta robots / X-Robots-Tag'}."
             )
         elif effective_indexability.robots_meta_conflict:
-            recommendations.append(
-                f"⚠️ Indexability conflict: {effective_indexability.conflict_detail}"
-            )
+            recommendations.append(f"⚠️ Indexability conflict: {effective_indexability.conflict_detail}")
 
     # v4.14: Freshness conflict recommendations
     if effective_freshness.checked and effective_freshness.date_conflict:
-        recommendations.append(
-            f"Freshness conflict: {effective_freshness.conflict_detail}"
-        )
+        recommendations.append(f"Freshness conflict: {effective_freshness.conflict_detail}")
 
     # v4.14: llms.txt coverage gap recommendations
     if llms.found and llms.important_pages_missing:
@@ -573,7 +571,7 @@ def _build_audit_result(
         recommendations.append(
             "Add id= attributes to H2/H3 headings to enable section-level citations "
             f"(currently {int(content.heading_id_ratio * 100)}% of headings have anchors). "
-            "Example: <h2 id=\"pricing\">Pricing</h2>"
+            'Example: <h2 id="pricing">Pricing</h2>'
         )
 
     # Text-to-HTML ratio warning (< 10% = boilerplate-heavy / thin)
@@ -587,7 +585,7 @@ def _build_audit_result(
     # External nofollow warning
     if getattr(content, "all_external_nofollow", False):
         recommendations.append(
-            "⚠️ All outgoing external links carry rel=\"nofollow\" — AI citation engines cannot "
+            '⚠️ All outgoing external links carry rel="nofollow" — AI citation engines cannot '
             "follow these references to verify sourcing credibility. Remove nofollow from links "
             "to authoritative sources (studies, official docs, data providers)."
         )
@@ -596,7 +594,7 @@ def _build_audit_result(
         nf = content.external_nofollow_count
         recommendations.append(
             f"{nf} of {total_ext} external link{'s' if total_ext != 1 else ''} "
-            "carry rel=\"nofollow\". Consider removing nofollow from links to authoritative "
+            'carry rel="nofollow". Consider removing nofollow from links to authoritative '
             "sources so AI crawlers can follow and validate your citations."
         )
 
@@ -701,7 +699,7 @@ def run_full_audit(
         base_url = "https://" + base_url
 
     # Fetch homepage (with optional cache)
-    r: CachedResponse | None
+    r: CachedResponse | requests.Response | None
     err: str | None
     if use_cache:
         from geo_optimizer.utils.cache import FileCache

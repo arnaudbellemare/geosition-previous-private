@@ -45,15 +45,18 @@ def audit_marketing(
     if soup is None:
         return MarketingResult(checked=True)
 
-    copy_result     = audit_copywriting(soup, meta=meta, vertical=vertical, page_keyword=keyword or "")
+    copy_result = audit_copywriting(soup, meta=meta, vertical=vertical, page_keyword=keyword or "")
     strategy_result = audit_content_strategy(soup, base_url=base_url, schema=schema, vertical=vertical)
     presence_result = audit_ai_presence(soup, base_url=base_url, schema=schema)
 
     # Image SEO audit (no network requests — pure HTML analysis)
-    image_result: ImageAuditResult = audit_images(soup, base_url=base_url, page_keyword=keyword or "", vertical=vertical)
+    image_result: ImageAuditResult = audit_images(
+        soup, base_url=base_url, page_keyword=keyword or "", vertical=vertical
+    )
 
     # Media audit (lightweight — only HEAD requests for found assets)
     from geo_optimizer.core.audit_media import audit_media as _audit_media
+
     media_result: MediaResult = _audit_media(soup, base_url=base_url)
 
     # SERP competitor analysis (optional — network-heavy)
@@ -61,6 +64,7 @@ def audit_marketing(
     if run_serp or rival_urls:
         try:
             from geo_optimizer.core.audit_serp import audit_serp as _audit_serp
+
             serp_result = _audit_serp(
                 soup,
                 base_url=base_url,

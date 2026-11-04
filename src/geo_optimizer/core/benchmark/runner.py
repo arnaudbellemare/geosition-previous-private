@@ -245,6 +245,7 @@ def run_domain_benchmark(
         band=band,
         breakdown=breakdown,
         task_metrics=task_metrics,
+        provider_coverage=provider_coverage,
         competitor_matrix=matrix,
         page_coverage=page_coverage,
         task_gaps=task_gaps,

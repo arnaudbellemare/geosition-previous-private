@@ -6,6 +6,7 @@ import json
 import os
 from abc import ABC, abstractmethod
 from pathlib import Path
+from typing import cast
 
 from geo_optimizer.storage.paths import resolve_collection_home, s3_object_key
 
@@ -157,7 +158,7 @@ class S3ArtifactStore(ArtifactStore):
         bucket, _, key = remainder.partition("/")
         client = self._client()
         response = client.get_object(Bucket=bucket, Key=key)
-        return response["Body"].read().decode("utf-8")
+        return cast(str, response["Body"].read().decode("utf-8"))
 
 
 def get_artifact_store() -> ArtifactStore:

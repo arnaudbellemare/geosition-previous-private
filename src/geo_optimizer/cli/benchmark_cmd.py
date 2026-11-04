@@ -35,7 +35,7 @@ def _load_answers_file(path: Path) -> list[dict]:
         return list(payload["answers"])
     if isinstance(payload, list):
         return payload
-    raise click.UsageError("Answers file must be canonical v1, a list, or {\"answers\": [...]}")
+    raise click.UsageError('Answers file must be canonical v1, a list, or {"answers": [...]}')
 
 
 @click.group(name="benchmark")

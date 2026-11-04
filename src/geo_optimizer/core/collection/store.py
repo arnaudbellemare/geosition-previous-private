@@ -6,9 +6,13 @@ import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from geo_optimizer.storage.paths import resolve_collection_home
+
+if TYPE_CHECKING:
+    from geo_optimizer.storage.artifacts import ArtifactStore
 
 COLLECTION_HOME = resolve_collection_home()
 PARSER_VERSION = "1.0.0"
@@ -38,6 +42,7 @@ class CollectionArtifactStore:
         self.org_slug = org_slug
         self.base_dir = base_dir or COLLECTION_HOME
         self.base_dir.mkdir(parents=True, exist_ok=True)
+        self._remote: ArtifactStore | None = None
         try:
             from geo_optimizer.storage.artifacts import get_artifact_store
 

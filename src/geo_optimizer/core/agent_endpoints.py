@@ -28,11 +28,12 @@ from geo_optimizer.utils.http import fetch_url
 # Result types
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class AgentFile:
-    path: str          # e.g. "ai/tools.json"
-    content: str       # file content to write
-    description: str   # human-readable summary of what this file does
+    path: str  # e.g. "ai/tools.json"
+    content: str  # file content to write
+    description: str  # human-readable summary of what this file does
 
 
 @dataclass
@@ -59,13 +60,15 @@ class AgentReadinessResult:
 
     @property
     def endpoints_present(self) -> int:
-        return sum([
-            self.has_well_known_ai,
-            self.has_summary,
-            self.has_faq,
-            self.has_service,
-            self.has_tools,
-        ])
+        return sum(
+            [
+                self.has_well_known_ai,
+                self.has_summary,
+                self.has_faq,
+                self.has_service,
+                self.has_tools,
+            ]
+        )
 
     @property
     def agent_ready(self) -> bool:
@@ -75,6 +78,7 @@ class AgentReadinessResult:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _extract_site_name(base_url: str, html: str | None) -> str:
     if html:
@@ -86,10 +90,7 @@ def _extract_site_name(base_url: str, html: str | None) -> str:
 
 def _extract_description(html: str | None) -> str:
     if html:
-        m = re.search(
-            r'<meta\s+name=["\']description["\']\s+content=["\']([^"\']{10,300})["\']',
-            html, re.IGNORECASE
-        )
+        m = re.search(r'<meta\s+name=["\']description["\']\s+content=["\']([^"\']{10,300})["\']', html, re.IGNORECASE)
         if m:
             return m.group(1).strip()
     return "AI-powered website optimized for agent access."
@@ -97,6 +98,7 @@ def _extract_description(html: str | None) -> str:
 
 def _check_tools_endpoint(base_url: str) -> bool:
     from urllib.parse import urljoin
+
     r, err = fetch_url(urljoin(base_url, "/ai/tools.json"))
     return bool(r and not err and r.status_code == 200)
 
@@ -166,6 +168,7 @@ def _site_offers_agent_services(html: str | None, tools_json: str | None) -> boo
 # File generators
 # ---------------------------------------------------------------------------
 
+
 def _gen_well_known_ai(name: str, description: str, base_url: str) -> str:
     hostname = urlparse(base_url).hostname or base_url
     return f"""# AI Agent Declaration — {hostname}
@@ -183,30 +186,32 @@ contact: {base_url}/contact
 
 
 def _gen_summary(name: str, description: str, base_url: str) -> str:
-    return json.dumps({
-        "name": name,
-        "description": description,
-        "url": base_url,
-        "capabilities": [
-            "answer questions about services",
-            "provide contact information",
-            "explain pricing and process",
-        ],
-        "agent_endpoints": {
-            "tools": f"{base_url}/ai/tools.json",
-            "faq": f"{base_url}/ai/faq.json",
-            "service": f"{base_url}/ai/service.json",
+    return json.dumps(
+        {
+            "name": name,
+            "description": description,
+            "url": base_url,
+            "capabilities": [
+                "answer questions about services",
+                "provide contact information",
+                "explain pricing and process",
+            ],
+            "agent_endpoints": {
+                "tools": f"{base_url}/ai/tools.json",
+                "faq": f"{base_url}/ai/faq.json",
+                "service": f"{base_url}/ai/service.json",
+            },
+            "schema_version": "1.0",
         },
-        "schema_version": "1.0",
-    }, indent=2)
+        indent=2,
+    )
 
 
 def _gen_faq(name: str, base_url: str) -> str:
     faqs = [
         {
             "question": f"What does {name} do?",
-            "answer": f"{name} provides services accessible at {base_url}. "
-                      "Contact us for details about our offerings.",
+            "answer": f"{name} provides services accessible at {base_url}. Contact us for details about our offerings.",
         },
         {
             "question": "How can I get in touch?",
@@ -225,22 +230,25 @@ def _gen_faq(name: str, base_url: str) -> str:
 
 
 def _gen_service(name: str, description: str, base_url: str) -> str:
-    return json.dumps({
-        "name": name,
-        "description": description,
-        "url": base_url,
-        "serviceType": "General",
-        "capabilities": [
-            "information lookup",
-            "contact facilitation",
-            "service explanation",
-        ],
-        "endpoints": {
-            "tools": f"{base_url}/ai/tools.json",
-            "summary": f"{base_url}/ai/summary.json",
-            "faq": f"{base_url}/ai/faq.json",
+    return json.dumps(
+        {
+            "name": name,
+            "description": description,
+            "url": base_url,
+            "serviceType": "General",
+            "capabilities": [
+                "information lookup",
+                "contact facilitation",
+                "service explanation",
+            ],
+            "endpoints": {
+                "tools": f"{base_url}/ai/tools.json",
+                "summary": f"{base_url}/ai/summary.json",
+                "faq": f"{base_url}/ai/faq.json",
+            },
         },
-    }, indent=2)
+        indent=2,
+    )
 
 
 def _gen_tools(name: str, base_url: str) -> str:
@@ -339,6 +347,7 @@ if (window.registerTool) {{
 # Main entry point
 # ---------------------------------------------------------------------------
 
+
 def run_agent_endpoint_generator(url: str) -> AgentReadinessResult:
     """Audit agent readiness and generate all missing endpoint files.
 
@@ -362,6 +371,7 @@ def run_agent_endpoint_generator(url: str) -> AgentReadinessResult:
 
     # Fetch tools.json content for richer signal detection
     from urllib.parse import urljoin
+
     tools_r, _ = fetch_url(urljoin(base_url, "/ai/tools.json"))
     tools_json = tools_r.text if tools_r and tools_r.status_code == 200 else None
 
@@ -381,53 +391,67 @@ def run_agent_endpoint_generator(url: str) -> AgentReadinessResult:
 
     # Generate missing files
     if not discovery.has_well_known_ai:
-        result.files.append(AgentFile(
-            path=".well-known/ai.txt",
-            content=_gen_well_known_ai(name, description, base_url),
-            description="Agent declaration file — tells crawlers and agents who you are",
-        ))
+        result.files.append(
+            AgentFile(
+                path=".well-known/ai.txt",
+                content=_gen_well_known_ai(name, description, base_url),
+                description="Agent declaration file — tells crawlers and agents who you are",
+            )
+        )
 
     if not discovery.has_summary:
-        result.files.append(AgentFile(
-            path="ai/summary.json",
-            content=_gen_summary(name, description, base_url),
-            description="Machine-readable site identity for AI agents",
-        ))
+        result.files.append(
+            AgentFile(
+                path="ai/summary.json",
+                content=_gen_summary(name, description, base_url),
+                description="Machine-readable site identity for AI agents",
+            )
+        )
 
     if not discovery.has_faq:
-        result.files.append(AgentFile(
-            path="ai/faq.json",
-            content=_gen_faq(name, base_url),
-            description="FAQ answers agents can surface directly in responses",
-        ))
+        result.files.append(
+            AgentFile(
+                path="ai/faq.json",
+                content=_gen_faq(name, base_url),
+                description="FAQ answers agents can surface directly in responses",
+            )
+        )
 
     if not discovery.has_service:
-        result.files.append(AgentFile(
-            path="ai/service.json",
-            content=_gen_service(name, description, base_url),
-            description="Service capabilities declaration for agent tool selection",
-        ))
+        result.files.append(
+            AgentFile(
+                path="ai/service.json",
+                content=_gen_service(name, description, base_url),
+                description="Service capabilities declaration for agent tool selection",
+            )
+        )
 
     if not has_tools:
-        result.files.append(AgentFile(
-            path="ai/tools.json",
-            content=_gen_tools(name, base_url),
-            description="WebMCP tool definitions — makes your site callable as an AI tool",
-        ))
+        result.files.append(
+            AgentFile(
+                path="ai/tools.json",
+                content=_gen_tools(name, base_url),
+                description="WebMCP tool definitions — makes your site callable as an AI tool",
+            )
+        )
 
     # potentialAction JSON-LD — always useful for discoverability
-    result.snippets.append(AgentFile(
-        path="potentialAction JSON-LD snippet",
-        content=_gen_potential_action_snippet(name, base_url),
-        description="Add to your <head> — schema.org actions for agent discoverability",
-    ))
+    result.snippets.append(
+        AgentFile(
+            path="potentialAction JSON-LD snippet",
+            content=_gen_potential_action_snippet(name, base_url),
+            description="Add to your <head> — schema.org actions for agent discoverability",
+        )
+    )
 
     # WebMCP HTML snippet — only if the site actually exposes callable services
     if offers_agent_services:
-        result.snippets.append(AgentFile(
-            path="WebMCP HTML snippet",
-            content=_gen_webmcp_snippet(name, base_url),
-            description="Add to your layout — registerTool() + toolname attributes for browser agents",
-        ))
+        result.snippets.append(
+            AgentFile(
+                path="WebMCP HTML snippet",
+                content=_gen_webmcp_snippet(name, base_url),
+                description="Add to your layout — registerTool() + toolname attributes for browser agents",
+            )
+        )
 
     return result

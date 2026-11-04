@@ -25,9 +25,9 @@ _QUESTION_STARTS = re.compile(
     r"^\s*(what|who|why|when|where|how|can|is|are|does|do|will|should|which|was|were)\b",
     re.IGNORECASE,
 )
-_ANSWER_TARGET_MIN = 40   # words — too short = not useful
-_ANSWER_TARGET_MAX = 60   # words — too long = won't be picked as paragraph snippet
-_LIST_SNIPPET_MIN = 3     # minimum list items for list-snippet eligibility
+_ANSWER_TARGET_MIN = 40  # words — too short = not useful
+_ANSWER_TARGET_MAX = 60  # words — too long = won't be picked as paragraph snippet
+_LIST_SNIPPET_MIN = 3  # minimum list items for list-snippet eligibility
 
 
 def _schema_objects(schema_result) -> list[dict]:
@@ -112,11 +112,13 @@ def _audit_featured_snippet(soup, result: AEOResult) -> None:
                 result.has_table_snippet_candidate = True
                 break
 
-    result.featured_snippet_score = sum([
-        result.has_paragraph_snippet_candidate,
-        result.has_list_snippet_candidate,
-        result.has_table_snippet_candidate,
-    ])
+    result.featured_snippet_score = sum(
+        [
+            result.has_paragraph_snippet_candidate,
+            result.has_list_snippet_candidate,
+            result.has_table_snippet_candidate,
+        ]
+    )
 
 
 # ─── People Also Ask ─────────────────────────────────────────────────────────
@@ -150,18 +152,19 @@ def _audit_paa(soup, schema_result, result: AEOResult) -> None:
         result.has_faq_schema = faq_count >= 2
 
     # Coverage: question types present (what/how/why/when/can/is)
-    all_heading_text = " ".join(
-        t.get_text(strip=True) for t in body.find_all(["h2", "h3"])
-    ).lower()
-    covered = {w for w in ["what", "how", "why", "when", "can", "is", "are"]
-               if re.search(rf"\b{w}\b", all_heading_text)}
+    all_heading_text = " ".join(t.get_text(strip=True) for t in body.find_all(["h2", "h3"])).lower()
+    covered = {
+        w for w in ["what", "how", "why", "when", "can", "is", "are"] if re.search(rf"\b{w}\b", all_heading_text)
+    }
     result.paa_question_types_covered = sorted(covered)
 
-    result.paa_score = sum([
-        result.has_question_headings,
-        result.has_faq_schema,
-        bool(len(covered) >= 2),
-    ])
+    result.paa_score = sum(
+        [
+            result.has_question_headings,
+            result.has_faq_schema,
+            bool(len(covered) >= 2),
+        ]
+    )
 
 
 # ─── Knowledge Panel ─────────────────────────────────────────────────────────
@@ -180,10 +183,7 @@ def _audit_knowledge_panel(soup, schema_result, brand_entity_result, result: AEO
                 sa = [sa]
             same_as_links.extend(str(link) for link in sa)
 
-    authoritative_count = sum(
-        1 for link in same_as_links
-        if any(d in link for d in authoritative_domains)
-    )
+    authoritative_count = sum(1 for link in same_as_links if any(d in link for d in authoritative_domains))
     result.kg_same_as_count = len(same_as_links)
     result.kg_authoritative_same_as = authoritative_count
     result.has_wikidata_link = any("wikidata.org" in link for link in same_as_links)
@@ -209,12 +209,14 @@ def _audit_knowledge_panel(soup, schema_result, brand_entity_result, result: AEO
                 result.has_founder_entity = True
                 break
 
-    result.knowledge_panel_score = sum([
-        result.has_wikidata_link or result.has_wikipedia_link,
-        result.has_nap_consistency,
-        bool(authoritative_count >= 1),
-        result.has_founder_entity,
-    ])
+    result.knowledge_panel_score = sum(
+        [
+            result.has_wikidata_link or result.has_wikipedia_link,
+            result.has_nap_consistency,
+            bool(authoritative_count >= 1),
+            result.has_founder_entity,
+        ]
+    )
 
 
 # ─── Recommendations ─────────────────────────────────────────────────────────

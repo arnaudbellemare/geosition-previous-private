@@ -70,4 +70,3 @@ def orchestrate_cmd(
             lines.extend([f"  - {e}" for e in result.errors])
         lines.extend(["", REPO_SEO_PROGRAM_FOOTER])
         click.echo("\n".join(lines))
-

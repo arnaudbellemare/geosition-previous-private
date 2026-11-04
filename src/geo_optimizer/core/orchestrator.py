@@ -124,7 +124,10 @@ def _run_content_job(url: str) -> dict:
     content = analyze_content_workflow_url(url)
     if content.error:
         return {"summary": f"Content error: {content.error}", "recommendations": []}
-    return {"summary": f"Content recommendations: {len(content.recommendations)}", "recommendations": content.recommendations}
+    return {
+        "summary": f"Content recommendations: {len(content.recommendations)}",
+        "recommendations": content.recommendations,
+    }
 
 
 def _run_links_job(sitemap: str, max_pages: int) -> dict:
@@ -132,4 +135,3 @@ def _run_links_job(sitemap: str, max_pages: int) -> dict:
     if links.error:
         return {"summary": f"Links error: {links.error}", "orphans": []}
     return {"summary": f"Orphans: {len(links.orphan_pages)}", "orphans": links.orphan_pages}
-

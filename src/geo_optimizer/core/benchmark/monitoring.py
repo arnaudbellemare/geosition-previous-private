@@ -50,13 +50,9 @@ def build_citation_share_summary(
 
     denominator = float(sample_size or 1)
     competitor_domains = sorted(set(cited_by_domain) | set(mentioned_by_domain))
-    competitor_citation_rates = {
-        domain: cited_by_domain.get(domain, 0) / denominator
-        for domain in competitor_domains
-    }
+    competitor_citation_rates = {domain: cited_by_domain.get(domain, 0) / denominator for domain in competitor_domains}
     competitor_mention_rates = {
-        domain: mentioned_by_domain.get(domain, 0) / denominator
-        for domain in competitor_domains
+        domain: mentioned_by_domain.get(domain, 0) / denominator for domain in competitor_domains
     }
 
     return CitationShareSummary(

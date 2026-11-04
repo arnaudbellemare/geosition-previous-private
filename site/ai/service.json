@@ -1,6 +1,6 @@
 {
   "name": "GEOSITION",
-  "description": "Open-source AI search visibility audit and optimization toolkit",
+  "description": "Source-available AI search visibility audit and optimization toolkit",
   "capabilities": [
     "Audit website GEO score (0-100) across 8 categories",
     "Auto-generate fix files (robots.txt, llms.txt, schema, meta)",
@@ -14,5 +14,5 @@
   "installation": "pip install geosition",
   "documentation": "https://arnaudbellemare.github.io/geosition/",
   "repository": "https://github.com/arnaudbellemare/geosition",
-  "license": "MIT"
+  "license": "MIT with OpenAI/Anthropic rider"
 }

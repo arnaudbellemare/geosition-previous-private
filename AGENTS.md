@@ -2,12 +2,12 @@
 
 ## Project Context
 
-GEO Optimizer is an open-source Python toolkit for Generative Engine Optimization. It audits and improves websites so they are more discoverable and citable by AI search engines such as ChatGPT, Perplexity, Claude, and Gemini.
+GEO Optimizer is a source-available Python toolkit for Generative Engine Optimization. It audits and improves websites so they are more discoverable and citable by AI search engines such as ChatGPT, Perplexity, Claude, and Gemini.
 
 Current project shape:
 - Python package with CLI commands, core audit/fix logic, FastAPI web demo, and MCP server support
 - Vendored `apps/geo-aeo-tracker/`: Next.js local-first AI visibility dashboard (Bright Data + OpenRouter + optional Supabase)
-- MIT licensed
+- MIT-based license with an OpenAI/Anthropic rider; see `LICENSE`
 - Python 3.9+ compatibility is required
 
 Primary user-facing surfaces:

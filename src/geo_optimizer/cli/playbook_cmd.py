@@ -26,8 +26,8 @@ def playbook_cmd(list_mode: bool, name: str | None, output_format: str, output_f
             text = json.dumps([asdict(x) for x in payload], indent=2, ensure_ascii=False)
         else:
             lines = ["📚 PLAYBOOK LIBRARY", "=" * 64]
-            for pb in payload:
-                lines.append(f"- {pb.name} [{pb.category}] — {pb.description}")
+            for item in payload:
+                lines.append(f"- {item.name} [{item.category}] — {item.description}")
             text = "\n".join(lines)
     else:
         pb = get_playbook(name or "")
@@ -54,4 +54,3 @@ def playbook_cmd(list_mode: bool, name: str | None, output_format: str, output_f
         click.echo(f"✅ Report written to: {output_file}")
     else:
         click.echo(text)
-

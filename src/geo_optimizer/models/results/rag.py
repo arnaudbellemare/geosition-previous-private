@@ -23,7 +23,6 @@ class RagChunkResult:
 
 
 @dataclass
-
 class QueryScore:
     """Per-query similarity score from embedding proximity analysis."""
 
@@ -32,7 +31,6 @@ class QueryScore:
 
 
 @dataclass
-
 class EmbeddingProximityResult:
     """Embedding-based RAG retrieval simulation (#354)."""
 
@@ -50,7 +48,6 @@ class EmbeddingProximityResult:
 
 
 @dataclass
-
 class PageTermExtract:
     """Terminology extracted from a single page for cross-page analysis (#253)."""
 
@@ -64,7 +61,6 @@ class PageTermExtract:
 
 
 @dataclass
-
 class CoherenceIssue:
     """A single cross-page coherence problem (#253)."""
 
@@ -76,7 +72,6 @@ class CoherenceIssue:
 
 
 @dataclass
-
 class SemanticCoherenceResult:
     """Aggregated cross-page semantic coherence analysis (#253)."""
 

@@ -28,7 +28,7 @@ def _build_marketing_actions(
                 key="rewrite_h1",
                 title="Rewrite H1 to be outcome-focused",
                 why=f'Current H1 "{copy_result.h1_text[:40] or "(none)"}" is generic — '
-                    "visitors can't tell what you do in 5 seconds.",
+                "visitors can't tell what you do in 5 seconds.",
                 skill="copywriting",
                 impact="high",
                 effort="low",
@@ -84,7 +84,7 @@ def _build_marketing_actions(
                 key="benefit_language",
                 title="Rewrite copy from 'we-focused' to 'you-focused' language",
                 why=f"Copy is {round((1 - copy_result.benefit_ratio) * 100)}% feature-focused. "
-                    "Customers buy outcomes, not features.",
+                "Customers buy outcomes, not features.",
                 skill="copywriting",
                 impact="medium",
                 effort="medium",
@@ -100,7 +100,7 @@ def _build_marketing_actions(
                 key="comparison_page",
                 title="Create a '[Your brand] vs [Top competitor]' comparison page",
                 why="Comparison content captures 33% of AI citations in competitive queries "
-                    "and drives high-intent visitors already evaluating options.",
+                "and drives high-intent visitors already evaluating options.",
                 skill="competitor-alternatives",
                 impact="high",
                 effort="medium",
@@ -115,7 +115,7 @@ def _build_marketing_actions(
                 key="numbers_proof",
                 title="Add quantified social proof (customer count, results stats)",
                 why="Specific numbers boost AI citation probability by +37% and lift conversion. "
-                    "'100+ properties managed' beats 'trusted by many clients'.",
+                "'100+ properties managed' beats 'trusted by many clients'.",
                 skill="copywriting",
                 impact="high",
                 effort="low",
@@ -130,7 +130,7 @@ def _build_marketing_actions(
                 key="add_faq",
                 title="Add FAQ section with FAQPage schema",
                 why="FAQ blocks are directly extracted by Google AI Overviews and Perplexity. "
-                    "Each Q&A becomes a standalone citation target.",
+                "Each Q&A becomes a standalone citation target.",
                 skill="schema-markup",
                 impact="medium",
                 effort="low",
@@ -145,7 +145,7 @@ def _build_marketing_actions(
                 key="pricing_page",
                 title="Create a /pricing or /plans page",
                 why="Hidden pricing causes drop-off and prevents AI agents from recommending you "
-                    "when comparing products on behalf of users.",
+                "when comparing products on behalf of users.",
                 skill="pricing-strategy",
                 impact="medium",
                 effort="medium",
@@ -160,7 +160,7 @@ def _build_marketing_actions(
                 key="launch_blog",
                 title="Launch content blog with 5 high-intent articles",
                 why="Each blog article creates an independent AI citation surface. "
-                    "Without a blog, your entire AI visibility depends on the homepage alone.",
+                "Without a blog, your entire AI visibility depends on the homepage alone.",
                 skill="content-strategy",
                 impact="high",
                 effort="high",
@@ -175,7 +175,7 @@ def _build_marketing_actions(
                 key="email_capture",
                 title="Add email capture / lead magnet",
                 why="AI-referred visitors who aren't ready to book need a lower-commitment offer. "
-                    "A free guide or checklist captures them before they bounce.",
+                "A free guide or checklist captures them before they bounce.",
                 skill="lead-magnets",
                 impact="medium",
                 effort="medium",
@@ -192,7 +192,7 @@ def _build_marketing_actions(
                     key="unblock_ai_bots",
                     title=f"Unblock AI crawlers in robots.txt ({', '.join(presence_result.blocked_ai_bots[:3])})",
                     why="Blocked AI bots cannot index or cite your content on any AI platform. "
-                        "This is a zero-traffic switch — every blocked bot = zero citations on that platform.",
+                    "This is a zero-traffic switch — every blocked bot = zero citations on that platform.",
                     skill="ai-seo",
                     impact="high",
                     effort="low",
@@ -207,7 +207,7 @@ def _build_marketing_actions(
                     key="add_definition_block",
                     title="Add a definition sentence in the first 300 words",
                     why="AI systems extract '[Service] is [definition]' sentences for 'what is X' queries. "
-                        "Without a definition block, you won't appear for definitional AI Overviews.",
+                    "Without a definition block, you won't appear for definitional AI Overviews.",
                     skill="ai-seo",
                     impact="high",
                     effort="low",
@@ -222,7 +222,7 @@ def _build_marketing_actions(
                     key="attribute_statistics",
                     title=f"Add source attribution to {presence_result.unattributed_stat_count} statistic(s)",
                     why="Unattributed numbers are less citable — AI systems can't verify them. "
-                        "'X% of customers' → 'According to [Source] (2024), X% of customers'.",
+                    "'X% of customers' → 'According to [Source] (2024), X% of customers'.",
                     skill="ai-seo",
                     impact="medium",
                     effort="low",
@@ -237,7 +237,7 @@ def _build_marketing_actions(
                     key="fix_js_rendering",
                     title="Server-render core content (page is JS-heavy, AI crawlers can't read it)",
                     why="AI crawlers (GPTBot, ClaudeBot, PerplexityBot) don't execute JavaScript. "
-                        "Content only visible after JS runs is invisible to AI search engines.",
+                    "Content only visible after JS runs is invisible to AI search engines.",
                     skill="ai-seo",
                     impact="high",
                     effort="high",
@@ -252,7 +252,7 @@ def _build_marketing_actions(
                     key="location_pages",
                     title="Create location-specific service pages (/[service]-montreal/, etc.)",
                     why="The programmatic-seo Locations playbook: each service×city page captures "
-                        "'[service] in [city]' searches and is an independent AI citation target.",
+                    "'[service] in [city]' searches and is an independent AI citation target.",
                     skill="programmatic-seo",
                     impact="medium",
                     effort="medium",
@@ -267,7 +267,7 @@ def _build_marketing_actions(
                     key="org_sameas",
                     title="Add sameAs links to Organization schema (LinkedIn, Google Business, Wikidata)",
                     why="sameAs links connect your entity across the web — AI systems use this for "
-                        "entity recognition, making you more citable in brand and industry queries.",
+                    "entity recognition, making you more citable in brand and industry queries.",
                     skill="schema-markup",
                     impact="medium",
                     effort="low",
@@ -284,7 +284,7 @@ def _build_marketing_actions(
                     key="compress_videos",
                     title=f"Compress {media_result.large_videos} video(s) for mobile (H.264 MP4, < 3 MB)",
                     why="Large video files cause slow load times on mobile. iOS/Android users bounce if video "
-                        "takes > 3 s to start. Target H.264 MP4 at 720p/30fps, CRF 23.",
+                    "takes > 3 s to start. Target H.264 MP4 at 720p/30fps, CRF 23.",
                     skill="media-optimization",
                     impact="high",
                     effort="medium",
@@ -298,7 +298,7 @@ def _build_marketing_actions(
                     key="add_video_poster",
                     title=f"Add poster thumbnail to {media_result.missing_poster} video(s)",
                     why="Without poster=, mobile browsers show a blank black frame until video loads. "
-                        "A good thumbnail increases play rate by 30%.",
+                    "A good thumbnail increases play rate by 30%.",
                     skill="media-optimization",
                     impact="medium",
                     effort="low",
@@ -312,7 +312,7 @@ def _build_marketing_actions(
                     key="fix_autoplay",
                     title=f"Add muted attribute to {media_result.autoplay_unmuted} autoplay video(s)",
                     why="iOS and Android block unmuted autoplay — the video silently fails to play. "
-                        "Add muted and playsinline attributes.",
+                    "Add muted and playsinline attributes.",
                     skill="media-optimization",
                     impact="high",
                     effort="low",
@@ -343,7 +343,7 @@ def _build_marketing_actions(
                     key="add_statistics",
                     title="Add data and statistics with source citations",
                     why=f"Statistics score is {stat_score}/100. "
-                        "Adding cited stats boosts AI visibility by +37% (Princeton GEO study).",
+                    "Adding cited stats boosts AI visibility by +37% (Princeton GEO study).",
                     skill="ai-seo",
                     impact="high",
                     effort="medium",
@@ -353,8 +353,8 @@ def _build_marketing_actions(
             )
 
     # Sort: high impact first, then low effort first, then priority
-    _impact_rank   = {"high": 3, "medium": 2, "low": 1}
-    _effort_rank   = {"low": 3, "medium": 2, "high": 1}
+    _impact_rank = {"high": 3, "medium": 2, "low": 1}
+    _effort_rank = {"low": 3, "medium": 2, "high": 1}
     _priority_rank = {"P1": 3, "P2": 2, "P3": 1}
     actions.sort(
         key=lambda a: (
@@ -367,6 +367,7 @@ def _build_marketing_actions(
 
     return actions[:12]  # top 12 actions
 
+
 def _compute_bonus(conversion=None, citability=None) -> int:
     """Compute bonus points from conversion + citability cross-reference."""
     score = 0
@@ -376,6 +377,7 @@ def _compute_bonus(conversion=None, citability=None) -> int:
         cit = getattr(citability, "score", 0)
         score += min(50, int(cit / 2))  # citability 0-100 → 0-50 bonus
     return min(100, score)
+
 
 def _compute_copy_score(
     h1_is_generic: bool,
@@ -413,6 +415,7 @@ def _compute_copy_score(
         score += 5
 
     return min(100, score)
+
 
 def _compute_strategy_score(
     has_blog: bool,

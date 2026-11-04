@@ -234,7 +234,9 @@ def score_serp_crowdedness(
     """Compute a 0-100 SERP crowdedness score."""
     features = serp_features or []
     unique_domains = len(set(competitor_domains))
-    score = min(35, organic_results * 3) + min(25, unique_domains * 4) + min(25, len(features) * 6) + min(15, ads_count * 5)
+    score = (
+        min(35, organic_results * 3) + min(25, unique_domains * 4) + min(25, len(features) * 6) + min(15, ads_count * 5)
+    )
     if score >= 75:
         label = "very crowded"
     elif score >= 50:
@@ -319,9 +321,15 @@ class LocalDomainAnalysisProvider:
             comp_domain = _domain_from_url(comp_url)
             comp_authority = _estimate_authority(comp_domain, None, 0)
             comp_results.append(
-                DomainCompetitor(domain=comp_domain, overlap_keywords=max(1, len(ranked) // 3), authority=comp_authority)
+                DomainCompetitor(
+                    domain=comp_domain, overlap_keywords=max(1, len(ranked) // 3), authority=comp_authority
+                )
             )
-            for metric in [_estimate_keyword_metric(f"{ranked[0].keyword} {suffix}") for suffix in ("pricing", "alternatives") if ranked]:
+            for metric in [
+                _estimate_keyword_metric(f"{ranked[0].keyword} {suffix}")
+                for suffix in ("pricing", "alternatives")
+                if ranked
+            ]:
                 gap_results.append(
                     KeywordGap(
                         keyword=metric.keyword,
@@ -425,11 +433,7 @@ class LocalBacklinkDiscoveryProvider:
     def analyze(self, domain: str) -> BacklinkAnalysisResult:
         """Return candidate backlink records found from off-site domain mentions."""
         target = domain.lower().replace("www.", "")
-        search_url = (
-            "https://html.duckduckgo.com/html/?q="
-            + quote_plus(f'"{target}" -site:{target}')
-            + "&kl=us-en"
-        )
+        search_url = "https://html.duckduckgo.com/html/?q=" + quote_plus(f'"{target}" -site:{target}') + "&kl=us-en"
         response, err = fetch_url(search_url, timeout=15)
         if err or response is None:
             empty = EmptyBacklinkProvider().analyze(domain)
@@ -591,21 +595,32 @@ class RankTracker:
 
     def snapshot_all(self, search_engine: str = "google") -> RankTrackingResult:
         """Fetch and store one rank snapshot for every tracked keyword."""
-        snapshots = [self.snapshot_keyword(item.keyword, item.url, search_engine=search_engine) for item in self.list_keywords()]
+        snapshots = [
+            self.snapshot_keyword(item.keyword, item.url, search_engine=search_engine) for item in self.list_keywords()
+        ]
         return self.analytics(snapshots=snapshots)
 
     def snapshot_keyword(self, keyword: str, url: str, search_engine: str = "google") -> RankSnapshot:
         """Fetch and store one rank snapshot for a keyword/URL pair."""
         domain = _domain_from_url(url)
         rank = _lookup_rank(keyword, domain)
-        snapshot = RankSnapshot(keyword=keyword, url=url, domain=domain, rank=rank, checked_at=_now(), search_engine=search_engine)
+        snapshot = RankSnapshot(
+            keyword=keyword, url=url, domain=domain, rank=rank, checked_at=_now(), search_engine=search_engine
+        )
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO rank_snapshots (keyword, url, domain, rank, checked_at, search_engine)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (snapshot.keyword, snapshot.url, snapshot.domain, snapshot.rank, snapshot.checked_at, snapshot.search_engine),
+                (
+                    snapshot.keyword,
+                    snapshot.url,
+                    snapshot.domain,
+                    snapshot.rank,
+                    snapshot.checked_at,
+                    snapshot.search_engine,
+                ),
             )
         return snapshot
 
@@ -670,11 +685,15 @@ def _run_pagespeed_lighthouse(url: str, api_key: str | None = None) -> Lighthous
         query += f"&key={quote_plus(api_key)}"
     response, err = fetch_url(query, timeout=30)
     if err or response is None:
-        return LighthouseResult(checked=False, url=url, provider="pagespeed", warnings=[err or "PageSpeed fetch failed"])
+        return LighthouseResult(
+            checked=False, url=url, provider="pagespeed", warnings=[err or "PageSpeed fetch failed"]
+        )
     try:
         data = response.json()
     except ValueError:
-        return LighthouseResult(checked=False, url=url, provider="pagespeed", warnings=["PageSpeed returned invalid JSON"])
+        return LighthouseResult(
+            checked=False, url=url, provider="pagespeed", warnings=["PageSpeed returned invalid JSON"]
+        )
     return _parse_lighthouse_json(url, data, provider="pagespeed")
 
 
@@ -742,7 +761,9 @@ def _parse_lighthouse_json(url: str, data: dict, provider: str) -> LighthouseRes
         ("cumulative-layout-shift", "Cumulative Layout Shift"),
     ):
         audit = audits.get(audit_id) or {}
-        metrics.append(LighthouseMetric(name=label, value=str(audit.get("displayValue") or ""), score=audit.get("score")))
+        metrics.append(
+            LighthouseMetric(name=label, value=str(audit.get("displayValue") or ""), score=audit.get("score"))
+        )
 
     page_load_ms = int((audits.get("interactive") or {}).get("numericValue") or 0)
     image_ms = int((audits.get("uses-optimized-images") or {}).get("numericValue") or 0)

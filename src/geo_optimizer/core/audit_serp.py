@@ -15,13 +15,22 @@ from __future__ import annotations
 import re
 import time
 import urllib.parse
+from typing import TypedDict, cast
 
 from geo_optimizer.models.results import SerpCompetitor, SerpResult
 
+
+class _SerpSearchResult(TypedDict):
+    rank: int
+    url: str
+    title: str
+    description: str
+
+
 # Google HTML search — Canadian locale, 10 results
-_GOOGLE_URL  = "https://www.google.ca/search?q={query}&num=10&hl=fr&gl=ca"
-_BING_URL    = "https://www.bing.com/search?q={query}&count=10&mkt=fr-CA"
-_DDG_URL     = "https://html.duckduckgo.com/html/?q={query}&kl=ca-en"
+_GOOGLE_URL = "https://www.google.ca/search?q={query}&num=10&hl=fr&gl=ca"
+_BING_URL = "https://www.bing.com/search?q={query}&count=10&mkt=fr-CA"
+_DDG_URL = "https://html.duckduckgo.com/html/?q={query}&kl=ca-en"
 
 _HEADERS = {
     "User-Agent": (
@@ -44,12 +53,33 @@ _HEADERS = {
 
 # Canadian cities for location page suggestions (comprehensive)
 _CA_CITIES = [
-    "Montreal", "Laval", "Longueuil", "Brossard", "Boucherville",
-    "Repentigny", "Terrebonne", "Saint-Jean-sur-Richelieu", "Blainville",
-    "Mirabel", "Mascouche", "Châteauguay", "Saint-Jérôme", "Varennes",
-    "Quebec City", "Levis", "Saguenay", "Sherbrooke", "Trois-Rivières",
-    "Ottawa", "Gatineau", "Toronto", "Calgary", "Edmonton", "Vancouver",
+    "Montreal",
+    "Laval",
+    "Longueuil",
+    "Brossard",
+    "Boucherville",
+    "Repentigny",
+    "Terrebonne",
+    "Saint-Jean-sur-Richelieu",
+    "Blainville",
+    "Mirabel",
+    "Mascouche",
+    "Châteauguay",
+    "Saint-Jérôme",
+    "Varennes",
+    "Quebec City",
+    "Levis",
+    "Saguenay",
+    "Sherbrooke",
+    "Trois-Rivières",
+    "Ottawa",
+    "Gatineau",
+    "Toronto",
+    "Calgary",
+    "Edmonton",
+    "Vancouver",
 ]
+
 
 # Slug-ify a city name for URL paths
 def _slugify(text: str) -> str:
@@ -78,29 +108,30 @@ def _extract_keyword(soup, result) -> str:
         if h1:
             h1_text = h1.get_text(strip=True)
             if len(h1_text) > 5:
-                return h1_text[:80]
+                return cast(str, h1_text[:80])
 
     # 3. Meta description first 60 chars
     if soup:
         meta = soup.find("meta", attrs={"name": "description"})
         if meta and meta.get("content"):
-            return meta["content"][:60].strip()
+            return cast(str, meta["content"][:60].strip())
 
     # 4. URL-derived fallback
     if hasattr(result, "url"):
         from urllib.parse import urlparse
+
         hostname = urlparse(result.url).hostname or ""
         return hostname.replace("www.", "").replace("-", " ")
 
     return ""
 
 
-def _parse_google(html: str) -> list[dict]:
+def _parse_google(html: str) -> list[_SerpSearchResult]:
     """Parse Google HTML search results page."""
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html, "html.parser")
-    results = []
+    results: list[_SerpSearchResult] = []
     rank = 0
 
     # Google organic results: <div class="g"> containing <a> with h3
@@ -110,7 +141,7 @@ def _parse_google(html: str) -> list[dict]:
             continue
 
         a_tag = div.find("a", href=True)
-        h3    = div.find("h3")
+        h3 = div.find("h3")
         if not a_tag or not h3:
             continue
 
@@ -123,29 +154,31 @@ def _parse_google(html: str) -> list[dict]:
         snippet = snippet_tag.get_text(strip=True)[:200] if snippet_tag else ""
 
         rank += 1
-        results.append({
-            "rank": rank,
-            "url": href,
-            "title": h3.get_text(strip=True),
-            "description": snippet,
-        })
+        results.append(
+            {
+                "rank": rank,
+                "url": href,
+                "title": h3.get_text(strip=True),
+                "description": snippet,
+            }
+        )
         if rank >= 10:
             break
 
     return results
 
 
-def _parse_bing(html: str) -> list[dict]:
+def _parse_bing(html: str) -> list[_SerpSearchResult]:
     """Parse Bing HTML search results page."""
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html, "html.parser")
-    results = []
+    results: list[_SerpSearchResult] = []
     rank = 0
 
     for li in soup.select("#b_results > li.b_algo"):
-        a_tag  = li.find("a", href=True)
-        h2     = li.find("h2")
+        a_tag = li.find("a", href=True)
+        h2 = li.find("h2")
         snippet = li.select_one(".b_caption p")
         if not a_tag or not h2:
             continue
@@ -153,33 +186,35 @@ def _parse_bing(html: str) -> list[dict]:
         if not href.startswith("http"):
             continue
         rank += 1
-        results.append({
-            "rank": rank,
-            "url": href,
-            "title": h2.get_text(strip=True),
-            "description": snippet.get_text(strip=True) if snippet else "",
-        })
+        results.append(
+            {
+                "rank": rank,
+                "url": href,
+                "title": h2.get_text(strip=True),
+                "description": snippet.get_text(strip=True) if snippet else "",
+            }
+        )
         if rank >= 10:
             break
 
     return results
 
 
-def _parse_ddg(html: str) -> list[dict]:
+def _parse_ddg(html: str) -> list[_SerpSearchResult]:
     """Parse DuckDuckGo HTML search results page (last-resort fallback)."""
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html, "html.parser")
-    results = []
+    results: list[_SerpSearchResult] = []
     rank = 0
 
     for div in soup.select(".result"):
         classes = div.get("class") or []
         if any("ad" in c for c in classes):
             continue
-        title_a  = div.select_one(".result__a")
+        title_a = div.select_one(".result__a")
         url_span = div.select_one(".result__url")
-        snippet  = div.select_one(".result__snippet")
+        snippet = div.select_one(".result__snippet")
         if not title_a:
             continue
 
@@ -197,19 +232,21 @@ def _parse_ddg(html: str) -> list[dict]:
             continue
 
         rank += 1
-        results.append({
-            "rank": rank,
-            "url": raw_url,
-            "title": title_a.get_text(strip=True),
-            "description": snippet.get_text(strip=True) if snippet else "",
-        })
+        results.append(
+            {
+                "rank": rank,
+                "url": raw_url,
+                "title": title_a.get_text(strip=True),
+                "description": snippet.get_text(strip=True) if snippet else "",
+            }
+        )
         if rank >= 10:
             break
 
     return results
 
 
-def _search_google(keyword: str) -> list[dict]:
+def _search_google(keyword: str) -> list[_SerpSearchResult]:
     """
     Fetch first-page results for the keyword.
     Engine priority: DuckDuckGo → Bing (with redirect resolution) → Google.
@@ -240,8 +277,8 @@ def _search_google(keyword: str) -> list[dict]:
         return ""
 
     engines = [
-        (_DDG_URL.format(query=query),    _parse_ddg,    "DuckDuckGo"),
-        (_BING_URL.format(query=query),   _parse_bing,   "Bing"),
+        (_DDG_URL.format(query=query), _parse_ddg, "DuckDuckGo"),
+        (_BING_URL.format(query=query), _parse_bing, "Bing"),
         (_GOOGLE_URL.format(query=query), _parse_google, "Google"),
     ]
 
@@ -305,6 +342,7 @@ def _analyze_competitor(rank: int, url: str, title: str, description: str) -> Se
             comp.has_schema = True
             types = []
             import json
+
             for tag in schema_tags:
                 try:
                     data = json.loads(tag.string or "")
@@ -337,12 +375,10 @@ def _analyze_competitor(rank: int, url: str, title: str, description: str) -> Se
 
         # Internal links (same domain)
         from urllib.parse import urlparse
+
         domain = urlparse(url).netloc
         links = soup.find_all("a", href=True)
-        comp.internal_links = sum(
-            1 for a in links
-            if urlparse(a["href"]).netloc in ("", domain)
-        )
+        comp.internal_links = sum(1 for a in links if urlparse(a["href"]).netloc in ("", domain))
 
         # Location-page signal: check for city/location patterns in internal links
         _loc_pattern = re.compile(r"/(?:location|locations|cities|villes|secteur)/", re.I)
@@ -424,6 +460,7 @@ def audit_serp(
             return serp
 
     # ── Path A: user-supplied competitor URLs (real Google ranking) ───────────
+    raw_results: list[_SerpSearchResult]
     if rival_urls:
         serp.search_engine = "Google (manual)"
         raw_results = [
@@ -476,13 +513,10 @@ def audit_serp(
             serp.your_word_count = len(body.get_text(separator=" ", strip=True).split())
 
     serp.word_count_gap = max(0, serp.avg_competitor_word_count - serp.your_word_count)
-    serp.avg_competitor_h2s = (
-        sum(c.h2_count for c in competitors) / len(competitors)
-        if competitors else 0.0
-    )
+    serp.avg_competitor_h2s = sum(c.h2_count for c in competitors) / len(competitors) if competitors else 0.0
     serp.competitors_with_schema = sum(1 for c in competitors if c.has_schema)
-    serp.competitors_with_faq    = sum(1 for c in competitors if c.has_faq)
-    serp.competitors_with_video  = sum(1 for c in competitors if c.has_video)
+    serp.competitors_with_faq = sum(1 for c in competitors if c.has_faq)
+    serp.competitors_with_video = sum(1 for c in competitors if c.has_video)
     serp.competitors_with_location_pages = sum(1 for c in competitors if c.has_location_pages)
 
     serp_features: list[str] = []
@@ -527,18 +561,44 @@ def audit_serp(
 
     # A competitor H2 is a "gap" when its key tokens don't appear in our page text
     _stop_words = {
-        "de", "du", "la", "le", "les", "des", "et", "en", "a", "au", "aux",
-        "par", "sur", "un", "une", "the", "of", "for", "in", "and", "or",
-        "our", "your", "nos", "votre", "vos", "comment", "how", "what",
-        "pourquoi", "why", "qui", "who",
+        "de",
+        "du",
+        "la",
+        "le",
+        "les",
+        "des",
+        "et",
+        "en",
+        "a",
+        "au",
+        "aux",
+        "par",
+        "sur",
+        "un",
+        "une",
+        "the",
+        "of",
+        "for",
+        "in",
+        "and",
+        "or",
+        "our",
+        "your",
+        "nos",
+        "votre",
+        "vos",
+        "comment",
+        "how",
+        "what",
+        "pourquoi",
+        "why",
+        "qui",
+        "who",
     }
 
     gaps: list[str] = []
     for h2 in all_h2_texts:
-        tokens = [
-            t.lower() for t in re.split(r"[\s\-–|,?!.]+", h2)
-            if len(t) >= 4 and t.lower() not in _stop_words
-        ]
+        tokens = [t.lower() for t in re.split(r"[\s\-–|,?!.]+", h2) if len(t) >= 4 and t.lower() not in _stop_words]
         if tokens and not any(t in your_text for t in tokens):
             gaps.append(h2)
         if len(gaps) >= 10:
@@ -555,9 +615,7 @@ def audit_serp(
         )
     if gaps:
         gap_examples = "; ".join(f'"{g}"' for g in gaps[:4])
-        p1_reqs.append(
-            f"Add H2 sections covering topics your competitors rank for but you don't: {gap_examples}."
-        )
+        p1_reqs.append(f"Add H2 sections covering topics your competitors rank for but you don't: {gap_examples}.")
     if serp.competitors_with_schema >= 6:
         p1_reqs.append(
             f"Implement structured data (schema.org) — {serp.competitors_with_schema}/10 "
@@ -605,7 +663,7 @@ def audit_serp(
 
     # 6. Suggestions
     serp.suggestions = [
-        f"Target keyword: \"{serp.keyword}\" — create dedicated, standalone content for this term.",
+        f'Target keyword: "{serp.keyword}" — create dedicated, standalone content for this term.',
         f"Aim for {serp.avg_competitor_word_count}+ words of structured content to match top competitors.",
         f"Add {round(serp.avg_competitor_h2s)} H2 sections minimum (competitor avg is {serp.avg_competitor_h2s:.1f}).",
     ]

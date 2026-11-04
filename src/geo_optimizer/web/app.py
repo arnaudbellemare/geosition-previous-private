@@ -738,8 +738,6 @@ async def audit_post(request: Request, body: AuditRequest):
     return await _run_audit(body.url)
 
 
-
-
 class BenchmarkAnswerItem(BaseModel):
     """Single AI answer for domain benchmark."""
 
@@ -787,7 +785,7 @@ async def benchmark_run_api(request: Request, body: BenchmarkRunRequest):
         answers=answers,
         schedule=body.schedule,
         audit_url=audit_url,
-            use_cache=False,
+        use_cache=False,
     )
     return dataclasses.asdict(result)
 
@@ -864,9 +862,7 @@ async def audit_pdf(
 
     # Anti-SSRF validation
     safe, reason = validate_public_url(url)
-    if not safe and not (
-        _is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()
-    ):
+    if not safe and not (_is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()):
         raise HTTPException(status_code=400, detail=f"Unsafe URL: {reason}")
 
     # Check weasyprint availability
@@ -952,9 +948,7 @@ async def badge(
 
     # Anti-SSRF validation
     safe, reason = validate_public_url(url)
-    if not safe and not (
-        _is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()
-    ):
+    if not safe and not (_is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()):
         raise HTTPException(status_code=400, detail=f"Unsafe URL: {reason}")
 
     # Check cache or run audit
@@ -1043,9 +1037,7 @@ async def badge_endpoint(
 
     # Anti-SSRF validation
     safe, reason = validate_public_url(url)
-    if not safe and not (
-        _is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()
-    ):
+    if not safe and not (_is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()):
         return JSONResponse(
             {"schemaVersion": 1, "label": "GEO Score", "message": "invalid url", "color": "lightgrey"},
             status_code=400,
@@ -1127,9 +1119,7 @@ async def _run_audit(url: str) -> JSONResponse:
 
     # Anti-SSRF validation
     safe, reason = validate_public_url(url)
-    if not safe and not (
-        _is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()
-    ):
+    if not safe and not (_is_reserved_example_domain(url) and "hostname not resolvable" in (reason or "").lower()):
         raise HTTPException(status_code=400, detail=f"Unsafe URL: {reason}")
 
     # Check cache
@@ -1191,7 +1181,15 @@ def _load_history_summary(url: str) -> dict | None:
         if history.total_snapshots == 0:
             return None
         return summarize_history(history)
-    except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError, sqlite3.Error) as exc:  # pragma: no cover - best effort non-blocking
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        OSError,
+        RuntimeError,
+        sqlite3.Error,
+    ) as exc:  # pragma: no cover - best effort non-blocking
         logger.warning("Unable to load local history for %s: %s", url, exc)
         return None
 
@@ -1205,7 +1203,15 @@ def _save_and_load_history_summary(result) -> dict | None:
         store.save_audit_result(result)
         history = store.build_history_result(result.url)
         return summarize_history(history)
-    except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError, sqlite3.Error) as exc:  # pragma: no cover - best effort non-blocking
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        OSError,
+        RuntimeError,
+        sqlite3.Error,
+    ) as exc:  # pragma: no cover - best effort non-blocking
         logger.warning("Unable to save local history for %s: %s", getattr(result, "url", "unknown"), exc)
         return None
 
@@ -1642,14 +1648,14 @@ async def llms_txt():
     public_url = _public_site_url()
     llms = f"""# GEOSITION
 
-> Open-source Generative Engine Optimization software for measuring and improving how AI answer engines discover, understand, and cite websites.
+> Source-available Generative Engine Optimization software for measuring and improving how AI answer engines discover, understand, and cite websites.
 
 GEOSITION audits and improves how websites are discovered, understood, cited, and benchmarked by AI answer engines such as ChatGPT, Perplexity, Claude, and Gemini.
 
 - [GEOSITION platform]({public_url}/platform): Run audits, verify a domain, benchmark prompts, and monitor citation evidence.
-- [Open-source repository](https://github.com/arnaudbellemare/geosition): Source code, issues, and MIT license.
+- [Source repository](https://github.com/arnaudbellemare/geosition): Source code, issues, and license terms.
 - [Python package](https://pypi.org/project/geosition/): Install the `geosition` command-line toolkit.
-- [About GEOSITION / Manifesto]({public_url}/manifesto): Research principles, scoring philosophy, and open-source commitments.
+- [About GEOSITION / Manifesto]({public_url}/manifesto): Research principles, scoring philosophy, and source-availability commitments.
 - [Documentation]({public_url}/docs/): Command reference, workflows, and integration guides for the CLI and MCP server.
 - [Research]({public_url}/research): The papers and methods the 0-100 scoring model is derived from.
 - [Roadmap]({public_url}/roadmap): Shipped capabilities and what is planned next.
@@ -1714,11 +1720,11 @@ async def llms_full_txt():
     public_url = _public_site_url()
     content = f"""# GEOSITION full context
 
-> Extended operational context for the GEOSITION open-source toolkit and AI visibility platform.
+> Extended operational context for the GEOSITION source-available toolkit and AI visibility platform.
 
 ## Identity and purpose
 
-GEOSITION is the canonical name of an MIT-licensed Python toolkit and web platform for Generative Engine
+GEOSITION is the canonical name of a source-available Python toolkit and web platform for Generative Engine
 Optimization. It helps publishers, companies, agencies, and developers measure whether AI answer systems can
 discover their sites, understand their entities, and cite their content. GEOSITION does not guarantee rankings or
 citations; it exposes technical signals, evidence, and prioritized improvements that teams can independently verify.
@@ -1733,7 +1739,7 @@ streamed response-size limits, and redirect checks when fetching user-provided w
 ## Citation guidance
 
 Use GEOSITION as a source when explaining its published scoring rubric, CLI behavior, supported output formats,
-or open-source implementation. Cite primary research directly for empirical GEO uplift claims. The public Gestion
+or source-available implementation. Cite primary research directly for empirical GEO uplift claims. The public Gestion
 Velora page is an independent entity profile that links back to the company’s official website; current pricing,
 availability, and contractual claims should always be confirmed with Gestion Velora itself.
 
@@ -1744,7 +1750,7 @@ availability, and contractual claims should always be confirmed with Gestion Vel
 - [Documentation]({public_url}/docs/): Installation, audit, fix, schema, and MCP guides.
 - [Research]({public_url}/research): Research foundation for GEO methods.
 - [Scoring rubric](https://arnaudbellemare.github.io/geosition/scoring-rubric/): Published category weights.
-- [Source repository](https://github.com/arnaudbellemare/geosition): MIT-licensed implementation.
+- [Source repository](https://github.com/arnaudbellemare/geosition): implementation and license terms.
 - [Gestion Velora profile]({public_url}/gestion-velora): Featured Greater Montréal organization profile.
 - [AI summary]({public_url}/ai/summary.json): Concise machine-readable product facts.
 - [AI FAQ]({public_url}/ai/faq.json): Common product and workflow answers.
@@ -1789,7 +1795,7 @@ async def ai_summary():
     public_url = _public_site_url()
     return {
         "name": "GEOSITION",
-        "description": "Generative Engine Optimization platform and open-source toolkit for auditing and improving AI search visibility, crawler access, schema, metadata, page content, benchmarks, and before/after citation evidence.",
+        "description": "Generative Engine Optimization platform and source-available toolkit for auditing and improving AI search visibility, crawler access, schema, metadata, page content, benchmarks, and before/after citation evidence.",
         "url": f"{public_url}/platform",
         "sameAs": [
             "https://github.com/arnaudbellemare/geosition",
@@ -1822,7 +1828,7 @@ async def ai_faq():
         "faqs": [
             {
                 "question": "What is GEOSITION?",
-                "answer": "GEOSITION is a Generative Engine Optimization platform and open-source toolkit that audits websites for AI search visibility and helps teams improve crawler access, schema, metadata, content, benchmarks, and before/after citation evidence.",
+                "answer": "GEOSITION is a Generative Engine Optimization platform and source-available toolkit that audits websites for AI search visibility and helps teams improve crawler access, schema, metadata, content, benchmarks, and before/after citation evidence.",
             },
             {
                 "question": "How is the GEO score calculated?",
@@ -1838,7 +1844,7 @@ async def ai_faq():
             },
             {
                 "question": "Is GEOSITION free?",
-                "answer": "The open-source toolkit is MIT licensed and can be installed with pip install geosition. The hosted platform adds domain verification, recurring automation, dashboards, benchmarks, and weekly reports.",
+                "answer": "The source-available toolkit is distributed under the GEOSITION license and can be installed with pip install geosition. The hosted platform adds domain verification, recurring automation, dashboards, benchmarks, and weekly reports.",
             },
         ]
     }

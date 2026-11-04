@@ -35,6 +35,7 @@ Informational check — does not affect GEO score.
 from __future__ import annotations
 
 import re
+from typing import cast
 from urllib.parse import urljoin, urlparse
 
 from geo_optimizer.core.audit_marketing.planning import _compute_copy_score, _compute_strategy_score
@@ -198,11 +199,11 @@ _DEFINITION_BLOCK_RE = re.compile(
 # Matches: "According to X", "Selon X", "(Source, 2024)", "X 2024 report"
 _ATTRIBUTED_STAT_RE = re.compile(
     r"(?:"
-    r"according\s+to\s+\w[\w\s,\.]{2,40}"       # "According to McKinsey"
-    r"|selon\s+[\wÀ-ÿ\s,'\.]{2,45}"             # "Selon la SCHL"
-    r"|d['\u2019]après\s+[\wÀ-ÿ\s,'\.]{2,45}"   # "D'après Statistique Canada"
-    r"|\w[\w\s]{2,30}\s+(?:found|reports?|shows?|states?)\s+that"   # "Gartner found that"
-    r"|\(\s*[\wÀ-ÿ\s]{2,35},?\s*\d{4}\s*\)"     # "(Princeton, 2024)", "(CMHC, 2023)"
+    r"according\s+to\s+\w[\w\s,\.]{2,40}"  # "According to McKinsey"
+    r"|selon\s+[\wÀ-ÿ\s,'\.]{2,45}"  # "Selon la SCHL"
+    r"|d['\u2019]après\s+[\wÀ-ÿ\s,'\.]{2,45}"  # "D'après Statistique Canada"
+    r"|\w[\w\s]{2,30}\s+(?:found|reports?|shows?|states?)\s+that"  # "Gartner found that"
+    r"|\(\s*[\wÀ-ÿ\s]{2,35},?\s*\d{4}\s*\)"  # "(Princeton, 2024)", "(CMHC, 2023)"
     r"|[\wÀ-ÿ\s]{2,30},?\s*\d{4}\s+(?:survey|study|report|research|sondage|étude|rapport)"
     r")",
     re.IGNORECASE,
@@ -253,39 +254,40 @@ def _is_property_marketing_context(vertical: str = "auto", page_keyword: str = "
         return True
     return bool(_IMAGE_KEYWORD_RE.search(f"{page_keyword} {text}".lower()))
 
+
 # ─── Industry membership / backlink trust patterns ────────────────────────────
 
 # Industry trust / membership signals — generic cross-vertical patterns
 # plus vertical-specific ones. The vertical-specific patterns are filtered
 # at runtime so the module never hard-codes a single industry.
 _MEMBERSHIP_GENERIC: list[tuple[str, str]] = [
-    ("BBB",              r"\bBBB\b|Better Business Bureau"),
+    ("BBB", r"\bBBB\b|Better Business Bureau"),
     ("Chambre de commerce", r"Chambre\s+de\s+commerce"),
-    ("ISO certified",    r"\bISO\s+\d{4,5}\b"),
+    ("ISO certified", r"\bISO\s+\d{4,5}\b"),
     ("Certified member", r"\bmembre\s+certifié\b|\bcertified\s+member\b"),
-    ("Accredited",       r"\baccrédité\b|\baccredited\b"),
+    ("Accredited", r"\baccrédité\b|\baccredited\b"),
 ]
 
 _MEMBERSHIP_BY_VERTICAL: dict[str, list[tuple[str, str]]] = {
     "real-estate-proptech": [
-        ("RGCQ",    r"\bRGCQ\b"),
-        ("CORPIQ",  r"\bCORPIQ\b"),
-        ("APCHQ",   r"\bAPCHQ\b"),
-        ("OACIQ",   r"\bOACIQ\b"),
-        ("ACI/CREA",r"\bACI\b|\bCREA\b"),
+        ("RGCQ", r"\bRGCQ\b"),
+        ("CORPIQ", r"\bCORPIQ\b"),
+        ("APCHQ", r"\bAPCHQ\b"),
+        ("OACIQ", r"\bOACIQ\b"),
+        ("ACI/CREA", r"\bACI\b|\bCREA\b"),
     ],
     "saas": [
-        ("SOC 2",   r"\bSOC\s*2\b"),
-        ("ISO 27001",r"\bISO\s*27001\b"),
-        ("GDPR",    r"\bGDPR\b"),
-        ("G2",      r"\bG2\s+(?:Crowd|Leader|Verified)\b"),
-        ("Capterra",r"\bCapterra\b"),
+        ("SOC 2", r"\bSOC\s*2\b"),
+        ("ISO 27001", r"\bISO\s*27001\b"),
+        ("GDPR", r"\bGDPR\b"),
+        ("G2", r"\bG2\s+(?:Crowd|Leader|Verified)\b"),
+        ("Capterra", r"\bCapterra\b"),
     ],
     "health": [
         ("Collège des médecins", r"Collège\s+des\s+médecins"),
-        ("RAMQ",    r"\bRAMQ\b"),
-        ("CMQ",     r"\bCMQ\b"),
-        ("OPQ",     r"\bOPQ\b"),
+        ("RAMQ", r"\bRAMQ\b"),
+        ("CMQ", r"\bCMQ\b"),
+        ("OPQ", r"\bOPQ\b"),
     ],
     "legal": [
         ("Barreau", r"\bBarreau\b"),
@@ -293,11 +295,11 @@ _MEMBERSHIP_BY_VERTICAL: dict[str, list[tuple[str, str]]] = {
     ],
     "e-commerce": [
         ("Shopify Partner", r"Shopify\s+(?:Partner|Expert|Plus)"),
-        ("PCI DSS",r"\bPCI\s+DSS\b"),
+        ("PCI DSS", r"\bPCI\s+DSS\b"),
         ("Visa/MC Verified", r"\bVerified\s+by\s+Visa\b|\bMastercard\s+SecureCode\b"),
     ],
     "restaurant": [
-        ("MAPAQ",   r"\bMAPAQ\b"),
+        ("MAPAQ", r"\bMAPAQ\b"),
         ("Health permit", r"permis\s+(?:de\s+)?santé|health\s+permit"),
     ],
     "generic": [],
@@ -321,6 +323,7 @@ _LOCATION_PATH_RE = re.compile(
     r"richmond-hill|oakville|burlington)(?:/[a-z-]+)?)",
     re.IGNORECASE,
 )
+
 
 def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str = "") -> CopywritingResult:
     """Analyse copywriting quality from HTML."""
@@ -350,7 +353,7 @@ def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str
             else "Launch weekly AI visibility reports without manual spreadsheets"
         )
         suggestions.append(
-            'Replace generic H1 with an outcome-focused headline: '
+            "Replace generic H1 with an outcome-focused headline: "
             '"[Verb] [desired outcome] without [pain point]" '
             f'— e.g. "{example}"'
         )
@@ -362,10 +365,7 @@ def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str
             if property_context
             else "See which AI answers cite your brand before competitors do"
         )
-        suggestions.append(
-            "Rewrite H1 to lead with the customer outcome. "
-            f'Instead of "{before}" → "{after}"'
-        )
+        suggestions.append(f'Rewrite H1 to lead with the customer outcome. Instead of "{before}" → "{after}"')
 
     # ── Value proposition above fold ──────────────────────────────────────────
     # Check first ~25 body tags for value prop language
@@ -383,9 +383,9 @@ def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str
     if not has_value_prop:
         issues.append("No clear value proposition found above the fold")
         suggestions.append(
-            'Add a sub-headline below your H1 that explains the value in one sentence: '
+            "Add a sub-headline below your H1 that explains the value in one sentence: "
             '"[Product] helps [audience] [achieve outcome] without [pain point]." '
-            'Keep it under 20 words — clarity beats cleverness.'
+            "Keep it under 20 words — clarity beats cleverness."
         )
 
     # ── CTA copy analysis ─────────────────────────────────────────────────────
@@ -402,21 +402,16 @@ def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str
             strong_ctas.append(text)
 
     if weak_ctas and not strong_ctas:
-        issues.append(
-            f"All CTAs use weak copy ({', '.join(weak_ctas[:3])}). "
-            'These don\'t communicate value.'
-        )
+        issues.append(f"All CTAs use weak copy ({', '.join(weak_ctas[:3])}). These don't communicate value.")
         suggestions.append(
-            'Replace weak CTAs with action + outcome copy. '
+            "Replace weak CTAs with action + outcome copy. "
             'Examples: "Get a Free Quote", "Book Your Consultation", '
             '"Start Managing for Free". The button should answer "what do I get?"'
         )
     elif weak_ctas:
-        issues.append(
-            f"Some CTAs still use weak copy: {', '.join(set(weak_ctas[:3]))}"
-        )
+        issues.append(f"Some CTAs still use weak copy: {', '.join(set(weak_ctas[:3]))}")
         suggestions.append(
-            f'Upgrade weak CTAs. You already have strong ones ({", ".join(strong_ctas[:2])}) '
+            f"Upgrade weak CTAs. You already have strong ones ({', '.join(strong_ctas[:2])}) "
             "— apply the same pattern everywhere."
         )
 
@@ -465,7 +460,7 @@ def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str
         h2_keyword_quality = "ai-focused"
         issues.append(
             f"{h2_generic_count}/{h2_count} H2s use generic/AI-optimised labels with no Google keyword value "
-            f"(e.g. \"{h2_texts[0][:50]}\"). Rewrite them around services and cities."
+            f'(e.g. "{h2_texts[0][:50]}"). Rewrite them around services and cities.'
         )
         examples = (
             '"Gestion de syndicat de copropriété Montréal", "Nos services de gestion locative", '
@@ -528,6 +523,7 @@ def audit_copywriting(soup, meta=None, vertical: str = "auto", page_keyword: str
         copy_score=score,
     )
 
+
 def _extract_page_keyword(soup) -> str:
     """Return the primary keyword tokens from the page title or H1."""
     if soup is None:
@@ -542,8 +538,9 @@ def _extract_page_keyword(soup) -> str:
     if h1:
         text = h1.get_text(strip=True)
         if len(text) > 5:
-            return text.lower()[:80]
+            return cast(str, text.lower()[:80])
     return ""
+
 
 def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str = "auto") -> ImageAuditResult:
     """Audit all <img> tags for SEO best practices.
@@ -567,11 +564,29 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str
     property_context = _is_property_marketing_context(vertical, page_keyword)
 
     # Build a small set of meaningful tokens from the page keyword for matching
-    _stop = {"de", "du", "la", "le", "les", "des", "et", "en", "a", "au",
-             "aux", "par", "sur", "un", "une", "the", "of", "for", "in", "and"}
-    page_kw_tokens: list[str] = [
-        t for t in re.split(r"[\s\-–|,]+", page_keyword) if len(t) >= 4 and t not in _stop
-    ]
+    _stop = {
+        "de",
+        "du",
+        "la",
+        "le",
+        "les",
+        "des",
+        "et",
+        "en",
+        "a",
+        "au",
+        "aux",
+        "par",
+        "sur",
+        "un",
+        "une",
+        "the",
+        "of",
+        "for",
+        "in",
+        "and",
+    }
+    page_kw_tokens: list[str] = [t for t in re.split(r"[\s\-–|,]+", page_keyword) if len(t) >= 4 and t not in _stop]
 
     from urllib.parse import urljoin, urlparse
 
@@ -585,9 +600,9 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str
     missing_dims = 0
     missing_lazy = 0
     generic_alt = 0
-    page_kw_alt = 0    # alt contains a page-specific keyword token
-    short_alt = 0      # non-empty alt < 10 chars
-    long_alt = 0       # alt > 125 chars
+    page_kw_alt = 0  # alt contains a page-specific keyword token
+    short_alt = 0  # non-empty alt < 10 chars
+    long_alt = 0  # alt > 125 chars
 
     for img in imgs:
         alt = img.get("alt")
@@ -658,12 +673,10 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str
     else:
         if missing_alt > 0:
             issues.append(
-                f"{missing_alt}/{total} image(s) missing alt text — "
-                "Google can't read images, only their alt text."
+                f"{missing_alt}/{total} image(s) missing alt text — Google can't read images, only their alt text."
             )
             suggestions.append(
-                'Add descriptive alt text to every image. Format: '
-                '"[what the image shows] — [brand or topic]".'
+                'Add descriptive alt text to every image. Format: "[what the image shows] — [brand or topic]".'
             )
         if property_context and keyword_filename == 0 and total > 0:
             issues.append(
@@ -702,14 +715,14 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str
                 "these provide no keyword signal to Google."
             )
             suggestions.append(
-                'Replace generic alts with descriptive keyword-rich text. '
+                "Replace generic alts with descriptive keyword-rich text. "
                 'Format: "[what the image shows] — [brand or topic]". '
                 'Bad: alt="photo". Good: alt="AI visibility benchmark dashboard — Acme".'
             )
         if page_kw_tokens and page_kw_alt == 0 and total > 0:
             kw_display = page_keyword[:60] if page_keyword else "page keyword"
             issues.append(
-                f"No images have alt text matching the page keyword (\"{kw_display}\") — "
+                f'No images have alt text matching the page keyword ("{kw_display}") — '
                 "alt text should reflect what is actually shown in the photo AND the page topic."
             )
             if page_kw_tokens:
@@ -756,6 +769,7 @@ def audit_images(soup, base_url: str = "", page_keyword: str = "", vertical: str
         image_score=score,
     )
 
+
 def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str = "generic") -> ContentStrategyResult:
     """Analyse content strategy signals from HTML."""
     body = soup.find("body")
@@ -786,7 +800,9 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
     has_blog = bool(blog_paths)
     blog_url = urljoin(base_url, blog_paths[0]) if blog_paths else ""
     # Count distinct /blog/* paths as article estimate
-    blog_articles = len({p for p in internal_paths if p.startswith(blog_paths[0]) and p != blog_paths[0]}) if blog_paths else 0
+    blog_articles = (
+        len({p for p in internal_paths if p.startswith(blog_paths[0]) and p != blog_paths[0]}) if blog_paths else 0
+    )
 
     if not has_blog:
         issues.append("No blog / content hub found")
@@ -909,14 +925,14 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
     local_business_has_geo = False
 
     import json as _json
+
     for script in soup.find_all("script", type="application/ld+json"):
         try:
             data = _json.loads(script.string or "")
             blocks = data if isinstance(data, list) else [data]
             for block in blocks:
                 btype = str(block.get("@type", ""))
-                if any(t in btype for t in ("LocalBusiness", "RealEstateAgent",
-                                             "ProfessionalService", "Organization")):
+                if any(t in btype for t in ("LocalBusiness", "RealEstateAgent", "ProfessionalService", "Organization")):
                     has_local_business_schema = True
                     if block.get("address") or block.get("streetAddress"):
                         local_business_has_address = True
@@ -935,7 +951,7 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
             "This is required for Google Maps, Local Pack, and Google Business Profile sync."
         )
         suggestions.append(
-            'Add LocalBusiness schema with full address, phone, hours and geo coordinates. '
+            "Add LocalBusiness schema with full address, phone, hours and geo coordinates. "
             'Example: {"@type":"LocalBusiness","name":"Acme Service Co",'
             '"address":{"@type":"PostalAddress","streetAddress":"...","addressLocality":"City"},'
             '"telephone":"+1-514-xxx-xxxx","openingHours":"Mo-Fr 09:00-17:00",'
@@ -1025,6 +1041,7 @@ def audit_content_strategy(soup, base_url: str = "", schema=None, vertical: str 
         suggestions=suggestions,
         content_score=score,
     )
+
 
 def audit_ai_presence(soup, base_url: str = "", schema=None) -> AIPresenceResult:
     """Check AI search presence signals from the ai-seo, schema-markup, and programmatic-seo skills.
@@ -1225,6 +1242,7 @@ def audit_ai_presence(soup, base_url: str = "", schema=None) -> AIPresenceResult
         presence_score=score,
     )
 
+
 def _check_robots_txt(base_url: str) -> tuple[bool, list[str]]:
     """Fetch robots.txt and return (fetched, list_of_blocked_ai_bot_names).
 
@@ -1258,7 +1276,7 @@ def _check_robots_txt(base_url: str) -> tuple[bool, list[str]]:
 
         lower = line.lower()
         if lower.startswith("user-agent:"):
-            agent = line[len("user-agent:"):].strip().lower()
+            agent = line[len("user-agent:") :].strip().lower()
             if group_has_rules:
                 current_agents = [agent]
                 group_has_rules = False
@@ -1266,41 +1284,33 @@ def _check_robots_txt(base_url: str) -> tuple[bool, list[str]]:
                 current_agents.append(agent)
             rules.setdefault(agent, [])
         elif lower.startswith("disallow:") and current_agents:
-            path = line[len("disallow:"):].strip()
+            path = line[len("disallow:") :].strip()
             for ag in current_agents:
                 rules.setdefault(ag, []).append(("disallow", path))
             group_has_rules = True
         elif lower.startswith("allow:") and current_agents:
-            path = line[len("allow:"):].strip()
+            path = line[len("allow:") :].strip()
             for ag in current_agents:
                 rules.setdefault(ag, []).append(("allow", path))
             group_has_rules = True
 
     # Does the wildcard block everything?
-    wildcard_blocks_root = any(
-        rt == "disallow" and path in ("/", "/*")
-        for rt, path in rules.get("*", [])
-    )
+    wildcard_blocks_root = any(rt == "disallow" and path in ("/", "/*") for rt, path in rules.get("*", []))
 
     blocked: list[str] = []
     for bot_name in _AI_BOTS:
         bot_lower = bot_name.lower()
         bot_rules = rules.get(bot_lower, [])
 
-        explicitly_blocked = any(
-            rt == "disallow" and path in ("/", "/*")
-            for rt, path in bot_rules
-        )
-        explicitly_allowed = any(
-            rt == "allow" and path in ("/", "/*", "")
-            for rt, path in bot_rules
-        )
+        explicitly_blocked = any(rt == "disallow" and path in ("/", "/*") for rt, path in bot_rules)
+        explicitly_allowed = any(rt == "allow" and path in ("/", "/*", "") for rt, path in bot_rules)
 
         # Blocked if: explicit block, or wildcard blocks all and no explicit allow
         if explicitly_blocked or (wildcard_blocks_root and not explicitly_allowed and not bot_rules):
             blocked.append(bot_name)
 
     return True, blocked
+
 
 def _compute_presence_score(
     robots_fetched: bool,
@@ -1347,11 +1357,13 @@ def _compute_presence_score(
 
     return min(100, score)
 
+
 def _get_above_fold_text(body) -> str:
     """Extract text from the first ~N top-level elements (above the fold heuristic)."""
     tags = [t for t in body.descendants if hasattr(t, "name") and t.name]
     sample = tags[:_ABOVE_FOLD_TAGS]
     return " ".join(t.get_text(strip=True) for t in sample if hasattr(t, "get_text"))
+
 
 def _check_faq_schema(soup, schema) -> bool:
     """Check for FAQPage schema in JSON-LD or SchemaResult."""

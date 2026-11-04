@@ -22,9 +22,9 @@ _VIDEO_EXTS = {".mp4", ".webm", ".ogv", ".mov", ".avi", ".mkv"}
 _AUDIO_EXTS = {".mp3", ".ogg", ".wav", ".aac", ".m4a", ".flac", ".opus"}
 
 # Threshold sizes for "large" warnings
-_VIDEO_MAX_BYTES        = 5 * 1024 * 1024   # 5 MB  (general)
-_VIDEO_MOBILE_MAX_BYTES = 3 * 1024 * 1024   # 3 MB  (mobile-targeted source)
-_AUDIO_MAX_BYTES        = 2 * 1024 * 1024   # 2 MB
+_VIDEO_MAX_BYTES = 5 * 1024 * 1024  # 5 MB  (general)
+_VIDEO_MOBILE_MAX_BYTES = 3 * 1024 * 1024  # 3 MB  (mobile-targeted source)
+_AUDIO_MAX_BYTES = 2 * 1024 * 1024  # 2 MB
 
 
 def _ext(url: str) -> str:
@@ -84,9 +84,7 @@ def audit_media(soup, base_url: str) -> MediaResult:
         sources = tag.find_all("source")
         asset.has_responsive_sources = any(s.get("media") for s in sources)
         asset.has_webm_source = any(
-            (s.get("type", "").lower() == "video/webm"
-             or _ext(s.get("src", "")).lower() == ".webm")
-            for s in sources
+            (s.get("type", "").lower() == "video/webm" or _ext(s.get("src", "")).lower() == ".webm") for s in sources
         )
 
         # Determine URL: src attr or first <source> child
@@ -105,18 +103,12 @@ def audit_media(soup, base_url: str) -> MediaResult:
 
         # Attributes
         asset.has_poster = bool(tag.get("poster", ""))
-        asset.autoplay_unmuted = (
-            tag.has_attr("autoplay") and not tag.has_attr("muted")
-        )
+        asset.autoplay_unmuted = tag.has_attr("autoplay") and not tag.has_attr("muted")
         asset.has_dimensions = bool(tag.get("width")) and bool(tag.get("height"))
 
         # loading="lazy" on video is non-standard but some browsers honour it;
         # also check for data-src (lazy libraries) or Intersection Observer pattern
-        asset.has_lazy_load = (
-            tag.get("loading") == "lazy"
-            or bool(tag.get("data-src"))
-            or bool(tag.get("data-lazy"))
-        )
+        asset.has_lazy_load = tag.get("loading") == "lazy" or bool(tag.get("data-src")) or bool(tag.get("data-lazy"))
 
         # Size check (only for absolute / resolvable URLs, skip data: URIs)
         if asset.url and not asset.url.startswith("data:"):
@@ -157,10 +149,7 @@ def audit_media(soup, base_url: str) -> MediaResult:
             asset.url = ""
             asset.format = "unknown"
 
-        asset.has_lazy_load = (
-            tag.get("loading") == "lazy"
-            or bool(tag.get("data-src"))
-        )
+        asset.has_lazy_load = tag.get("loading") == "lazy" or bool(tag.get("data-src"))
         asset.has_dimensions = True  # audio has no dimensions
 
         if asset.url and not asset.url.startswith("data:"):
@@ -198,7 +187,9 @@ def audit_media(soup, base_url: str) -> MediaResult:
     if result.video_count == 0 and result.audio_count == 0:
         # No media found — that's fine, but note it
         result.issues = []
-        result.suggestions = ["No video or audio detected. Adding a product demo video can increase conversion by 20-80%."]
+        result.suggestions = [
+            "No video or audio detected. Adding a product demo video can increase conversion by 20-80%."
+        ]
         result.media_score = 100
         return result
 

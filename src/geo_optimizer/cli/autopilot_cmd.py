@@ -57,9 +57,7 @@ def autopilot(url_arg, url_opt, repo_path, do_apply, max_cycles, vertical, marke
     """Run an autonomous GEO optimization cycle with actionable roadmap."""
     url = url_arg or url_opt
     if not url:
-        raise click.UsageError(
-            "URL required. Usage:\n\n  geo autopilot https://yoursite.com"
-        )
+        raise click.UsageError("URL required. Usage:\n\n  geo autopilot https://yoursite.com")
 
     from geo_optimizer.core.audit import run_full_audit
     from geo_optimizer.core.fixer import run_all_fixes

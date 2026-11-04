@@ -16,7 +16,6 @@ class VerticalSignal:
 
 
 @dataclass
-
 class VerticalAuditResult:
     """Business-facing readiness layer for local service verticals."""
 
@@ -39,7 +38,6 @@ class VerticalAuditResult:
 
 
 @dataclass
-
 class NextAction:
     """Prioritized execution item generated from score gaps."""
 
@@ -56,7 +54,6 @@ class NextAction:
 
 
 @dataclass
-
 class CopywritingResult:
     """Copywriting quality analysis — headline, value prop, CTAs, benefit language."""
 
@@ -78,8 +75,8 @@ class CopywritingResult:
     benefit_ratio: float = 0.0  # benefit / (benefit + feature), 0.0–1.0
     # H2 heading quality
     h2_count: int = 0
-    h2_keyword_quality: str = ""   # "good" | "generic" | "ai-focused"
-    h2_service_count: int = 0      # H2s containing real service/location keywords
+    h2_keyword_quality: str = ""  # "good" | "generic" | "ai-focused"
+    h2_service_count: int = 0  # H2s containing real service/location keywords
     h2_samples: list[str] = field(default_factory=list)  # first 5 H2 texts
     # Issues and suggestions
     issues: list[str] = field(default_factory=list)
@@ -88,26 +85,24 @@ class CopywritingResult:
 
 
 @dataclass
-
 class ImageAuditResult:
     """On-page image SEO audit."""
 
     checked: bool = False
     total_images: int = 0
-    images_missing_alt: int = 0          # <img> with no alt attribute
-    images_empty_alt: int = 0            # alt="" (decorative — ok if intentional)
-    images_keyword_alt: int = 0          # alt text contains service/location keyword
-    images_keyword_filename: int = 0     # filename contains service/location keyword
-    images_webp: int = 0                 # .webp format
+    images_missing_alt: int = 0  # <img> with no alt attribute
+    images_empty_alt: int = 0  # alt="" (decorative — ok if intentional)
+    images_keyword_alt: int = 0  # alt text contains service/location keyword
+    images_keyword_filename: int = 0  # filename contains service/location keyword
+    images_webp: int = 0  # .webp format
     images_missing_dimensions: int = 0  # missing width or height attribute
-    images_missing_lazy: int = 0        # missing loading="lazy"
+    images_missing_lazy: int = 0  # missing loading="lazy"
     issues: list[str] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)
-    image_score: int = 0                 # 0-100
+    image_score: int = 0  # 0-100
 
 
 @dataclass
-
 class ContentStrategyResult:
     """Content strategy signals — blog, FAQ, comparisons, pricing, lead capture."""
 
@@ -132,7 +127,7 @@ class ContentStrategyResult:
     has_case_studies: bool = False
     has_numbers_proof: bool = False  # "10,000 customers", "3× faster" etc.
     # Internal link depth
-    internal_link_count: int = 0         # total same-domain links on page
+    internal_link_count: int = 0  # total same-domain links on page
     # LocalBusiness schema completeness
     has_local_business_schema: bool = False
     local_business_has_address: bool = False
@@ -149,7 +144,6 @@ class ContentStrategyResult:
 
 
 @dataclass
-
 class MarketingAction:
     """Single prioritised marketing action."""
 
@@ -164,28 +158,27 @@ class MarketingAction:
 
 
 @dataclass
-
 class AIPresenceResult:
     """AI search presence checks — from the ai-seo, schema-markup, and programmatic-seo skills."""
 
     checked: bool = False
     # robots.txt — AI bot access (ai-seo skill: immediate visibility killer)
     robots_txt_fetched: bool = False
-    blocked_ai_bots: list[str] = field(default_factory=list)   # bots with Disallow: /
+    blocked_ai_bots: list[str] = field(default_factory=list)  # bots with Disallow: /
     # Content extractability (ai-seo skill: Pillar 1 — Structure)
-    has_definition_block: bool = False   # self-contained definition in first 300 words
+    has_definition_block: bool = False  # self-contained definition in first 300 words
     definition_snippet: str = ""
     # Statistics attribution (ai-seo skill: attributed stats > naked stats)
-    has_attributed_stats: bool = False   # stats with "According to X" / "(Source, Year)"
-    unattributed_stat_count: int = 0     # bare % numbers without a source
+    has_attributed_stats: bool = False  # stats with "According to X" / "(Source, Year)"
+    unattributed_stat_count: int = 0  # bare % numbers without a source
     # Technical presence (ai-seo skill: Pillar 3 — Discoverable)
-    js_heavy: bool = False               # high script:text ratio → likely JS-rendered SPA
+    js_heavy: bool = False  # high script:text ratio → likely JS-rendered SPA
     # Programmatic SEO — location pages (programmatic-seo skill: Locations playbook)
     has_location_pages: bool = False
     location_page_count: int = 0
     # Entity authority (schema-markup skill: Organization sameAs + author attribution)
-    has_org_sameas: bool = False         # Organization schema with sameAs links
-    has_author_schema: bool = False      # Person schema with credentials / sameAs
+    has_org_sameas: bool = False  # Organization schema with sameAs links
+    has_author_schema: bool = False  # Person schema with credentials / sameAs
     # Issues and suggestions
     issues: list[str] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)
@@ -193,24 +186,22 @@ class AIPresenceResult:
 
 
 @dataclass
-
 class MediaAsset:
     """Single video or audio asset found on the page."""
 
     url: str = ""
-    media_type: str = ""     # "video" | "audio"
-    format: str = ""         # "mp4" | "webm" | "mp3" | "ogg" | "unknown"
-    size_bytes: int = -1     # -1 = not checked
+    media_type: str = ""  # "video" | "audio"
+    format: str = ""  # "mp4" | "webm" | "mp3" | "ogg" | "unknown"
+    size_bytes: int = -1  # -1 = not checked
     has_lazy_load: bool = False
-    has_poster: bool = False         # video: poster= attribute
-    autoplay_unmuted: bool = False   # video: autoplay without muted
-    has_dimensions: bool = False     # width + height attributes present
+    has_poster: bool = False  # video: poster= attribute
+    autoplay_unmuted: bool = False  # video: autoplay without muted
+    has_dimensions: bool = False  # width + height attributes present
     has_responsive_sources: bool = False  # <source media="(max-width:…)"> variants
-    has_webm_source: bool = False         # WebM <source> present as fallback
+    has_webm_source: bool = False  # WebM <source> present as fallback
 
 
 @dataclass
-
 class MediaResult:
     """Media optimization audit — video/audio assets on the page."""
 
@@ -218,21 +209,20 @@ class MediaResult:
     video_count: int = 0
     audio_count: int = 0
     assets: list[MediaAsset] = field(default_factory=list)
-    large_videos: int = 0               # videos > 5 MB
-    large_audios: int = 0               # audio > 2 MB
-    missing_lazy: int = 0               # media without lazy-load
-    missing_poster: int = 0             # videos without poster frame
-    autoplay_unmuted: int = 0           # autoplay without muted (bad UX + layout shift)
-    non_mp4_videos: int = 0             # videos not served as mp4/webm
-    missing_responsive_sources: int = 0 # videos without mobile/desktop <source media=...>
-    no_webm_fallback: int = 0           # MP4-only videos with no WebM <source>
+    large_videos: int = 0  # videos > 5 MB
+    large_audios: int = 0  # audio > 2 MB
+    missing_lazy: int = 0  # media without lazy-load
+    missing_poster: int = 0  # videos without poster frame
+    autoplay_unmuted: int = 0  # autoplay without muted (bad UX + layout shift)
+    non_mp4_videos: int = 0  # videos not served as mp4/webm
+    missing_responsive_sources: int = 0  # videos without mobile/desktop <source media=...>
+    no_webm_fallback: int = 0  # MP4-only videos with no WebM <source>
     issues: list[str] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)
-    media_score: int = 100       # starts at 100, deductions per issue
+    media_score: int = 100  # starts at 100, deductions per issue
 
 
 @dataclass
-
 class SerpCompetitor:
     """Single competitor page from SERP analysis."""
 
@@ -255,7 +245,6 @@ class SerpCompetitor:
 
 
 @dataclass
-
 class SerpResult:
     """SERP keyword competitor analysis."""
 
@@ -266,7 +255,7 @@ class SerpResult:
     # Gap analysis vs audited site
     avg_competitor_word_count: int = 0
     your_word_count: int = 0
-    word_count_gap: int = 0          # how many words behind top competitors
+    word_count_gap: int = 0  # how many words behind top competitors
     avg_competitor_h2s: float = 0.0
     competitors_with_schema: int = 0
     competitors_with_faq: int = 0
@@ -274,8 +263,8 @@ class SerpResult:
     # Suggested location pages (service × city combos)
     location_page_suggestions: list[str] = field(default_factory=list)
     # Keyword gap vs first-page competitors
-    keyword_gaps: list[str] = field(default_factory=list)      # topics in competitor H2s not on your page
-    page1_requirements: list[str] = field(default_factory=list) # actionable "to rank page 1 you need X" list
+    keyword_gaps: list[str] = field(default_factory=list)  # topics in competitor H2s not on your page
+    page1_requirements: list[str] = field(default_factory=list)  # actionable "to rank page 1 you need X" list
     competitors_with_location_pages: int = 0
     crowdedness_score: int = 0
     crowdedness_label: str = "unknown"
@@ -286,7 +275,6 @@ class SerpResult:
 
 
 @dataclass
-
 class MarketingResult:
     """Combined marketing audit result — copywriting + content strategy + AI presence."""
 
@@ -305,7 +293,6 @@ class MarketingResult:
 
 
 @dataclass
-
 class PerfIssue:
     """Single performance / load-speed issue."""
 
@@ -316,7 +303,6 @@ class PerfIssue:
 
 
 @dataclass
-
 class PerfResult:
     """Core Web Vitals / performance audit result. Informational — does not affect GEO score."""
 
@@ -334,7 +320,6 @@ class PerfResult:
 
 
 @dataclass
-
 class LinkIssue:
     """Single broken or redirected internal link."""
 
@@ -345,7 +330,6 @@ class LinkIssue:
 
 
 @dataclass
-
 class LinksResult:
     """Broken link + 404 audit result. Informational — does not affect GEO score."""
 
@@ -371,7 +355,6 @@ class LinksResult:
 
 
 @dataclass
-
 class ConversionSignal:
     """Single conversion readiness signal."""
 
@@ -383,7 +366,6 @@ class ConversionSignal:
 
 
 @dataclass
-
 class ConversionResult:
     """Conversion readiness checklist. Informational — does not affect GEO score."""
 
@@ -410,7 +392,6 @@ class ConversionResult:
 
 
 @dataclass
-
 class TrackingSignal:
     """Single analytics/tracking tool detection."""
 
@@ -422,7 +403,6 @@ class TrackingSignal:
 
 
 @dataclass
-
 class TrackingResult:
     """Analytics and conversion tracking audit. Informational — does not affect GEO score."""
 
@@ -443,7 +423,6 @@ class TrackingResult:
 
 
 @dataclass
-
 class IndexabilityResult:
     """Three-layer indexability conflict check. Informational — generates critical recommendations."""
 
@@ -471,7 +450,6 @@ class IndexabilityResult:
 
 
 @dataclass
-
 class FreshnessResult:
     """Freshness signals audit. Informational — supplements signals.has_freshness."""
 
@@ -497,17 +475,16 @@ class FreshnessResult:
 
 
 @dataclass
-
 class IndexNowResult:
     """IndexNow protocol readiness check."""
 
     checked: bool = False
     is_configured: bool = False
-    has_meta_tag: bool = False        # <meta name="indexnow-key">
-    has_link_element: bool = False    # <link rel="indexnow">
-    key_value: str = ""               # raw key string found
-    key_looks_valid: bool = False     # matches 32–128 hex chars
-    key_url: str = ""                 # expected key file URL
+    has_meta_tag: bool = False  # <meta name="indexnow-key">
+    has_link_element: bool = False  # <link rel="indexnow">
+    key_value: str = ""  # raw key string found
+    key_looks_valid: bool = False  # matches 32–128 hex chars
+    key_url: str = ""  # expected key file URL
     recommendations: list[str] = field(default_factory=list)
 
 
@@ -515,7 +492,6 @@ class IndexNowResult:
 
 
 @dataclass
-
 class AEOResult:
     """Answer Engine Optimization audit: Featured Snippets, PAA, Knowledge Panel."""
 
@@ -527,7 +503,7 @@ class AEOResult:
     has_list_snippet_candidate: bool = False
     list_snippet_item_count: int = 0
     has_table_snippet_candidate: bool = False
-    featured_snippet_score: int = 0   # 0–3
+    featured_snippet_score: int = 0  # 0–3
 
     # People Also Ask
     question_heading_count: int = 0
@@ -535,7 +511,7 @@ class AEOResult:
     faq_schema_item_count: int = 0
     has_faq_schema: bool = False
     paa_question_types_covered: list[str] = field(default_factory=list)
-    paa_score: int = 0                # 0–3
+    paa_score: int = 0  # 0–3
 
     # Knowledge Panel
     kg_same_as_count: int = 0
@@ -545,7 +521,7 @@ class AEOResult:
     has_org_schema: bool = False
     has_nap_consistency: bool = False
     has_founder_entity: bool = False
-    knowledge_panel_score: int = 0    # 0–4
+    knowledge_panel_score: int = 0  # 0–4
 
     recommendations: list[str] = field(default_factory=list)
 
@@ -554,7 +530,6 @@ class AEOResult:
 
 
 @dataclass
-
 class SXOResult:
     """Search Experience Optimization: intent-content alignment audit."""
 
@@ -562,21 +537,21 @@ class SXOResult:
     page_url: str = ""
 
     # Detected signals
-    url_intent_signals: list[str] = field(default_factory=list)      # e.g. ["transactional"]
+    url_intent_signals: list[str] = field(default_factory=list)  # e.g. ["transactional"]
     content_intent_signals: list[str] = field(default_factory=list)  # e.g. ["informational"]
     cta_count: int = 0
     word_count: int = 0
 
     # Alignment result
     intent_aligned: bool = True
-    matched_intent: str = ""          # dominant intent when aligned
-    mismatch_type: str = ""           # e.g. "transactional_url_informational_content"
-    mismatch_detail: str = ""         # human-readable explanation
+    matched_intent: str = ""  # dominant intent when aligned
+    mismatch_type: str = ""  # e.g. "transactional_url_informational_content"
+    mismatch_detail: str = ""  # human-readable explanation
 
     # Dimension checks
     informational_depth_ok: bool = True
 
-    sxo_score: int = 0               # 0–3
+    sxo_score: int = 0  # 0–3
     recommendations: list[str] = field(default_factory=list)
 
 
@@ -584,7 +559,6 @@ class SXOResult:
 
 
 @dataclass
-
 class PluginCheckSummary:
     """Typed summary of a single plugin check result stored in AuditResult.extra_checks."""
 

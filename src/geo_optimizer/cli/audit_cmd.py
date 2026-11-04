@@ -264,6 +264,7 @@ def audit(
                     click.echo("✅ Analysis complete.\n", err=True)
                 # Auto-detect output language from the audited site
                 from geo_optimizer.i18n import auto_detect_lang
+
                 _html_lang = getattr(getattr(result, "signals", None), "lang_value", "") or ""
                 auto_detect_lang(html_lang=_html_lang, url=url or target_url or "")
     except SystemExit:

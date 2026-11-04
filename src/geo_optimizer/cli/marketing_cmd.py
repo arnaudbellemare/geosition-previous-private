@@ -53,13 +53,13 @@ def _band(score: int) -> tuple[str, str]:
     default=False,
     help="Skip the broken-link crawl (faster for large sites).",
 )
-def marketing(url_arg: str | None, url_opt: str | None, rival_url: str | None, vertical: str, output: str | None, skip_links: bool):
+def marketing(
+    url_arg: str | None, url_opt: str | None, rival_url: str | None, vertical: str, output: str | None, skip_links: bool
+):
     """Run GEO audit + marketing analysis (copywriting, content strategy, CRO, performance)."""
     url = url_arg or url_opt
     if not url:
-        raise click.UsageError(
-            "URL required. Usage:\n\n  geo marketing https://yoursite.com"
-        )
+        raise click.UsageError("URL required. Usage:\n\n  geo marketing https://yoursite.com")
 
     from geo_optimizer.core.audit import run_full_audit
     from geo_optimizer.core.audit_marketing import audit_marketing
@@ -74,6 +74,7 @@ def marketing(url_arg: str | None, url_opt: str | None, rival_url: str | None, v
 
     # Auto-detect output language from the audited site (respects --lang override)
     from geo_optimizer.i18n import auto_detect_lang
+
     html_lang = getattr(getattr(result, "signals", None), "lang_value", "") or ""
     auto_detect_lang(html_lang=html_lang, url=url)
 
@@ -117,6 +118,7 @@ def marketing(url_arg: str | None, url_opt: str | None, rival_url: str | None, v
     # ── Terminal output (rich if available, plain text fallback) ───────────────
     try:
         from rich.console import Console as _Console
+
         _print_terminal_rich(_Console(), url, result, marketing_result, rival_url, rival_result, rival_marketing)
     except ImportError:
         _print_terminal_plain(url, result, marketing_result, rival_url, rival_result, rival_marketing)
@@ -141,9 +143,9 @@ def _print_terminal_plain(url, result, marketing_result, rival_url, rival_result
     conv = result.conversion.conversion_score if result.conversion.checked else 0
     perf = result.perf.perf_score if result.perf.checked else 0
 
-    click.echo(f"\n{'='*60}")
+    click.echo(f"\n{'=' * 60}")
     click.echo(f"  MARKETING AUDIT  —  {url}")
-    click.echo(f"{'='*60}")
+    click.echo(f"{'=' * 60}")
     click.echo(f"  GEO (AI Visibility)   {geo}/100  {_band(geo)[0]}")
     click.echo(f"  Marketing Readiness   {mkt}/100  {_band(mkt)[0]}")
     click.echo(f"  Copywriting Quality   {copy.copy_score}/100")
@@ -154,24 +156,31 @@ def _print_terminal_plain(url, result, marketing_result, rival_url, rival_result
 
     if rival_result and not rival_result.error and rival_marketing:
         click.echo(f"\n  Rival: {rival_url}")
-        click.echo(f"  GEO delta: {geo - rival_result.score:+d}  "
-                   f"Mktg delta: {mkt - rival_marketing.marketing_score:+d}")
+        click.echo(
+            f"  GEO delta: {geo - rival_result.score:+d}  Mktg delta: {mkt - rival_marketing.marketing_score:+d}"
+        )
 
     click.echo(f"\n── COPYWRITING  {copy.copy_score}/100")
-    click.echo(f"  {'✓' if copy.h1_is_outcome_focused else '✗'} H1: \"{copy.h1_text[:70]}\"")
+    click.echo(f'  {"✓" if copy.h1_is_outcome_focused else "✗"} H1: "{copy.h1_text[:70]}"')
     click.echo(f"  {'✓' if copy.has_value_prop_in_hero else '✗'} Value prop above fold")
     if copy.strong_ctas:
         click.echo(f"  ✓ Strong CTAs: {', '.join(copy.strong_ctas[:3])}")
     if copy.weak_ctas:
         click.echo(f"  ✗ Weak CTAs: {', '.join(copy.weak_ctas[:3])}")
-    click.echo(f"  {'✓' if copy.benefit_ratio >= 0.4 else '✗'} Benefit language: {round(copy.benefit_ratio*100)}%")
+    click.echo(f"  {'✓' if copy.benefit_ratio >= 0.4 else '✗'} Benefit language: {round(copy.benefit_ratio * 100)}%")
 
     presence = marketing_result.ai_presence
     if presence.checked:
         click.echo(f"\n── AI PRESENCE  {presence.presence_score}/100")
         if presence.robots_txt_fetched:
-            click.echo(f"  {'✗' if presence.blocked_ai_bots else '✓'} robots.txt: "
-                       + (f"blocked: {', '.join(presence.blocked_ai_bots)}" if presence.blocked_ai_bots else "AI crawlers allowed"))
+            click.echo(
+                f"  {'✗' if presence.blocked_ai_bots else '✓'} robots.txt: "
+                + (
+                    f"blocked: {', '.join(presence.blocked_ai_bots)}"
+                    if presence.blocked_ai_bots
+                    else "AI crawlers allowed"
+                )
+            )
         click.echo(f"  {'✓' if presence.has_definition_block else '✗'} Definition block in first 300 words")
         click.echo(f"  {'✓' if presence.has_attributed_stats else '✗'} Attributed statistics")
         if presence.unattributed_stat_count:
@@ -195,8 +204,10 @@ def _print_terminal_plain(url, result, marketing_result, rival_url, rival_result
         click.echo("\n── TOP MARKETING ACTIONS")
         for i, action in enumerate(marketing_result.priority_actions[:6], 1):
             click.echo(f"  {i}. [{action.priority}] {action.title}")
-            click.echo(f"     impact={action.impact}  effort={action.effort}  skill={action.skill}"
-                       + (f"  {action.estimated_lift}" if action.estimated_lift else ""))
+            click.echo(
+                f"     impact={action.impact}  effort={action.effort}  skill={action.skill}"
+                + (f"  {action.estimated_lift}" if action.estimated_lift else "")
+            )
 
     if result.next_actions:
         click.echo("\n── GEO NEXT ACTIONS")
@@ -258,7 +269,11 @@ def _print_terminal_rich(con, url, result, marketing_result, rival_url, rival_re
             ("GEO", geo_score, rival_result.score),
             ("Marketing", mkt_score, rival_marketing.marketing_score),
             ("Copywriting", marketing_result.copywriting.copy_score, rival_marketing.copywriting.copy_score),
-            ("Content Strategy", marketing_result.content_strategy.content_score, rival_marketing.content_strategy.content_score),
+            (
+                "Content Strategy",
+                marketing_result.content_strategy.content_score,
+                rival_marketing.content_strategy.content_score,
+            ),
             ("CRO", conv_score, rival_result.conversion.conversion_score),
         ]:
             delta = yours - theirs
@@ -272,7 +287,7 @@ def _print_terminal_rich(con, url, result, marketing_result, rival_url, rival_re
     if copy.h1_text:
         icon = "✓" if copy.h1_is_outcome_focused else ("✗" if copy.h1_is_generic else "~")
         colour = "green" if copy.h1_is_outcome_focused else "red"
-        con.print(f"  [{colour}]{icon}[/{colour}] H1: \"{copy.h1_text[:70]}\"")
+        con.print(f'  [{colour}]{icon}[/{colour}] H1: "{copy.h1_text[:70]}"')
     if copy.has_value_prop_in_hero:
         con.print("  [green]✓[/green] Value prop detected above fold")
     else:
@@ -293,12 +308,26 @@ def _print_terminal_rich(con, url, result, marketing_result, rival_url, rival_re
     # ── Content strategy findings ────────────────────────────────────────────
     strat = marketing_result.content_strategy
     con.print(f"\n[bold cyan]── CONTENT STRATEGY[/bold cyan]  {strat.content_score}/100")
-    _signal_row(con, strat.has_blog, f"Blog/content hub ({strat.estimated_article_count} articles found)" if strat.has_blog else "No blog found")
+    _signal_row(
+        con,
+        strat.has_blog,
+        f"Blog/content hub ({strat.estimated_article_count} articles found)" if strat.has_blog else "No blog found",
+    )
     _signal_row(con, strat.has_faq_section, "FAQ section detected" if strat.has_faq_section else "No FAQ section")
-    _signal_row(con, strat.has_comparison_pages, "Comparison pages found" if strat.has_comparison_pages else "No comparison/alternatives pages")
+    _signal_row(
+        con,
+        strat.has_comparison_pages,
+        "Comparison pages found" if strat.has_comparison_pages else "No comparison/alternatives pages",
+    )
     _signal_row(con, strat.has_pricing_page, "Pricing page linked" if strat.has_pricing_page else "No pricing page")
-    _signal_row(con, strat.has_email_capture, "Email capture / lead magnet" if strat.has_email_capture else "No email capture")
-    _signal_row(con, strat.has_numbers_proof, "Quantified social proof present" if strat.has_numbers_proof else "No quantified social proof")
+    _signal_row(
+        con, strat.has_email_capture, "Email capture / lead magnet" if strat.has_email_capture else "No email capture"
+    )
+    _signal_row(
+        con,
+        strat.has_numbers_proof,
+        "Quantified social proof present" if strat.has_numbers_proof else "No quantified social proof",
+    )
 
     # ── AI presence findings ─────────────────────────────────────────────────
     presence = marketing_result.ai_presence
@@ -311,22 +340,42 @@ def _print_terminal_rich(con, url, result, marketing_result, rival_url, rival_re
                 con.print("  [green]✓[/green] AI crawlers allowed in robots.txt")
         else:
             con.print("  [dim]~[/dim] robots.txt not checked")
-        _signal_row(con, presence.has_definition_block,
-                    f"Definition block found: \"{presence.definition_snippet[:60]}…\""
-                    if presence.definition_snippet else "Definition block found",
-                    )
+        _signal_row(
+            con,
+            presence.has_definition_block,
+            f'Definition block found: "{presence.definition_snippet[:60]}…"'
+            if presence.definition_snippet
+            else "Definition block found",
+        )
         if presence.unattributed_stat_count > 0:
             attr_icon = "[green]✓[/green]" if presence.has_attributed_stats else "[yellow]~[/yellow]"
-            con.print(f"  {attr_icon} Stats: {presence.unattributed_stat_count} unattributed"
-                      + (" (some attributed ✓)" if presence.has_attributed_stats else ""))
+            con.print(
+                f"  {attr_icon} Stats: {presence.unattributed_stat_count} unattributed"
+                + (" (some attributed ✓)" if presence.has_attributed_stats else "")
+            )
         elif presence.has_attributed_stats:
             con.print("  [green]✓[/green] Statistics have source attribution")
-        _signal_row(con, not presence.js_heavy,
-                    "Content server-rendered (AI-readable)" if not presence.js_heavy else "JS-heavy — AI crawlers may miss content")
-        _signal_row(con, presence.has_location_pages,
-                    f"Location pages found ({presence.location_page_count})" if presence.has_location_pages else "No location-specific pages")
-        _signal_row(con, presence.has_org_sameas,
-                    "Organization sameAs links present" if presence.has_org_sameas else "No Organization sameAs links in schema")
+        _signal_row(
+            con,
+            not presence.js_heavy,
+            "Content server-rendered (AI-readable)"
+            if not presence.js_heavy
+            else "JS-heavy — AI crawlers may miss content",
+        )
+        _signal_row(
+            con,
+            presence.has_location_pages,
+            f"Location pages found ({presence.location_page_count})"
+            if presence.has_location_pages
+            else "No location-specific pages",
+        )
+        _signal_row(
+            con,
+            presence.has_org_sameas,
+            "Organization sameAs links present"
+            if presence.has_org_sameas
+            else "No Organization sameAs links in schema",
+        )
 
     # ── Top marketing actions ─────────────────────────────────────────────────
     if marketing_result.priority_actions:
@@ -334,10 +383,7 @@ def _print_terminal_rich(con, url, result, marketing_result, rival_url, rival_re
         for i, action in enumerate(marketing_result.priority_actions[:6], 1):
             window_colour = "green" if action.priority == "P1" else "yellow" if action.priority == "P2" else "dim"
             impact_colour = "green" if action.impact == "high" else "yellow"
-            con.print(
-                f"  {i}. [{window_colour}][{action.priority}][/{window_colour}] "
-                f"[bold]{action.title}[/bold]"
-            )
+            con.print(f"  {i}. [{window_colour}][{action.priority}][/{window_colour}] [bold]{action.title}[/bold]")
             con.print(
                 f"     [{impact_colour}]impact={action.impact}[/{impact_colour}] "
                 f"effort={action.effort}  skill=[dim]{action.skill}[/dim]"
@@ -437,7 +483,7 @@ def _build_markdown(url, result, marketing_result, rival_url, rival_result, riva
     ]
     if copy.h1_text:
         icon = "✓" if copy.h1_is_outcome_focused else "✗"
-        lines.append(f"- {icon} H1: \"{copy.h1_text}\"")
+        lines.append(f'- {icon} H1: "{copy.h1_text}"')
     lines.append(f"- {'✓' if copy.has_value_prop_in_hero else '✗'} Value proposition above fold")
     if copy.strong_ctas:
         lines.append(f"- ✓ Strong CTAs: {', '.join(copy.strong_ctas[:3])}")
@@ -494,15 +540,25 @@ def _build_markdown(url, result, marketing_result, rival_url, rival_result, riva
                 lines.append(f"- ✗ AI bots blocked in robots.txt: {', '.join(presence.blocked_ai_bots)}")
             else:
                 lines.append("- ✓ AI crawlers allowed in robots.txt")
-        lines.append(f"- {'✓' if presence.has_definition_block else '✗'} Definition block in first 300 words"
-                     + (f': "{presence.definition_snippet[:80]}…"' if presence.definition_snippet else ""))
+        lines.append(
+            f"- {'✓' if presence.has_definition_block else '✗'} Definition block in first 300 words"
+            + (f': "{presence.definition_snippet[:80]}…"' if presence.definition_snippet else "")
+        )
         if presence.has_attributed_stats:
-            lines.append("- ✓ Attributed statistics present"
-                         + (f" ({presence.unattributed_stat_count} unattributed also found)" if presence.unattributed_stat_count else ""))
+            lines.append(
+                "- ✓ Attributed statistics present"
+                + (
+                    f" ({presence.unattributed_stat_count} unattributed also found)"
+                    if presence.unattributed_stat_count
+                    else ""
+                )
+            )
         elif presence.unattributed_stat_count:
             lines.append(f"- ✗ {presence.unattributed_stat_count} unattributed statistic(s) — add source citations")
         lines.append(f"- {'✓' if not presence.js_heavy else '✗'} Server-rendered content")
-        lines.append(f"- {'✓' if presence.has_location_pages else '✗'} Location pages ({presence.location_page_count} found)")
+        lines.append(
+            f"- {'✓' if presence.has_location_pages else '✗'} Location pages ({presence.location_page_count} found)"
+        )
         lines.append(f"- {'✓' if presence.has_org_sameas else '✗'} Organization sameAs schema")
         if presence.has_author_schema:
             lines.append("- ✓ Author/Person schema with sameAs")
@@ -552,10 +608,7 @@ def _build_markdown(url, result, marketing_result, rival_url, rival_result, riva
             "",
         ]
         for i, action in enumerate(marketing_result.priority_actions[:8], 1):
-            lines.append(
-                f"### {i}. {action.title}"
-                + (f" [{action.priority}]" if action.priority else "")
-            )
+            lines.append(f"### {i}. {action.title}" + (f" [{action.priority}]" if action.priority else ""))
             lines += [
                 f"- **Why**: {action.why}",
                 f"- **Impact**: {action.impact}  **Effort**: {action.effort}",

@@ -132,6 +132,7 @@ def auto_detect_lang(html_lang: str = "", url: str = "") -> str:
     # 2. URL path prefix (/fr/, /en/, /it/, or fr.example.com subdomain)
     if not lang and url:
         from urllib.parse import urlparse
+
         parsed = urlparse(url)
         path = parsed.path.lower()
         host = parsed.hostname or ""

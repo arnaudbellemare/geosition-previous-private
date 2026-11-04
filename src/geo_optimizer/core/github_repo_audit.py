@@ -214,4 +214,3 @@ def _recommend(result: GithubRepoAuditResult) -> list[str]:
     if not recs:
         recs.append("Repository SEO baseline is strong. Keep docs freshness checks on each release.")
     return recs
-

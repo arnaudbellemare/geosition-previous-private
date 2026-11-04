@@ -62,7 +62,7 @@ This lets a buyer see the full workflow without API keys or provider accounts.
 
 ## Pricing Positioning
 
-Keep the open-source core free:
+Keep the source-available core free:
 
 - local audits
 - local fix generation
@@ -80,7 +80,7 @@ Charge for hosted and operational workflow:
 - alerts when citation share changes
 - artifact storage and client portals
 
-The open-source core proves the method. The hosted product sells time, reliability, collaboration, and recurring evidence.
+The source-available core proves the method. The hosted product sells time, reliability, collaboration, and recurring evidence.
 
 ## Score Transparency
 

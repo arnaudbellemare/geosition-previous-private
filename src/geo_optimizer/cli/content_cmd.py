@@ -110,4 +110,3 @@ def _format_text(result) -> str:
         lines.extend(["", f"❌ Error: {result.error}"])
 
     return "\n".join(lines)
-

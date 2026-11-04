@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
 from geo_optimizer.models.results import (
     BrandEntityResult,
@@ -40,7 +41,7 @@ _VERTICAL_ALIASES = {
 def _extract_text(soup) -> str:
     if soup is None:
         return ""
-    return soup.get_text(" ", strip=True).lower()
+    return cast(str, soup.get_text(" ", strip=True).lower())
 
 
 def _find_anchor_patterns(soup, patterns: list[str]) -> list[str]:
@@ -266,10 +267,13 @@ def audit_vertical_profile(
                 key="trust_proof",
                 label="Trust proof",
                 detected=True,
-                evidence=(trust_hits[:2] or []) + ([f"{testimonial_count} review signals"] if testimonial_count else []),
+                evidence=(trust_hits[:2] or [])
+                + ([f"{testimonial_count} review signals"] if testimonial_count else []),
             )
         )
-        result.trust_signals = min(5, len(trust_hits) + (1 if testimonial_count > 0 else 0) + (1 if has_contact_schema else 0))
+        result.trust_signals = min(
+            5, len(trust_hits) + (1 if testimonial_count > 0 else 0) + (1 if has_contact_schema else 0)
+        )
     else:
         result.signals.append(VerticalSignal(key="trust_proof", label="Trust proof", detected=False, evidence=[]))
 
@@ -284,7 +288,9 @@ def audit_vertical_profile(
         )
         result.conversion_signals = min(5, len(cta_hits) + min(2, len(service_pages)))
     else:
-        result.signals.append(VerticalSignal(key="conversion_path", label="Conversion path", detected=False, evidence=[]))
+        result.signals.append(
+            VerticalSignal(key="conversion_path", label="Conversion path", detected=False, evidence=[])
+        )
 
     if locality_hits or has_locality_schema:
         result.signals.append(
@@ -297,7 +303,9 @@ def audit_vertical_profile(
         )
         result.locality_signals = min(5, len(locality_hits) + (2 if has_locality_schema else 0))
     else:
-        result.signals.append(VerticalSignal(key="local_entity", label="Local entity clarity", detected=False, evidence=[]))
+        result.signals.append(
+            VerticalSignal(key="local_entity", label="Local entity clarity", detected=False, evidence=[])
+        )
 
     vertical_keywords = _vertical_keywords(effective_vertical)
     vertical_hits = [k for k in vertical_keywords if _has_pattern(text, [k])]
@@ -342,7 +350,9 @@ def audit_vertical_profile(
     if result.conversion_signals < 2:
         result.priority_actions.append("Add conversion CTAs: quote, consultation, or booking flow on key pages.")
     if result.locality_signals < 2:
-        result.priority_actions.append("Strengthen local entity signals with areaServed/address schema and locality copy.")
+        result.priority_actions.append(
+            "Strengthen local entity signals with areaServed/address schema and locality copy."
+        )
     if effective_vertical != "generic" and result.vertical_signals < 2:
         result.priority_actions.append(
             f"Add dedicated {effective_vertical} service language, proof points, and entity-specific FAQ blocks."
@@ -352,7 +362,9 @@ def audit_vertical_profile(
 
     # Fallback recommendation so output never feels empty for buyers.
     if not result.priority_actions:
-        result.priority_actions.append("Maintain signal consistency and monitor monthly for trust/citation regressions.")
+        result.priority_actions.append(
+            "Maintain signal consistency and monitor monthly for trust/citation regressions."
+        )
 
     # Use existing metadata to improve deterministic behavior.
     if meta and not meta.has_title:

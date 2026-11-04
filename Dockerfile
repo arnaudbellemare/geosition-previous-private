@@ -29,7 +29,7 @@ LABEL org.opencontainers.image.title="GEO Optimizer" \
       org.opencontainers.image.description="Audit your website's visibility to AI search engines" \
       org.opencontainers.image.url="https://github.com/arnaudbellemare/geosition" \
       org.opencontainers.image.source="https://github.com/arnaudbellemare/geosition" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.licenses="LicenseRef-GEOSITION" \
       org.opencontainers.image.vendor="Arnaud Bellemare"
 
 # Copia pacchetto installato dal builder

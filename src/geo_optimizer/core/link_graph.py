@@ -168,4 +168,3 @@ def _denormalize_match(normalized: str, html_map: dict[str, str]) -> bool:
         return True
     alt = normalized + "/"
     return alt in html_map
-

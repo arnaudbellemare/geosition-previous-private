@@ -1,6 +1,6 @@
 # GEOSITION
 
-> Open-source toolkit to audit, fix, and optimize websites for AI search engine visibility. Based on Princeton KDD 2024 and AutoGEO ICLR 2026 research. Scores websites 0-100 across 8 categories with 47 citability methods.
+> Source-available toolkit to audit, fix, and optimize websites for AI search engine visibility. Based on Princeton KDD 2024 and AutoGEO ICLR 2026 research. Scores websites 0-100 across 8 categories with 47 citability methods.
 
 The main documentation is available at: [GEOSITION Docs](https://arnaudbellemare.github.io/geosition/)
 

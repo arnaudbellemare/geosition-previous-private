@@ -42,23 +42,23 @@ _COLORS = {
 
 _BAND_CONFIG = {
     "excellent": {"icon": "🏆", "label": "EXCELLENT", "desc": "AI-ready — fully optimized"},
-    "good":      {"icon": "✅", "label": "GOOD",      "desc": "Solid foundation"},
-    "foundation":{"icon": "⚡", "label": "FOUNDATION","desc": "Key elements missing"},
-    "critical":  {"icon": "🚨", "label": "CRITICAL",  "desc": "Not visible to AI engines"},
+    "good": {"icon": "✅", "label": "GOOD", "desc": "Solid foundation"},
+    "foundation": {"icon": "⚡", "label": "FOUNDATION", "desc": "Key elements missing"},
+    "critical": {"icon": "🚨", "label": "CRITICAL", "desc": "Not visible to AI engines"},
 }
 
 # 5-row ASCII digit art (matches rich_formatter.py)
 _DIGITS = {
-    "0": ["╭━╮","┃ ┃","┃ ┃","┃ ┃","╰━╯"],
-    "1": [" ╻ ","╺┃ "," ┃ "," ┃ ","╺┻╸"],
-    "2": ["╭━╮","╰━┃","╭━╯","┃  ","╰━━"],
-    "3": ["╭━╮","╰━┃"," ━┃","╭━┃","╰━╯"],
-    "4": ["╻ ╻","┃ ┃","╰━┃","  ┃","  ╹"],
-    "5": ["╭━━","┃  ","╰━╮","╭━┃","╰━╯"],
-    "6": ["╭━╮","┃  ","┣━╮","┃ ┃","╰━╯"],
-    "7": ["━━╮","  ┃"," ╻╯"," ┃ "," ╹ "],
-    "8": ["╭━╮","┃ ┃","┣━┫","┃ ┃","╰━╯"],
-    "9": ["╭━╮","┃ ┃","╰━┃","  ┃","╰━╯"],
+    "0": ["╭━╮", "┃ ┃", "┃ ┃", "┃ ┃", "╰━╯"],
+    "1": [" ╻ ", "╺┃ ", " ┃ ", " ┃ ", "╺┻╸"],
+    "2": ["╭━╮", "╰━┃", "╭━╯", "┃  ", "╰━━"],
+    "3": ["╭━╮", "╰━┃", " ━┃", "╭━┃", "╰━╯"],
+    "4": ["╻ ╻", "┃ ┃", "╰━┃", "  ┃", "  ╹"],
+    "5": ["╭━━", "┃  ", "╰━╮", "╭━┃", "╰━╯"],
+    "6": ["╭━╮", "┃  ", "┣━╮", "┃ ┃", "╰━╯"],
+    "7": ["━━╮", "  ┃", " ╻╯", " ┃ ", " ╹ "],
+    "8": ["╭━╮", "┃ ┃", "┣━┫", "┃ ┃", "╰━╯"],
+    "9": ["╭━╮", "┃ ┃", "╰━┃", "  ┃", "╰━╯"],
 }
 
 
@@ -77,6 +77,7 @@ def _micro_bar(score: int, max_score: int = 100, width: int = 22):
     """Return a Rich Text micro progress bar."""
     try:
         from rich.text import Text
+
         pct = score / max_score if max_score > 0 else 0
         filled = int(pct * width)
         empty = width - filled
@@ -94,6 +95,7 @@ def _big_number_lines(number: int, color: str):
     """Return 5 Rich Text rows for an ASCII-art number."""
     try:
         from rich.text import Text
+
         digits = str(number)
         rows = []
         for row in range(5):
@@ -113,39 +115,60 @@ def _big_number_lines(number: int, color: str):
 
 @click.command(name="full")
 @click.argument("url_arg", required=False, default=None, metavar="URL")
-@click.option("--url",      "url_opt", default=None, help="Site URL to audit (or pass as first positional arg).")
-@click.option("--vs",       "rival_url",   default=None, help="Competitor URL to benchmark against.")
+@click.option("--url", "url_opt", default=None, help="Site URL to audit (or pass as first positional arg).")
+@click.option("--vs", "rival_url", default=None, help="Competitor URL to benchmark against.")
 @click.option(
     "--vertical",
-    default="auto", show_default=True,
-    type=click.Choice([
-        "auto", "generic",
-        "ecommerce-retail", "travel-hospitality", "healthcare-dental",
-        "real-estate-proptech", "legal-professional-services",
-        "manufacturing-industrial-b2b", "financial-services-insurance",
-        "saas-technology", "education-edtech-k12", "local-home-services",
-    ], case_sensitive=False),
+    default="auto",
+    show_default=True,
+    type=click.Choice(
+        [
+            "auto",
+            "generic",
+            "ecommerce-retail",
+            "travel-hospitality",
+            "healthcare-dental",
+            "real-estate-proptech",
+            "legal-professional-services",
+            "manufacturing-industrial-b2b",
+            "financial-services-insurance",
+            "saas-technology",
+            "education-edtech-k12",
+            "local-home-services",
+        ],
+        case_sensitive=False,
+    ),
     help="Vertical override.",
 )
-@click.option("--output",   default=None, help="Save full markdown report to this file.")
+@click.option("--output", default=None, help="Save full markdown report to this file.")
 @click.option(
-    "--no-links", "skip_links",
-    is_flag=True, default=False, help="Skip broken-link crawl (faster).",
+    "--no-links",
+    "skip_links",
+    is_flag=True,
+    default=False,
+    help="Skip broken-link crawl (faster).",
 )
 @click.option(
-    "--check-external", "check_external",
-    is_flag=True, default=False,
+    "--check-external",
+    "check_external",
+    is_flag=True,
+    default=False,
     help="Also HEAD-check external links for broken URLs (adds ~30 s).",
 )
 @click.option(
-    "--serp", "run_serp",
-    is_flag=True, default=False,
+    "--serp",
+    "run_serp",
+    is_flag=True,
+    default=False,
     help="Run Google first-page competitor analysis (adds ~30 s).",
 )
-@click.option("--keyword", default=None,
-              help="Override keyword for SERP analysis (default: auto-detected from title/H1).")
 @click.option(
-    "--rivals", "rivals_csv", default=None,
+    "--keyword", default=None, help="Override keyword for SERP analysis (default: auto-detected from title/H1)."
+)
+@click.option(
+    "--rivals",
+    "rivals_csv",
+    default=None,
     help=(
         "Comma-separated list of real Google competitor URLs to analyse directly "
         "(e.g. condostrategis.ca,laucandrique.ca,solutioncondo.com). "
@@ -191,6 +214,7 @@ def full(
 
     # Auto-detect output language from the audited site (respects --lang override)
     from geo_optimizer.i18n import auto_detect_lang
+
     html_lang = getattr(getattr(result, "signals", None), "lang_value", "") or ""
     auto_detect_lang(html_lang=html_lang, url=url)
 
@@ -203,9 +227,7 @@ def full(
     rival_urls: list[str] | None = None
     if rivals_csv:
         rival_urls = [u.strip() for u in rivals_csv.split(",") if u.strip()]
-        click.echo(
-            f"⏳  Analysing {len(rival_urls)} real Google competitor(s)…", err=True
-        )
+        click.echo(f"⏳  Analysing {len(rival_urls)} real Google competitor(s)…", err=True)
     elif run_serp:
         click.echo("⏳  Fetching Google first-page competitors…", err=True)
 
@@ -371,8 +393,7 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         return
 
     buf = io.StringIO()
-    con = Console(file=buf, width=82, force_terminal=True,
-                  no_color="NO_COLOR" in os.environ)
+    con = Console(file=buf, width=82, force_terminal=True, no_color="NO_COLOR" in os.environ)
 
     def _flush():
         """Emit whatever has been written to the buffer so far."""
@@ -414,8 +435,7 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         info.append(url, style=f"bold {_COLORS['brand_2']} underline")
         info.append(f"\n  ⚡  HTTP {result.http_status}", style="bold")
         _vert = getattr(result.vertical_profile, "vertical", None) or "auto"
-        info.append(f"  •  {result.page_size:,} bytes  •  {_vert} vertical",
-                    style=_COLORS["dim"])
+        info.append(f"  •  {result.page_size:,} bytes  •  {_vert} vertical", style=_COLORS["dim"])
         con.print(Panel(info, box=box.ROUNDED, border_style=_COLORS["brand_1"], padding=(0, 1)))
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
         _section_error("header", exc)
@@ -445,11 +465,17 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
 
         scores_table.add_row(
             _score_block("GEO  (AI Visibility)", geo_score, geo_color, geo_cfg),
-            _score_block("Marketing Readiness",  mkt_score, mkt_color, mkt_cfg),
+            _score_block("Marketing Readiness", mkt_score, mkt_color, mkt_cfg),
         )
         con.print(
-            Panel(scores_table, title="[bold]📊 Score Overview[/]", title_align="left",
-                  border_style=_COLORS["brand_1"], box=box.ROUNDED, padding=(1, 1))
+            Panel(
+                scores_table,
+                title="[bold]📊 Score Overview[/]",
+                title_align="left",
+                border_style=_COLORS["brand_1"],
+                box=box.ROUNDED,
+                padding=(1, 1),
+            )
         )
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
         _section_error("score overview", exc)
@@ -473,25 +499,50 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
                     return Text(str(d), style=_COLORS["critical"])
                 return Text("=", style=_COLORS["dim"])
 
-            rt.add_row("GEO (AI Visibility)", str(geo_score), str(rival_result.score),
-                       _delta(geo_score, rival_result.score))
-            rt.add_row("Marketing Readiness", str(mkt_score), str(rival_mkt.marketing_score),
-                       _delta(mkt_score, rival_mkt.marketing_score))
-            rt.add_row("  Copywriting",
-                       str(mkt.copywriting.copy_score), str(rival_mkt.copywriting.copy_score),
-                       _delta(mkt.copywriting.copy_score, rival_mkt.copywriting.copy_score))
-            rt.add_row("  Content Strategy",
-                       str(mkt.content_strategy.content_score), str(rival_mkt.content_strategy.content_score),
-                       _delta(mkt.content_strategy.content_score, rival_mkt.content_strategy.content_score))
-            rt.add_row("  AI Presence",
-                       str(mkt.ai_presence.presence_score), str(rival_mkt.ai_presence.presence_score),
-                       _delta(mkt.ai_presence.presence_score, rival_mkt.ai_presence.presence_score))
-            rt.add_row("Conversion (CRO)",
-                       str(result.conversion.conversion_score), str(rival_result.conversion.conversion_score),
-                       _delta(result.conversion.conversion_score, rival_result.conversion.conversion_score))
+            rt.add_row(
+                "GEO (AI Visibility)", str(geo_score), str(rival_result.score), _delta(geo_score, rival_result.score)
+            )
+            rt.add_row(
+                "Marketing Readiness",
+                str(mkt_score),
+                str(rival_mkt.marketing_score),
+                _delta(mkt_score, rival_mkt.marketing_score),
+            )
+            rt.add_row(
+                "  Copywriting",
+                str(mkt.copywriting.copy_score),
+                str(rival_mkt.copywriting.copy_score),
+                _delta(mkt.copywriting.copy_score, rival_mkt.copywriting.copy_score),
+            )
+            rt.add_row(
+                "  Content Strategy",
+                str(mkt.content_strategy.content_score),
+                str(rival_mkt.content_strategy.content_score),
+                _delta(mkt.content_strategy.content_score, rival_mkt.content_strategy.content_score),
+            )
+            rt.add_row(
+                "  AI Presence",
+                str(mkt.ai_presence.presence_score),
+                str(rival_mkt.ai_presence.presence_score),
+                _delta(mkt.ai_presence.presence_score, rival_mkt.ai_presence.presence_score),
+            )
+            rt.add_row(
+                "Conversion (CRO)",
+                str(result.conversion.conversion_score),
+                str(rival_result.conversion.conversion_score),
+                _delta(result.conversion.conversion_score, rival_result.conversion.conversion_score),
+            )
 
-            con.print(Panel(rt, title=f"[bold]🏁 vs {rival_url}[/]", title_align="left",
-                            border_style=_COLORS["accent"], box=box.ROUNDED, padding=(0, 1)))
+            con.print(
+                Panel(
+                    rt,
+                    title=f"[bold]🏁 vs {rival_url}[/]",
+                    title_align="left",
+                    border_style=_COLORS["accent"],
+                    box=box.ROUNDED,
+                    padding=(0, 1),
+                )
+            )
         except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
             _section_error("rival comparison", exc)
         _flush()
@@ -523,18 +574,25 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         from geo_optimizer.core.scoring import _score_ai_discovery
 
         geo_cats = [
-            ("Robots",    _r_score(result),    18),
-            ("llms.txt",  _l_score(result),    18),
-            ("Schema",    _s_score(result),    16),
-            ("Meta",      _m_score(result),    14),
-            ("Content",   _c_score(result),    12),
-            ("Signals",   _sig_score(result),   6),
-            ("Brand",     _be_score(result),   10),
-            ("AI Disc.",  _score_ai_discovery(result.ai_discovery) if result.ai_discovery else 0, 6),
+            ("Robots", _r_score(result), 18),
+            ("llms.txt", _l_score(result), 18),
+            ("Schema", _s_score(result), 16),
+            ("Meta", _m_score(result), 14),
+            ("Content", _c_score(result), 12),
+            ("Signals", _sig_score(result), 6),
+            ("Brand", _be_score(result), 10),
+            ("AI Disc.", _score_ai_discovery(result.ai_discovery) if result.ai_discovery else 0, 6),
         ]
-        seg_colors = [_COLORS["brand_1"], _COLORS["brand_2"], _COLORS["accent"],
-                      _COLORS["excellent"], _COLORS["foundation"], _COLORS["good"],
-                      _COLORS["brand_3"], _COLORS["muted"] if "muted" in _COLORS else _COLORS["dim"]]
+        seg_colors = [
+            _COLORS["brand_1"],
+            _COLORS["brand_2"],
+            _COLORS["accent"],
+            _COLORS["excellent"],
+            _COLORS["foundation"],
+            _COLORS["good"],
+            _COLORS["brand_3"],
+            _COLORS["muted"] if "muted" in _COLORS else _COLORS["dim"],
+        ]
 
         geo_bar = Text()
         total_geo = sum(s for _, s, _ in geo_cats)
@@ -562,11 +620,11 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
 
         mkt_legend = Text()
         mkt_cats = [
-            ("Copy",      mkt.copywriting.copy_score,         100, _COLORS["excellent"]),
-            ("Strategy",  mkt.content_strategy.content_score, 100, _COLORS["foundation"]),
-            ("AI Pres.",  mkt.ai_presence.presence_score,     100, _COLORS["accent"]),
-            ("CRO",       result.conversion.conversion_score, 100, _COLORS["brand_2"]),
-            ("Perf",      result.perf.perf_score,             100, _COLORS["brand_3"]),
+            ("Copy", mkt.copywriting.copy_score, 100, _COLORS["excellent"]),
+            ("Strategy", mkt.content_strategy.content_score, 100, _COLORS["foundation"]),
+            ("AI Pres.", mkt.ai_presence.presence_score, 100, _COLORS["accent"]),
+            ("CRO", result.conversion.conversion_score, 100, _COLORS["brand_2"]),
+            ("Perf", result.perf.perf_score, 100, _COLORS["brand_3"]),
         ]
         for i, (name, score, max_s, color) in enumerate(mkt_cats):
             if i > 0:
@@ -586,8 +644,16 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         breakdown_t.add_row(Align.center(mkt_legend))
 
         con.print()
-        con.print(Panel(breakdown_t, title="[bold]📊 Score Breakdown[/]", title_align="left",
-                        border_style=_COLORS["brand_1"], box=box.ROUNDED, padding=(1, 2)))
+        con.print(
+            Panel(
+                breakdown_t,
+                title="[bold]📊 Score Breakdown[/]",
+                title_align="left",
+                border_style=_COLORS["brand_1"],
+                box=box.ROUNDED,
+                padding=(1, 2),
+            )
+        )
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
         _section_error("score breakdown", exc)
     _flush()
@@ -665,9 +731,13 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
 
             if actions:
                 for i, a in enumerate(actions[:10], 1):
-                    w_color = (_COLORS["excellent"] if a.priority == "P1"
-                               else _COLORS["foundation"] if a.priority == "P2"
-                               else _COLORS["dim"])
+                    w_color = (
+                        _COLORS["excellent"]
+                        if a.priority == "P1"
+                        else _COLORS["foundation"]
+                        if a.priority == "P2"
+                        else _COLORS["dim"]
+                    )
                     imp_color = _COLORS["excellent"] if a.impact == "high" else _COLORS["foundation"]
                     row1 = Text()
                     row1.append(f"  {i:2}. ", style=f"bold {_COLORS['dim']}")
@@ -705,8 +775,16 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
                         actions_t.add_row(why_t)
                     actions_t.add_row(Text())
 
-            con.print(Panel(actions_t, title="[bold]💡 Priority Actions[/]", title_align="left",
-                            border_style=_COLORS["foundation"], box=box.ROUNDED, padding=(1, 1)))
+            con.print(
+                Panel(
+                    actions_t,
+                    title="[bold]💡 Priority Actions[/]",
+                    title_align="left",
+                    border_style=_COLORS["foundation"],
+                    box=box.ROUNDED,
+                    padding=(1, 1),
+                )
+            )
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
         _section_error("priority actions", exc)
     _flush()
@@ -716,16 +794,19 @@ def _print_rich(url, result, mkt, rival_url, rival_result, rival_mkt):
         con.print()
         motiv = {
             "excellent": "Your site is AI-ready and marketing-strong. Keep it up! 🚀",
-            "good":      "Great foundation. A few marketing tweaks to reach excellence.",
-            "foundation":"Follow the priority actions — every point counts.",
-            "critical":  "Start with the [now] actions — quick wins unlock visibility fast.",
+            "good": "Great foundation. A few marketing tweaks to reach excellence.",
+            "foundation": "Follow the priority actions — every point counts.",
+            "critical": "Start with the [now] actions — quick wins unlock visibility fast.",
         }.get(geo_band_key, "")
         if motiv:
             con.print(Align.center(Text(motiv, style=f"italic {_COLORS['dim']}")))
         con.print()
         con.print(Align.center(Text(REPO_SEO_PROGRAM_FOOTER, style=_COLORS["dim"])))
-        con.print(Align.center(Text("GEOSITION  •  github.com/arnaudbellemare/geosition",
-                                    style=f"{_COLORS['dim']} underline")))
+        con.print(
+            Align.center(
+                Text("GEOSITION  •  github.com/arnaudbellemare/geosition", style=f"{_COLORS['dim']} underline")
+            )
+        )
         con.print()
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RuntimeError) as exc:
         _section_error("footer", exc)
@@ -741,9 +822,16 @@ def _geo_compact_card(result, cats, _con=None):
     from rich.table import Table
     from rich.text import Text
 
-    seg_colors = [_COLORS["brand_1"], _COLORS["brand_2"], _COLORS["accent"],
-                  _COLORS["excellent"], _COLORS["foundation"], _COLORS["good"],
-                  _COLORS["brand_3"], _COLORS["dim"]]
+    seg_colors = [
+        _COLORS["brand_1"],
+        _COLORS["brand_2"],
+        _COLORS["accent"],
+        _COLORS["excellent"],
+        _COLORS["foundation"],
+        _COLORS["good"],
+        _COLORS["brand_3"],
+        _COLORS["dim"],
+    ]
 
     t = Table(show_header=False, box=None, expand=True, padding=0)
     t.add_column(ratio=1)
@@ -758,9 +846,9 @@ def _geo_compact_card(result, cats, _con=None):
     for i, (name, score, max_s) in enumerate(cats):
         color = seg_colors[i % len(seg_colors)]
         icon = "✓" if score >= max_s * 0.6 else ("~" if score >= max_s * 0.3 else "✗")
-        icon_color = (_COLORS["excellent"] if icon == "✓"
-                      else _COLORS["foundation"] if icon == "~"
-                      else _COLORS["critical"])
+        icon_color = (
+            _COLORS["excellent"] if icon == "✓" else _COLORS["foundation"] if icon == "~" else _COLORS["critical"]
+        )
         row.append(f"{icon} ", style=icon_color)
         row.append(f"{name} ", style="white")
         row.append(f"{score}/{max_s}", style=f"bold {color}")
@@ -778,16 +866,22 @@ def _geo_compact_card(result, cats, _con=None):
             ("robots.txt", result.robots.found),
             ("sitemap.xml", getattr(result.robots, "has_sitemap", False)),
         ]:
-            rob.append("✓ " if ok else "✗ ",
-                       style=_COLORS["excellent"] if ok else _COLORS["dim"])
+            rob.append("✓ " if ok else "✗ ", style=_COLORS["excellent"] if ok else _COLORS["dim"])
             rob.append(f"{label}  ", style=_COLORS["dim"])
         t.add_row(Text())
         t.add_row(rob)
 
     color = _score_color(result.score)
-    return Panel(t, title="[bold]🤖 GEO — AI Visibility[/]", title_align="left",
-                 subtitle=f"[bold {color}]{result.score}/100[/]", subtitle_align="right",
-                 border_style=color, box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]🤖 GEO — AI Visibility[/]",
+        title_align="left",
+        subtitle=f"[bold {color}]{result.score}/100[/]",
+        subtitle_align="right",
+        border_style=color,
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 def _copy_card(copy):
@@ -812,7 +906,7 @@ def _copy_card(copy):
         line.append(label, style="white" if ok else _COLORS["dim"])
         t.add_row(line)
 
-    h1_label = f'H1: "{copy.h1_text[:55]}"' if copy.h1_text else 'H1: (missing)'
+    h1_label = f'H1: "{copy.h1_text[:55]}"' if copy.h1_text else "H1: (missing)"
     _row(copy.h1_is_outcome_focused, h1_label)
     _row(copy.has_value_prop_in_hero, "Value proposition above fold")
 
@@ -834,18 +928,25 @@ def _copy_card(copy):
     ratio_ok = copy.benefit_ratio >= 0.4
     ratio_mid = copy.benefit_ratio >= 0.25
     r_line = Text("  ")
-    r_line.append("✓ " if ratio_ok else ("~ " if ratio_mid else "✗ "),
-                  style=_COLORS["excellent"] if ratio_ok else
-                        _COLORS["foundation"] if ratio_mid else _COLORS["critical"])
+    r_line.append(
+        "✓ " if ratio_ok else ("~ " if ratio_mid else "✗ "),
+        style=_COLORS["excellent"] if ratio_ok else _COLORS["foundation"] if ratio_mid else _COLORS["critical"],
+    )
     r_line.append(f"Benefit language: {pct}%  ", style="white")
-    r_line.append(f"(you/your: {copy.benefit_phrases}  •  we/our: {copy.feature_phrases})",
-                  style=_COLORS["dim"])
+    r_line.append(f"(you/your: {copy.benefit_phrases}  •  we/our: {copy.feature_phrases})", style=_COLORS["dim"])
     t.add_row(r_line)
 
     color = _score_color(copy.copy_score)
-    return Panel(t, title="[bold]✍️  Copywriting[/]", title_align="left",
-                 subtitle=f"[bold {color}]{copy.copy_score}/100[/]", subtitle_align="right",
-                 border_style=color, box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]✍️  Copywriting[/]",
+        title_align="left",
+        subtitle=f"[bold {color}]{copy.copy_score}/100[/]",
+        subtitle_align="right",
+        border_style=color,
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 def _strategy_card(strat):
@@ -863,39 +964,57 @@ def _strategy_card(strat):
         t.add_row(Text())
 
     checks = [
-        (strat.has_blog,
-         f"Blog / content hub  ({strat.estimated_article_count} articles)" if strat.has_blog
-         else "No blog / content hub found"),
-        (strat.has_faq_section,
-         f"FAQ section{'  +FAQPage schema' if strat.has_faq_schema else ''}" if strat.has_faq_section
-         else "No FAQ section"),
-        (strat.has_comparison_pages,
-         f"Comparison pages ({len(strat.comparison_urls)} found)" if strat.has_comparison_pages
-         else "No comparison / alternatives pages"),
-        (strat.has_pricing_page,
-         "Pricing page linked" if strat.has_pricing_page
-         else "No pricing page"),
-        (strat.has_email_capture,
-         "Email capture / lead magnet present" if strat.has_email_capture
-         else "No email capture"),
-        (strat.has_numbers_proof,
-         "Quantified social proof present" if strat.has_numbers_proof
-         else "No quantified social proof  (customer counts, improvement %)"),
-        (strat.has_case_studies,
-         "Case studies / success stories" if strat.has_case_studies
-         else "No case studies detected"),
+        (
+            strat.has_blog,
+            f"Blog / content hub  ({strat.estimated_article_count} articles)"
+            if strat.has_blog
+            else "No blog / content hub found",
+        ),
+        (
+            strat.has_faq_section,
+            f"FAQ section{'  +FAQPage schema' if strat.has_faq_schema else ''}"
+            if strat.has_faq_section
+            else "No FAQ section",
+        ),
+        (
+            strat.has_comparison_pages,
+            f"Comparison pages ({len(strat.comparison_urls)} found)"
+            if strat.has_comparison_pages
+            else "No comparison / alternatives pages",
+        ),
+        (strat.has_pricing_page, "Pricing page linked" if strat.has_pricing_page else "No pricing page"),
+        (
+            strat.has_email_capture,
+            "Email capture / lead magnet present" if strat.has_email_capture else "No email capture",
+        ),
+        (
+            strat.has_numbers_proof,
+            "Quantified social proof present"
+            if strat.has_numbers_proof
+            else "No quantified social proof  (customer counts, improvement %)",
+        ),
+        (
+            strat.has_case_studies,
+            "Case studies / success stories" if strat.has_case_studies else "No case studies detected",
+        ),
     ]
     for ok, label in checks:
         line = Text("  ")
-        line.append("✓ " if ok else "✗ ",
-                    style=_COLORS["excellent"] if ok else _COLORS["critical"])
+        line.append("✓ " if ok else "✗ ", style=_COLORS["excellent"] if ok else _COLORS["critical"])
         line.append(label, style="white" if ok else _COLORS["dim"])
         t.add_row(line)
 
     color = _score_color(strat.content_score)
-    return Panel(t, title="[bold]📋 Content Strategy[/]", title_align="left",
-                 subtitle=f"[bold {color}]{strat.content_score}/100[/]", subtitle_align="right",
-                 border_style=color, box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]📋 Content Strategy[/]",
+        title_align="left",
+        subtitle=f"[bold {color}]{strat.content_score}/100[/]",
+        subtitle_align="right",
+        border_style=color,
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 def _presence_card(presence):
@@ -916,8 +1035,7 @@ def _presence_card(presence):
     if presence.robots_txt_fetched:
         ok = not presence.blocked_ai_bots
         line = Text("  ")
-        line.append("✓ " if ok else "✗ ",
-                    style=_COLORS["excellent"] if ok else _COLORS["critical"])
+        line.append("✓ " if ok else "✗ ", style=_COLORS["excellent"] if ok else _COLORS["critical"])
         if ok:
             line.append("AI crawlers allowed in robots.txt", style="white")
         else:
@@ -946,22 +1064,27 @@ def _presence_card(presence):
         stat_line.append("Statistics attributed with source/year", style="white")
     elif presence.has_attributed_stats:
         stat_line.append("~ ", style=_COLORS["foundation"])
-        stat_line.append(f"Some stats attributed  •  {presence.unattributed_stat_count} unattributed",
-                         style=_COLORS["foundation"])
+        stat_line.append(
+            f"Some stats attributed  •  {presence.unattributed_stat_count} unattributed", style=_COLORS["foundation"]
+        )
     elif presence.unattributed_stat_count > 0:
         stat_line.append("✗ ", style=_COLORS["critical"])
-        stat_line.append(f"{presence.unattributed_stat_count} bare stat(s) — add source citations",
-                         style=_COLORS["dim"])
+        stat_line.append(
+            f"{presence.unattributed_stat_count} bare stat(s) — add source citations", style=_COLORS["dim"]
+        )
     else:
         stat_line.append("~  No statistics found (add cited data for AI citability)", style=_COLORS["dim"])
     t.add_row(stat_line)
 
     # JS rendering
     js_line = Text("  ")
-    js_line.append("✗ " if presence.js_heavy else "✓ ",
-                   style=_COLORS["critical"] if presence.js_heavy else _COLORS["excellent"])
-    js_line.append("JS-heavy — AI crawlers may miss content" if presence.js_heavy
-                   else "Content server-rendered (AI-readable)", style=_COLORS["dim"] if presence.js_heavy else "white")
+    js_line.append(
+        "✗ " if presence.js_heavy else "✓ ", style=_COLORS["critical"] if presence.js_heavy else _COLORS["excellent"]
+    )
+    js_line.append(
+        "JS-heavy — AI crawlers may miss content" if presence.js_heavy else "Content server-rendered (AI-readable)",
+        style=_COLORS["dim"] if presence.js_heavy else "white",
+    )
     t.add_row(js_line)
 
     # Location pages
@@ -976,17 +1099,29 @@ def _presence_card(presence):
 
     # Entity schema
     schema_line = Text("  ")
-    schema_line.append("✓ " if presence.has_org_sameas else "✗ ",
-                       style=_COLORS["excellent"] if presence.has_org_sameas else _COLORS["critical"])
-    schema_line.append("Organization sameAs links in schema" if presence.has_org_sameas
-                       else "No Organization sameAs  (LinkedIn, Google Business, Wikidata)",
-                       style="white" if presence.has_org_sameas else _COLORS["dim"])
+    schema_line.append(
+        "✓ " if presence.has_org_sameas else "✗ ",
+        style=_COLORS["excellent"] if presence.has_org_sameas else _COLORS["critical"],
+    )
+    schema_line.append(
+        "Organization sameAs links in schema"
+        if presence.has_org_sameas
+        else "No Organization sameAs  (LinkedIn, Google Business, Wikidata)",
+        style="white" if presence.has_org_sameas else _COLORS["dim"],
+    )
     t.add_row(schema_line)
 
     color = _score_color(presence.presence_score)
-    return Panel(t, title="[bold]🔍 AI Presence[/]", title_align="left",
-                 subtitle=f"[bold {color}]{presence.presence_score}/100[/]", subtitle_align="right",
-                 border_style=color, box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]🔍 AI Presence[/]",
+        title_align="left",
+        subtitle=f"[bold {color}]{presence.presence_score}/100[/]",
+        subtitle_align="right",
+        border_style=color,
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 def _cro_perf_card(result):
@@ -1007,8 +1142,7 @@ def _cro_perf_card(result):
     conv_parts.append(Text())
     for s in (conv.signals or [])[:6]:
         line = Text("  ")
-        line.append("✓ " if s.detected else "✗ ",
-                    style=_COLORS["excellent"] if s.detected else _COLORS["critical"])
+        line.append("✓ " if s.detected else "✗ ", style=_COLORS["excellent"] if s.detected else _COLORS["critical"])
         line.append(s.label[:40], style="white" if s.detected else _COLORS["dim"])
         conv_parts.append(line)
 
@@ -1017,9 +1151,9 @@ def _cro_perf_card(result):
     perf_parts.append(Text())
     for label, val in [
         ("Render-blocking scripts", perf.render_blocking_scripts),
-        ("Render-blocking styles",  perf.render_blocking_styles),
+        ("Render-blocking styles", perf.render_blocking_styles),
         ("Images missing dimensions", perf.images_missing_dimensions),
-        ("Images missing lazy-load",  perf.images_missing_lazy),
+        ("Images missing lazy-load", perf.images_missing_lazy),
     ]:
         ok = val == 0
         line = Text("  ")
@@ -1045,10 +1179,11 @@ def _cro_perf_card(result):
     return Panel(
         t,
         title=f"[bold]🎯 Conversion[/]  [{conv_color}]{conv.conversion_score}/100[/{conv_color}]"
-              f"   [bold]⚡ Performance[/]  [{perf_color}]{perf.perf_score}/100[/{perf_color}]",
+        f"   [bold]⚡ Performance[/]  [{perf_color}]{perf.perf_score}/100[/{perf_color}]",
         title_align="left",
         border_style=_score_color(min(conv.conversion_score, perf.perf_score)),
-        box=box.ROUNDED, padding=(1, 2),
+        box=box.ROUNDED,
+        padding=(1, 2),
     )
 
 
@@ -1098,9 +1233,16 @@ def _media_card(media):
             t.add_row(ok)
 
     color = _score_color(media.media_score)
-    return Panel(t, title="[bold]🎬 Media Optimization[/]", title_align="left",
-                 subtitle=f"[bold {color}]{media.media_score}/100[/]", subtitle_align="right",
-                 border_style=color, box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]🎬 Media Optimization[/]",
+        title_align="left",
+        subtitle=f"[bold {color}]{media.media_score}/100[/]",
+        subtitle_align="right",
+        border_style=color,
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 def _serp_card(serp):
@@ -1123,8 +1265,7 @@ def _serp_card(serp):
     # Word count gap
     wc_ok = serp.word_count_gap <= 100
     wc_line = Text("  ")
-    wc_line.append("✓ " if wc_ok else "✗ ",
-                   style=_COLORS["excellent"] if wc_ok else _COLORS["critical"])
+    wc_line.append("✓ " if wc_ok else "✗ ", style=_COLORS["excellent"] if wc_ok else _COLORS["critical"])
     wc_line.append(
         f"Your content: {serp.your_word_count} words  "
         f"│  Competitor avg: {serp.avg_competitor_word_count} words"
@@ -1135,14 +1276,13 @@ def _serp_card(serp):
 
     # Schema / FAQ / Video
     for label, count, total in [
-        ("Schema",  serp.competitors_with_schema, 10),
-        ("FAQ",     serp.competitors_with_faq,    10),
-        ("Video",   serp.competitors_with_video,  10),
+        ("Schema", serp.competitors_with_schema, 10),
+        ("FAQ", serp.competitors_with_faq, 10),
+        ("Video", serp.competitors_with_video, 10),
     ]:
         bad = count >= total // 2
         line = Text("  ")
-        line.append("✗ " if bad else "~  ",
-                    style=_COLORS["critical"] if bad else _COLORS["foundation"])
+        line.append("✗ " if bad else "~  ", style=_COLORS["critical"] if bad else _COLORS["foundation"])
         line.append(f"{count}/{total} competitors use {label}", style=_COLORS["dim"])
         if bad:
             line.append("  ← you need this", style=f"italic {_COLORS['critical']}")
@@ -1152,22 +1292,22 @@ def _serp_card(serp):
 
     # Top competitor table
     top_t = Table(show_header=True, box=box.SIMPLE, padding=(0, 1))
-    top_t.add_column("#",     width=3,  style=_COLORS["dim"])
-    top_t.add_column("URL",   width=36, no_wrap=True)
-    top_t.add_column("Words", width=7,  justify="right")
-    top_t.add_column("H2s",   width=5,  justify="right")
+    top_t.add_column("#", width=3, style=_COLORS["dim"])
+    top_t.add_column("URL", width=36, no_wrap=True)
+    top_t.add_column("Words", width=7, justify="right")
+    top_t.add_column("H2s", width=5, justify="right")
     top_t.add_column("Schema", width=7, justify="center")
-    top_t.add_column("FAQ",   width=5,  justify="center")
+    top_t.add_column("FAQ", width=5, justify="center")
 
     for c in serp.competitors[:10]:
         domain = c.url.split("/")[2] if "/" in c.url else c.url
         schema_str = "✓" if c.has_schema else "✗"
-        faq_str    = "✓" if c.has_faq    else "✗"
+        faq_str = "✓" if c.has_faq else "✗"
         top_t.add_row(
             str(c.rank),
             domain[:36],
             str(c.word_count) if c.word_count else "—",
-            str(c.h2_count)   if c.h2_count   else "—",
+            str(c.h2_count) if c.h2_count else "—",
             schema_str,
             faq_str,
         )
@@ -1190,8 +1330,14 @@ def _serp_card(serp):
         if row_text.plain.strip():
             t.add_row(row_text)
 
-    return Panel(t, title="[bold]🔍 Google First-Page Competitor Analysis[/]", title_align="left",
-                 border_style=_COLORS["accent"], box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]🔍 Google First-Page Competitor Analysis[/]",
+        title_align="left",
+        border_style=_COLORS["accent"],
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 def _links_card(links):
@@ -1231,9 +1377,16 @@ def _links_card(links):
 
     total = links.broken_count + links.external_broken_count
     color = _COLORS["critical"] if links.broken_count else _COLORS["foundation"]
-    return Panel(t, title="[bold]🔗 Broken Links[/]", title_align="left",
-                 subtitle=f"[bold {color}]{total} broken[/]", subtitle_align="right",
-                 border_style=color, box=box.ROUNDED, padding=(1, 2))
+    return Panel(
+        t,
+        title="[bold]🔗 Broken Links[/]",
+        title_align="left",
+        subtitle=f"[bold {color}]{total} broken[/]",
+        subtitle_align="right",
+        border_style=color,
+        box=box.ROUNDED,
+        padding=(1, 2),
+    )
 
 
 # ─── Plain fallback ───────────────────────────────────────────────────────────
@@ -1264,27 +1417,27 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     from geo_optimizer.core.scoring import _score_ai_discovery
 
     w = 66
-    copy  = mkt.copywriting
+    copy = mkt.copywriting
     strat = mkt.content_strategy
-    pres  = mkt.ai_presence
-    conv  = result.conversion
-    perf  = result.perf
+    pres = mkt.ai_presence
+    conv = result.conversion
+    perf = result.perf
 
     geo_cats = [
-        ("Robots",   _r_score(result),  18),
-        ("llms.txt", _l_score(result),  18),
-        ("Schema",   _s_score(result),  16),
-        ("Meta",     _m_score(result),  14),
-        ("Content",  _c_score(result),  12),
-        ("Signals",  _sig_score(result), 6),
-        ("Brand",    _be_score(result), 10),
+        ("Robots", _r_score(result), 18),
+        ("llms.txt", _l_score(result), 18),
+        ("Schema", _s_score(result), 16),
+        ("Meta", _m_score(result), 14),
+        ("Content", _c_score(result), 12),
+        ("Signals", _sig_score(result), 6),
+        ("Brand", _be_score(result), 10),
         ("AI Disc.", _score_ai_discovery(result.ai_discovery) if result.ai_discovery else 0, 6),
     ]
 
     def section(title):
         click.echo(f"\n{'─' * w}")
         click.echo(f"  {title}")
-        click.echo('─' * w)
+        click.echo("─" * w)
 
     def check(ok, label):
         click.echo(f"  {'✓' if ok else '✗'}  {label}")
@@ -1296,9 +1449,11 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     # ── Score summary ─────────────────────────────────────────────────────────
     click.echo(f"\n{'=' * w}")
     click.echo(f"  FULL AUDIT — {url}")
-    click.echo('=' * w)
+    click.echo("=" * w)
     click.echo(f"  GEO (AI Visibility)     {result.score:>3}/100  {bar(result.score)}  {_band(result.score)[1]}")
-    click.echo(f"  Marketing Readiness     {mkt.marketing_score:>3}/100  {bar(mkt.marketing_score)}  {_band(mkt.marketing_score)[1]}")
+    click.echo(
+        f"  Marketing Readiness     {mkt.marketing_score:>3}/100  {bar(mkt.marketing_score)}  {_band(mkt.marketing_score)[1]}"
+    )
     click.echo(f"    Copywriting           {copy.copy_score:>3}/100")
     click.echo(f"    Content Strategy      {strat.content_score:>3}/100")
     click.echo(f"    AI Presence           {pres.presence_score:>3}/100")
@@ -1308,20 +1463,20 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     # ── Rival comparison ──────────────────────────────────────────────────────
     if rival_result and not rival_result.error and rival_mkt:
         section(f"🏁  VS  {rival_url}")
-        r_copy  = rival_mkt.copywriting
+        r_copy = rival_mkt.copywriting
         r_strat = rival_mkt.content_strategy
-        r_pres  = rival_mkt.ai_presence
+        r_pres = rival_mkt.ai_presence
         rows = [
-            ("GEO (AI Visibility)", result.score,           rival_result.score),
-            ("Marketing Readiness", mkt.marketing_score,    rival_mkt.marketing_score),
-            ("  Copywriting",       copy.copy_score,        r_copy.copy_score),
-            ("  Content Strategy",  strat.content_score,    r_strat.content_score),
-            ("  AI Presence",       pres.presence_score,    r_pres.presence_score),
-            ("Conversion (CRO)",    conv.conversion_score,  rival_result.conversion.conversion_score),
-            ("Performance",         perf.perf_score,        rival_result.perf.perf_score),
+            ("GEO (AI Visibility)", result.score, rival_result.score),
+            ("Marketing Readiness", mkt.marketing_score, rival_mkt.marketing_score),
+            ("  Copywriting", copy.copy_score, r_copy.copy_score),
+            ("  Content Strategy", strat.content_score, r_strat.content_score),
+            ("  AI Presence", pres.presence_score, r_pres.presence_score),
+            ("Conversion (CRO)", conv.conversion_score, rival_result.conversion.conversion_score),
+            ("Performance", perf.perf_score, rival_result.perf.perf_score),
         ]
         click.echo(f"  {'Dimension':<24}  {'You':>5}  {'Rival':>5}  {'Delta':>6}")
-        click.echo(f"  {'─'*24}  {'─'*5}  {'─'*5}  {'─'*6}")
+        click.echo(f"  {'─' * 24}  {'─' * 5}  {'─' * 5}  {'─' * 6}")
         for dim, you, rival in rows:
             d = you - rival
             delta = f"{'+' if d > 0 else ''}{d}"
@@ -1331,7 +1486,7 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     # ── GEO breakdown ─────────────────────────────────────────────────────────
     section("🤖  GEO — AI VISIBILITY BREAKDOWN")
     click.echo(f"  {'Category':<12}  {'Score':>5}  {'Max':>4}  {'Bar':<16}  Status")
-    click.echo(f"  {'─'*12}  {'─'*5}  {'─'*4}  {'─'*16}  {'─'*10}")
+    click.echo(f"  {'─' * 12}  {'─' * 5}  {'─' * 4}  {'─' * 16}  {'─' * 10}")
     for name, score, max_s in geo_cats:
         cat_bar_w = 16
         filled = int(score / max_s * cat_bar_w) if max_s else 0
@@ -1353,20 +1508,22 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
         click.echo(f"  ✓  Strong CTAs: {', '.join(copy.strong_ctas[:3])}")
     if copy.weak_ctas:
         click.echo(f"  ✗  Weak CTAs:   {', '.join(copy.weak_ctas[:3])}")
-    click.echo(f"  {'✓' if copy.benefit_ratio >= 0.4 else '✗'}  Benefit language: {round(copy.benefit_ratio*100)}%"
-               f"  (benefit phrases: {copy.benefit_phrases}  feature/we phrases: {copy.feature_phrases})")
+    click.echo(
+        f"  {'✓' if copy.benefit_ratio >= 0.4 else '✗'}  Benefit language: {round(copy.benefit_ratio * 100)}%"
+        f"  (benefit phrases: {copy.benefit_phrases}  feature/we phrases: {copy.feature_phrases})"
+    )
     # H2 quality
     h2q = copy.h2_keyword_quality
     h2_icon = "✓" if h2q == "good" else ("✗" if h2q in ("ai-focused", "missing") else "~")
     h2_label = {
-        "good":      f"H2 headings keyword-focused ({copy.h2_service_count}/{copy.h2_count} with service keywords)",
-        "generic":   f"H2 headings generic — {copy.h2_service_count}/{copy.h2_count} with service keywords",
-        "ai-focused":f"H2 headings AI-optimised, not Google-keyword-focused ({copy.h2_count} H2s)",
-        "missing":   "No H2 headings found",
+        "good": f"H2 headings keyword-focused ({copy.h2_service_count}/{copy.h2_count} with service keywords)",
+        "generic": f"H2 headings generic — {copy.h2_service_count}/{copy.h2_count} with service keywords",
+        "ai-focused": f"H2 headings AI-optimised, not Google-keyword-focused ({copy.h2_count} H2s)",
+        "missing": "No H2 headings found",
     }.get(h2q, f"H2 headings: {copy.h2_count}")
     click.echo(f"  {h2_icon}  {h2_label}")
     if copy.h2_samples and h2q in ("ai-focused", "generic"):
-        click.echo(f"     e.g. \"{copy.h2_samples[0][:60]}\"")
+        click.echo(f'     e.g. "{copy.h2_samples[0][:60]}"')
 
     # ── Images ────────────────────────────────────────────────────────────────
     img = mkt.image_audit
@@ -1375,38 +1532,56 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
         click.echo("  ✗  No images on page — missing a major Google ranking signal")
     else:
         click.echo(f"  📷  {img.total_images} image(s) found")
-        check(img.images_missing_alt == 0,
-              f"Alt text: {img.total_images - img.images_missing_alt}/{img.total_images} have alt")
-        check(img.images_keyword_filename > 0,
-              f"Keyword filenames: {img.images_keyword_filename}/{img.total_images} match service/city")
-        check(img.images_webp > 0,
-              f"WebP format: {img.images_webp}/{img.total_images} use WebP")
-        check(img.images_keyword_alt > 0,
-              f"Keyword alt text: {img.images_keyword_alt}/{img.total_images} mention service/city")
-        check(img.images_missing_dimensions == 0,
-              f"Dimensions set: {img.total_images - img.images_missing_dimensions}/{img.total_images}")
+        check(
+            img.images_missing_alt == 0,
+            f"Alt text: {img.total_images - img.images_missing_alt}/{img.total_images} have alt",
+        )
+        check(
+            img.images_keyword_filename > 0,
+            f"Keyword filenames: {img.images_keyword_filename}/{img.total_images} match service/city",
+        )
+        check(img.images_webp > 0, f"WebP format: {img.images_webp}/{img.total_images} use WebP")
+        check(
+            img.images_keyword_alt > 0,
+            f"Keyword alt text: {img.images_keyword_alt}/{img.total_images} mention service/city",
+        )
+        check(
+            img.images_missing_dimensions == 0,
+            f"Dimensions set: {img.total_images - img.images_missing_dimensions}/{img.total_images}",
+        )
 
     # ── Content Strategy ──────────────────────────────────────────────────────
     section("📋  CONTENT STRATEGY")
-    check(strat.has_blog,             f"Blog — {strat.estimated_article_count} articles" if strat.has_blog else "No blog / content hub")
-    check(strat.has_faq_section,      "FAQ section" + (" + FAQPage schema" if strat.has_faq_schema else ""))
+    check(
+        strat.has_blog,
+        f"Blog — {strat.estimated_article_count} articles" if strat.has_blog else "No blog / content hub",
+    )
+    check(strat.has_faq_section, "FAQ section" + (" + FAQPage schema" if strat.has_faq_schema else ""))
     check(strat.has_comparison_pages, "Comparison / alternatives pages")
-    check(strat.has_pricing_page,     "Pricing page")
-    check(strat.has_email_capture,    "Email capture / lead magnet")
-    check(strat.has_numbers_proof,    "Quantified social proof")
-    check(strat.has_case_studies,     "Case studies / success stories")
+    check(strat.has_pricing_page, "Pricing page")
+    check(strat.has_email_capture, "Email capture / lead magnet")
+    check(strat.has_numbers_proof, "Quantified social proof")
+    check(strat.has_case_studies, "Case studies / success stories")
     # Internal links
     il = strat.internal_link_count
     il_ok = il >= 10
-    click.echo(f"  {'✓' if il_ok else '✗'}  Internal links: {il} found{'  (need 10+ for healthy site structure)' if not il_ok else ''}")
+    click.echo(
+        f"  {'✓' if il_ok else '✗'}  Internal links: {il} found{'  (need 10+ for healthy site structure)' if not il_ok else ''}"
+    )
     # LocalBusiness schema
     lb = "✓" if strat.has_local_business_schema else "✗"
     lb_detail = ""
     if strat.has_local_business_schema:
-        missing_fields = [f for f, v in [("address", strat.local_business_has_address),
-                                          ("phone", strat.local_business_has_phone),
-                                          ("hours", strat.local_business_has_hours),
-                                          ("geo", strat.local_business_has_geo)] if not v]
+        missing_fields = [
+            f
+            for f, v in [
+                ("address", strat.local_business_has_address),
+                ("phone", strat.local_business_has_phone),
+                ("hours", strat.local_business_has_hours),
+                ("geo", strat.local_business_has_geo),
+            ]
+            if not v
+        ]
         lb_detail = "  ✓ complete" if not missing_fields else f"  missing: {', '.join(missing_fields)}"
     click.echo(f"  {lb}  LocalBusiness schema{lb_detail}")
     # Industry memberships
@@ -1418,20 +1593,34 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     # ── AI Presence ───────────────────────────────────────────────────────────
     section("🔍  AI PRESENCE")
     if pres.robots_txt_fetched:
-        check(not pres.blocked_ai_bots,
-              "AI crawlers allowed (GPTBot, PerplexityBot, ClaudeBot, Google-Extended)" if not pres.blocked_ai_bots
-              else f"AI bots BLOCKED: {', '.join(pres.blocked_ai_bots)}")
+        check(
+            not pres.blocked_ai_bots,
+            "AI crawlers allowed (GPTBot, PerplexityBot, ClaudeBot, Google-Extended)"
+            if not pres.blocked_ai_bots
+            else f"AI bots BLOCKED: {', '.join(pres.blocked_ai_bots)}",
+        )
     else:
         click.echo("  ~  robots.txt not checked")
-    check(pres.has_definition_block, "Definition block in first 300 words"
-          + (f': "{pres.definition_snippet[:60]}…"' if pres.definition_snippet else ""))
+    check(
+        pres.has_definition_block,
+        "Definition block in first 300 words"
+        + (f': "{pres.definition_snippet[:60]}…"' if pres.definition_snippet else ""),
+    )
     if pres.unattributed_stat_count:
-        check(pres.has_attributed_stats, f"Attributed statistics  ({pres.unattributed_stat_count} unattributed also found)")
+        check(
+            pres.has_attributed_stats,
+            f"Attributed statistics  ({pres.unattributed_stat_count} unattributed also found)",
+        )
     else:
         check(pres.has_attributed_stats, "Attributed statistics with source/year")
-    check(not pres.js_heavy,         "Server-rendered content (AI-readable)")
-    check(pres.has_location_pages,   f"Location pages — {pres.location_page_count} found" if pres.has_location_pages else "No location-specific pages")
-    check(pres.has_org_sameas,       "Organization sameAs schema (LinkedIn, Wikidata, etc.)")
+    check(not pres.js_heavy, "Server-rendered content (AI-readable)")
+    check(
+        pres.has_location_pages,
+        f"Location pages — {pres.location_page_count} found"
+        if pres.has_location_pages
+        else "No location-specific pages",
+    )
+    check(pres.has_org_sameas, "Organization sameAs schema (LinkedIn, Wikidata, etc.)")
 
     # ── Media optimization ───────────────────────────────────────────────────
     media = mkt.media
@@ -1450,13 +1639,15 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     # ── SERP competitor analysis ──────────────────────────────────────────────
     serp = mkt.serp
     if serp.checked and serp.competitors:
-        section(f"🔍  GOOGLE FIRST-PAGE COMPETITORS  —  \"{serp.keyword}\"")
-        click.echo(f"  Your content: {serp.your_word_count} words  │  "
-                   f"Competitor avg: {serp.avg_competitor_word_count} words  │  "
-                   f"Gap: {serp.word_count_gap} words")
+        section(f'🔍  GOOGLE FIRST-PAGE COMPETITORS  —  "{serp.keyword}"')
+        click.echo(
+            f"  Your content: {serp.your_word_count} words  │  "
+            f"Competitor avg: {serp.avg_competitor_word_count} words  │  "
+            f"Gap: {serp.word_count_gap} words"
+        )
         click.echo()
         click.echo(f"  {'#':<3}  {'Domain':<36}  {'Words':>6}  {'H2s':>4}  {'Schema':>7}  {'FAQ':>4}")
-        click.echo(f"  {'─'*3}  {'─'*36}  {'─'*6}  {'─'*4}  {'─'*7}  {'─'*4}")
+        click.echo(f"  {'─' * 3}  {'─' * 36}  {'─' * 6}  {'─' * 4}  {'─' * 7}  {'─' * 4}")
         for c in serp.competitors[:10]:
             domain = c.url.split("/")[2] if "/" in c.url else c.url
             click.echo(
@@ -1477,9 +1668,9 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     click.echo()
     for label, val in [
         ("Render-blocking scripts", perf.render_blocking_scripts),
-        ("Render-blocking styles",  perf.render_blocking_styles),
+        ("Render-blocking styles", perf.render_blocking_styles),
         ("Images missing dimensions", perf.images_missing_dimensions),
-        ("Images missing lazy-load",  perf.images_missing_lazy),
+        ("Images missing lazy-load", perf.images_missing_lazy),
     ]:
         check(val == 0, f"{label}: {val}")
 
@@ -1500,8 +1691,10 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
     section("💡  PRIORITY ACTIONS")
     for i, a in enumerate(mkt.priority_actions[:10], 1):
         click.echo(f"  {i:2}. [{a.priority}] {a.title}")
-        click.echo(f"      impact={a.impact}  effort={a.effort}  skill={a.skill}"
-                   + (f"  {a.estimated_lift}" if a.estimated_lift else ""))
+        click.echo(
+            f"      impact={a.impact}  effort={a.effort}  skill={a.skill}"
+            + (f"  {a.estimated_lift}" if a.estimated_lift else "")
+        )
         if a.why:
             click.echo(f"      {a.why[:80]}")
 
@@ -1521,12 +1714,12 @@ def _print_plain(url, result, mkt, rival_url, rival_result, rival_mkt):
 
 
 def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str:
-    copy  = mkt.copywriting
+    copy = mkt.copywriting
     strat = mkt.content_strategy
-    pres  = mkt.ai_presence
-    conv  = result.conversion
-    perf  = result.perf
-    now   = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    pres = mkt.ai_presence
+    conv = result.conversion
+    perf = result.perf
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     def score_row(label, score, max_s=100):
         band_key, band_label = _band(score)
@@ -1565,12 +1758,12 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
             "|-----------|----:|------:|------:|",
         ]
         for dim, y, r in [
-            ("GEO",             result.score,           rival_result.score),
-            ("Marketing",       mkt.marketing_score,    rival_mkt.marketing_score),
-            ("  Copywriting",   copy.copy_score,        rival_mkt.copywriting.copy_score),
-            ("  Content Strat.",strat.content_score,    rival_mkt.content_strategy.content_score),
-            ("  AI Presence",   pres.presence_score,    rival_mkt.ai_presence.presence_score),
-            ("CRO",             conv.conversion_score,  rival_result.conversion.conversion_score),
+            ("GEO", result.score, rival_result.score),
+            ("Marketing", mkt.marketing_score, rival_mkt.marketing_score),
+            ("  Copywriting", copy.copy_score, rival_mkt.copywriting.copy_score),
+            ("  Content Strat.", strat.content_score, rival_mkt.content_strategy.content_score),
+            ("  AI Presence", pres.presence_score, rival_mkt.ai_presence.presence_score),
+            ("CRO", conv.conversion_score, rival_result.conversion.conversion_score),
         ]:
             d = y - r
             lines.append(f"| {dim} | {y} | {r} | {'+' if d > 0 else ''}{d} |")
@@ -1600,14 +1793,15 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
         signals_score as _sig,
     )
     from geo_optimizer.core.scoring import _score_ai_discovery
+
     geo_cats = [
-        ("Robots",   _r(result),  18),
-        ("llms.txt", _l(result),  18),
-        ("Schema",   _s(result),  16),
-        ("Meta",     _m(result),  14),
-        ("Content",  _c(result),  12),
-        ("Signals",  _sig(result), 6),
-        ("Brand",    _be(result), 10),
+        ("Robots", _r(result), 18),
+        ("llms.txt", _l(result), 18),
+        ("Schema", _s(result), 16),
+        ("Meta", _m(result), 14),
+        ("Content", _c(result), 12),
+        ("Signals", _sig(result), 6),
+        ("Brand", _be(result), 10),
         ("AI Disc.", _score_ai_discovery(result.ai_discovery) if result.ai_discovery else 0, 6),
     ]
     lines.append("| Category | Score | Max |")
@@ -1624,24 +1818,26 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
 
     # Copywriting
     lines += [
-        "## Copywriting", "",
-        f"Score: **{copy.copy_score}/100**", "",
-        f"- {'✓' if copy.h1_is_outcome_focused else '✗'} H1: \"{copy.h1_text}\"",
+        "## Copywriting",
+        "",
+        f"Score: **{copy.copy_score}/100**",
+        "",
+        f'- {"✓" if copy.h1_is_outcome_focused else "✗"} H1: "{copy.h1_text}"',
         f"- {'✓' if copy.has_value_prop_in_hero else '✗'} Value proposition above fold",
     ]
     if copy.strong_ctas:
         lines.append(f"- ✓ Strong CTAs: {', '.join(copy.strong_ctas[:3])}")
     if copy.weak_ctas:
         lines.append(f"- ✗ Weak CTAs: {', '.join(copy.weak_ctas[:3])}")
-    lines.append(f"- {'✓' if copy.benefit_ratio >= 0.4 else '✗'} Benefit language: {round(copy.benefit_ratio*100)}%")
+    lines.append(f"- {'✓' if copy.benefit_ratio >= 0.4 else '✗'} Benefit language: {round(copy.benefit_ratio * 100)}%")
     # H2 quality
     h2q = copy.h2_keyword_quality
     h2_icon = "✓" if h2q == "good" else "✗"
     h2_label = {
-        "good":      f"H2 headings keyword-focused ({copy.h2_service_count}/{copy.h2_count} with service keywords)",
-        "generic":   f"H2 headings generic — only {copy.h2_service_count}/{copy.h2_count} with service keywords",
-        "ai-focused":f"H2 headings are AI/generic labels, not Google-keyword-focused ({copy.h2_count} H2s)",
-        "missing":   "No H2 headings found",
+        "good": f"H2 headings keyword-focused ({copy.h2_service_count}/{copy.h2_count} with service keywords)",
+        "generic": f"H2 headings generic — only {copy.h2_service_count}/{copy.h2_count} with service keywords",
+        "ai-focused": f"H2 headings are AI/generic labels, not Google-keyword-focused ({copy.h2_count} H2s)",
+        "missing": "No H2 headings found",
     }.get(h2q, f"H2 headings: {copy.h2_count}")
     lines.append(f"- {h2_icon} {h2_label}")
     if copy.issues:
@@ -1680,32 +1876,49 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
 
     # Content Strategy
     lines += [
-        "## Content Strategy", "",
-        f"Score: **{strat.content_score}/100**", "",
+        "## Content Strategy",
+        "",
+        f"Score: **{strat.content_score}/100**",
+        "",
     ]
     for ok, label in [
-        (strat.has_blog,            f"Blog ({strat.estimated_article_count} articles)" if strat.has_blog else "Blog / content hub"),
-        (strat.has_faq_section,     "FAQ section" + (" + FAQPage schema" if strat.has_faq_schema else "")),
-        (strat.has_comparison_pages,"Comparison / alternatives pages"),
-        (strat.has_pricing_page,    "Pricing page"),
-        (strat.has_email_capture,   "Email capture / lead magnet"),
-        (strat.has_numbers_proof,   "Quantified social proof"),
-        (strat.has_case_studies,    "Case studies / success stories"),
+        (
+            strat.has_blog,
+            f"Blog ({strat.estimated_article_count} articles)" if strat.has_blog else "Blog / content hub",
+        ),
+        (strat.has_faq_section, "FAQ section" + (" + FAQPage schema" if strat.has_faq_schema else "")),
+        (strat.has_comparison_pages, "Comparison / alternatives pages"),
+        (strat.has_pricing_page, "Pricing page"),
+        (strat.has_email_capture, "Email capture / lead magnet"),
+        (strat.has_numbers_proof, "Quantified social proof"),
+        (strat.has_case_studies, "Case studies / success stories"),
     ]:
         lines.append(f"- {'✓' if ok else '✗'} {label}")
     # New checks
     il = strat.internal_link_count
     lines.append(f"- {'✓' if il >= 10 else '✗'} Internal links: {il} (need 10+)")
     lb_ok = strat.has_local_business_schema
-    lb_complete = all([strat.local_business_has_address, strat.local_business_has_phone,
-                       strat.local_business_has_hours, strat.local_business_has_geo])
+    lb_complete = all(
+        [
+            strat.local_business_has_address,
+            strat.local_business_has_phone,
+            strat.local_business_has_hours,
+            strat.local_business_has_geo,
+        ]
+    )
     if lb_ok and lb_complete:
         lines.append("- ✓ LocalBusiness schema complete")
     elif lb_ok:
-        missing = [f for f, v in [("address", strat.local_business_has_address),
-                                   ("phone", strat.local_business_has_phone),
-                                   ("hours", strat.local_business_has_hours),
-                                   ("geo", strat.local_business_has_geo)] if not v]
+        missing = [
+            f
+            for f, v in [
+                ("address", strat.local_business_has_address),
+                ("phone", strat.local_business_has_phone),
+                ("hours", strat.local_business_has_hours),
+                ("geo", strat.local_business_has_geo),
+            ]
+            if not v
+        ]
         lines.append(f"- ~ LocalBusiness schema present but missing: {', '.join(missing)}")
     else:
         lines.append("- ✗ No LocalBusiness schema (required for Google Maps / Local Pack)")
@@ -1725,19 +1938,25 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
 
     # AI Presence
     lines += [
-        "## AI Presence", "",
-        f"Score: **{pres.presence_score}/100**", "",
+        "## AI Presence",
+        "",
+        f"Score: **{pres.presence_score}/100**",
+        "",
     ]
     if pres.robots_txt_fetched:
         if pres.blocked_ai_bots:
             lines.append(f"- ✗ AI bots blocked: {', '.join(pres.blocked_ai_bots)}")
         else:
             lines.append("- ✓ AI crawlers allowed in robots.txt")
-    lines.append(f"- {'✓' if pres.has_definition_block else '✗'} Definition block in first 300 words"
-                 + (f': "{pres.definition_snippet[:80]}…"' if pres.definition_snippet else ""))
+    lines.append(
+        f"- {'✓' if pres.has_definition_block else '✗'} Definition block in first 300 words"
+        + (f': "{pres.definition_snippet[:80]}…"' if pres.definition_snippet else "")
+    )
     if pres.has_attributed_stats:
-        lines.append("- ✓ Attributed statistics"
-                     + (f" ({pres.unattributed_stat_count} unattributed also found)" if pres.unattributed_stat_count else ""))
+        lines.append(
+            "- ✓ Attributed statistics"
+            + (f" ({pres.unattributed_stat_count} unattributed also found)" if pres.unattributed_stat_count else "")
+        )
     elif pres.unattributed_stat_count:
         lines.append(f"- ✗ {pres.unattributed_stat_count} unattributed stat(s) — add source citations")
     lines += [
@@ -1822,8 +2041,10 @@ def _build_markdown(url, result, mkt, rival_url, rival_result, rival_mkt) -> str
 
     # Performance
     lines += [
-        "## Performance", "",
-        f"Score: **{perf.perf_score}/100**", "",
+        "## Performance",
+        "",
+        f"Score: **{perf.perf_score}/100**",
+        "",
         f"- Render-blocking scripts: {perf.render_blocking_scripts}",
         f"- Render-blocking stylesheets: {perf.render_blocking_styles}",
         f"- Images missing dimensions: {perf.images_missing_dimensions}",

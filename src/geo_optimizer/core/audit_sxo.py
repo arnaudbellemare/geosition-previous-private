@@ -148,11 +148,13 @@ def audit_sxo(soup, url: str = "") -> SXOResult:
             )
 
     # ── Score (0–3) ──────────────────────────────────────────────────────────
-    result.sxo_score = sum([
-        result.intent_aligned,
-        not bool(result.mismatch_type),
-        result.informational_depth_ok if ("informational" in content_set or "informational" in url_set) else True,
-    ])
+    result.sxo_score = sum(
+        [
+            result.intent_aligned,
+            not bool(result.mismatch_type),
+            result.informational_depth_ok if ("informational" in content_set or "informational" in url_set) else True,
+        ]
+    )
 
     # ── Recommendations ──────────────────────────────────────────────────────
     if result.mismatch_detail:
@@ -170,6 +172,7 @@ def _extract_slug(url: str) -> str:
     """Return the URL path portion for intent keyword matching."""
     try:
         from urllib.parse import urlparse
+
         return urlparse(url).path.replace("/", " ").replace("-", " ").replace("_", " ")
     except ValueError:
         return url

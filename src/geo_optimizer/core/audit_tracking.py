@@ -169,10 +169,7 @@ def audit_tracking(soup, raw_html: str = "", base_url: str = "") -> TrackingResu
             label="LinkedIn Insight Tag",
             detected=has_linkedin,
             evidence=li_evidence,
-            fix=(
-                "Add the LinkedIn Insight Tag for B2B retargeting and conversion tracking "
-                "from LinkedIn campaigns."
-            ),
+            fix=("Add the LinkedIn Insight Tag for B2B retargeting and conversion tracking from LinkedIn campaigns."),
         )
     )
 
@@ -188,10 +185,18 @@ def audit_tracking(soup, raw_html: str = "", base_url: str = "") -> TrackingResu
     # UA legacy
     has_ua, _ = _detect(script_blob, _UA_RE)
 
-    has_other_analytics = any([
-        has_plausible, has_fathom, has_matomo, has_segment,
-        has_mixpanel, has_amplitude, has_heap, has_ua,
-    ])
+    has_other_analytics = any(
+        [
+            has_plausible,
+            has_fathom,
+            has_matomo,
+            has_segment,
+            has_mixpanel,
+            has_amplitude,
+            has_heap,
+            has_ua,
+        ]
+    )
 
     other_names = []
     if has_plausible:
@@ -274,11 +279,7 @@ def audit_tracking(soup, raw_html: str = "", base_url: str = "") -> TrackingResu
     has_analytics = has_ga4 or has_gtm or has_other_analytics or has_hubspot
     score = _compute_tracking_score(has_analytics, has_conversion_tracking, has_heatmap)
 
-    priority_fixes = [
-        s.fix
-        for s in signals
-        if not s.detected and s.fix
-    ][:3]
+    priority_fixes = [s.fix for s in signals if not s.detected and s.fix][:3]
 
     return TrackingResult(
         checked=True,

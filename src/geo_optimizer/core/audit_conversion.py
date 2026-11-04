@@ -117,7 +117,7 @@ def audit_conversion(
             label="Phone number / tel: link present",
             detected=has_phone,
             evidence=phone_evidence,
-            fix="Add a clickable phone number: <a href=\"tel:+15141234567\">(514) 123-4567</a>",
+            fix='Add a clickable phone number: <a href="tel:+15141234567">(514) 123-4567</a>',
         )
     )
 
@@ -140,7 +140,7 @@ def audit_conversion(
             key="has_aggregate_rating",
             label="AggregateRating structured data",
             detected=has_aggregate_rating,
-            evidence='AggregateRating JSON-LD block detected' if has_aggregate_rating else "",
+            evidence="AggregateRating JSON-LD block detected" if has_aggregate_rating else "",
             fix=(
                 'Add AggregateRating schema: {"@type":"AggregateRating","ratingValue":"4.9",'
                 '"reviewCount":"47"} inside your Organization or LocalBusiness JSON-LD.'
@@ -206,9 +206,7 @@ def audit_conversion(
 
     # ── Priority fixes (top 3 undetected) ────────────────────────────────────
     priority_fixes = [
-        s.fix
-        for s in sorted(signals, key=lambda s: _signal_weight(s.key), reverse=True)
-        if not s.detected
+        s.fix for s in sorted(signals, key=lambda s: _signal_weight(s.key), reverse=True) if not s.detected
     ][:3]
 
     return ConversionResult(
@@ -300,11 +298,11 @@ def _check_testimonials(body) -> tuple[bool, str]:
     """Detect a reviews or testimonials section."""
     # Check class attributes for common patterns
     for el in body.find_all(True, attrs={"class": _testimonial_class_matcher}):
-        return True, f'<{el.name} class contains review/testimonial>'
+        return True, f"<{el.name} class contains review/testimonial>"
 
     # Check id attributes separately (BS4 AND-s multiple attrs, so do them one by one)
     for el in body.find_all(True, attrs={"id": _testimonial_class_matcher}):
-        return True, f'<{el.name} id contains review/testimonial>'
+        return True, f"<{el.name} id contains review/testimonial>"
 
     # Check visible text for testimonial language
     text = body.get_text(separator=" ")
@@ -338,7 +336,7 @@ def _check_aggregate_rating(soup, schema) -> bool:
             return True
         # Check raw schema JSON-LD text
         raw = getattr(schema, "raw_schemas", [])
-        for blob in (raw if isinstance(raw, list) else []):
+        for blob in raw if isinstance(raw, list) else []:
             if "AggregateRating" in str(blob):
                 return True
 
@@ -414,7 +412,8 @@ def _check_form_friction(body) -> tuple[int, bool, bool]:
     for form in body.find_all("form"):
         # Count input fields (exclude hidden, submit, button types)
         inputs = [
-            i for i in form.find_all("input")
+            i
+            for i in form.find_all("input")
             if i.get("type", "text").lower() not in ("hidden", "submit", "button", "image", "reset")
         ]
         textareas = form.find_all("textarea")

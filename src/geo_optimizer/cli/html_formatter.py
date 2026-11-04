@@ -57,9 +57,19 @@ def format_audit_html(result: AuditResult) -> str:
         ("Robots.txt", _robots_score(result), CATEGORY_MAX_SCORES["robots"], result.robots.citation_bots_ok),
         ("llms.txt", _llms_score(result), CATEGORY_MAX_SCORES["llms"], result.llms.found and result.llms.has_h1),
         ("Schema JSON-LD", _schema_score(result), CATEGORY_MAX_SCORES["schema"], result.schema.has_website),
-        ("Meta Tags", _meta_score(result), CATEGORY_MAX_SCORES["meta"], result.meta.has_title and result.meta.has_description),
+        (
+            "Meta Tags",
+            _meta_score(result),
+            CATEGORY_MAX_SCORES["meta"],
+            result.meta.has_title and result.meta.has_description,
+        ),
         ("Content Quality", _content_score(result), CATEGORY_MAX_SCORES["content"], result.content.has_h1),
-        ("Signals", _signals_score(result), CATEGORY_MAX_SCORES["signals"], bool(result.signals and result.signals.has_lang)),
+        (
+            "Signals",
+            _signals_score(result),
+            CATEGORY_MAX_SCORES["signals"],
+            bool(result.signals and result.signals.has_lang),
+        ),
         (
             "AI Discovery",
             result.score_breakdown.get("ai_discovery", 0),
@@ -424,13 +434,28 @@ def _acceptance_checks_for_category(category: str) -> list[str]:
         "robots": ["Citation bots are allowed in robots.txt.", "geo audit no longer reports robots blockers."],
         "llms": ["llms.txt exists with a clear H1 and key links.", "The file is reachable from the site root."],
         "schema": ["Valid JSON-LD is present on the relevant page.", "Schema matches visible page content."],
-        "meta": ["Every target page has title, description, canonical, and OG tags.", "No duplicate or empty metadata."],
-        "content": ["Content includes a clear H1, concrete facts, FAQs, and useful citations.", "Important copy renders in raw HTML."],
+        "meta": [
+            "Every target page has title, description, canonical, and OG tags.",
+            "No duplicate or empty metadata.",
+        ],
+        "content": [
+            "Content includes a clear H1, concrete facts, FAQs, and useful citations.",
+            "Important copy renders in raw HTML.",
+        ],
         "ai_discovery": ["AI discovery files exist and return 200.", "Files link to canonical high-value pages."],
         "brand_entity": ["Brand/entity naming is consistent.", "Organization details match schema and visible copy."],
-        "signals": ["HTML language/freshness/feed signals are present where relevant.", "No conflicting indexability signals."],
-        "monitoring": ["A follow-up audit can compare score and recommendations.", "Report artifacts are stored with timestamp."],
-        "general": ["The recommendation is implemented with a minimal, reviewable diff.", "A follow-up audit confirms improvement."],
+        "signals": [
+            "HTML language/freshness/feed signals are present where relevant.",
+            "No conflicting indexability signals.",
+        ],
+        "monitoring": [
+            "A follow-up audit can compare score and recommendations.",
+            "Report artifacts are stored with timestamp.",
+        ],
+        "general": [
+            "The recommendation is implemented with a minimal, reviewable diff.",
+            "A follow-up audit confirms improvement.",
+        ],
     }
     return mapping.get(category, mapping["general"])
 

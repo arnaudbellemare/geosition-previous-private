@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Documentation
-description: "Complete documentation for GEOSITION — the open-source toolkit to audit, fix, and optimize websites for AI search engines."
+description: "Complete documentation for GEOSITION — the source-available toolkit to audit, fix, and optimize websites for AI search engines."
 ---
 
 # GEOSITION Documentation

@@ -8,7 +8,7 @@
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-3776ab?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![CI](https://github.com/arnaudbellemare/geosition/actions/workflows/ci.yml/badge.svg)](https://github.com/arnaudbellemare/geosition/actions)
-[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
+[![License: Source available](https://img.shields.io/badge/license-source--available-22c55e?style=flat-square)](LICENSE)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8b5cf6?style=flat-square)](https://modelcontextprotocol.io)
 **Audit · Score · Fix · Monitor — for AI citation readiness.**
 
@@ -389,7 +389,7 @@ pytest tests/ -v   # 1393 tests
 
 <div align="center">
 
-**MIT License** · Built by [Arnaud Bellemare](https://github.com/arnaudbellemare)
+**Source-available license (MIT with rider)** · Built by [Arnaud Bellemare](https://github.com/arnaudbellemare)
 
 If this saved you time, a star helps others find it.
 

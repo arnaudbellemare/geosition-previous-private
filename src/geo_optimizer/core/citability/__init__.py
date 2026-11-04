@@ -151,12 +151,14 @@ _IMPROVEMENT_SUGGESTIONS = {
     "ai_search_content_brief": "Pass the AI-era content brief: price/detail, freshness, comparisons, proof, answer-first, snippets, evidence, and indexability",
 }
 
-_NEGATIVE_METHODS = frozenset({
-    "keyword_stuffing",
-    "no_negative_signals",
-    "no_content_decay",
-    "no_stale_data",
-})
+_NEGATIVE_METHODS = frozenset(
+    {
+        "keyword_stuffing",
+        "no_negative_signals",
+        "no_content_decay",
+        "no_stale_data",
+    }
+)
 
 # Order by decreasing impact (excluding penalties)
 _METHOD_ORDER = [

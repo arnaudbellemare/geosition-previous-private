@@ -81,8 +81,7 @@ def audit_perf(soup, raw_html: str = "", base_url: str = "") -> PerfResult:
                     check="img_missing_lazy",
                     severity="warning",
                     element=_img_snippet(img),
-                    fix='Add loading="lazy" to defer off-screen images: '
-                    '<img src="..." loading="lazy" ...>',
+                    fix='Add loading="lazy" to defer off-screen images: <img src="..." loading="lazy" ...>',
                 )
             )
 

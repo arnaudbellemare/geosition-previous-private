@@ -8,15 +8,17 @@ import logging
 import os
 import secrets
 import time
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
-from typing import Optional
+from typing import Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from geo_optimizer.saas.domain_verify import dns_verify_hostname, https_verify_url
+from geo_optimizer.saas.models import IndexTrendPoint, PlatformRun
 from geo_optimizer.saas.service import PlatformService
 
 router = APIRouter(tags=["platform"])
@@ -275,18 +277,18 @@ def _domain_list_item(domain) -> str:
         '<div class="verify-field-row"><dt>Type</dt><dd><code>TXT</code></dd></div>'
         f'<div class="verify-field-row"><dt>Name / Host</dt><dd><code>{dns_host}</code></dd></div>'
         f'<div class="verify-field-row"><dt>Value / Content</dt><dd><code>{verify_value}</code></dd></div>'
-        '</dl>'
+        "</dl>"
         f'<p class="verify-provider-note">If your DNS provider already appends the domain, enter only '
-        f'<code>{short_dns_host}</code> for Name / Host.</p>'
-        '</div>'
+        f"<code>{short_dns_host}</code> for Name / Host.</p>"
+        "</div>"
         '<div class="verify-option verify-option-https">'
         '<span class="verify-option-title">Option 2 · HTTPS verification file</span>'
         '<p class="verify-option-copy">If DNS is hard to change, upload this file on your website instead.</p>'
         '<dl class="verify-field-grid">'
         f'<div class="verify-field-row"><dt>File URL</dt><dd><code>{https_url}</code></dd></div>'
         f'<div class="verify-field-row"><dt>File contents</dt><dd><code>{verify_value}</code></dd></div>'
-        '</dl>'
-        '</div>'
+        "</dl>"
+        "</div>"
         '<div class="verify-actions">'
         f'<button data-domain-id="{domain_id}" data-method="dns" class="verify-btn" type="button">Check DNS record</button>'
         f'<button data-domain-id="{domain_id}" data-method="https" class="verify-btn" type="button">Check HTTPS file</button>'
@@ -308,7 +310,7 @@ def _run_list_item(run) -> str:
     )
 
 
-def _run_summary_label(run) -> str:
+def _run_summary_label(run: PlatformRun) -> str:
     """Return a human-readable run summary, including JSON-backed sitemap runs."""
     if run.result_summary:
         try:
@@ -355,10 +357,14 @@ def _page_audit_records_html(pages) -> str:
                 "score_delta": page.score_delta,
             }
         )
-    return _sitemap_pages_html(payload) if payload else '<li class="page-audit-empty">Run a sitemap audit to review each page.</li>'
+    return (
+        _sitemap_pages_html(payload)
+        if payload
+        else '<li class="page-audit-empty">Run a sitemap audit to review each page.</li>'
+    )
 
 
-def _sitemap_pages_html(pages: list[object]) -> str:
+def _sitemap_pages_html(pages: Sequence[object]) -> str:
     html = ""
     for raw_page in pages[:25]:
         if not isinstance(raw_page, dict):
@@ -391,7 +397,7 @@ def _sitemap_pages_html(pages: list[object]) -> str:
             rec_html = "<p>No priority recommendations returned for this page.</p>"
         html += (
             '<li class="page-audit-row">'
-            f'<div><strong>{_html(url)}</strong><span>{_html(band or "unknown")}</span></div>'
+            f"<div><strong>{_html(url)}</strong><span>{_html(band or 'unknown')}</span></div>"
             f"<em>{score_detail}</em>"
             f"<details><summary>Review page fixes</summary>{rec_html}</details>"
             "</li>"
@@ -462,7 +468,7 @@ def _dict_list(values: dict, *, suffix: str = "") -> str:
     )
 
 
-def _index_trend_bars(points: list[dict[str, object]]) -> str:
+def _index_trend_bars(points: list[IndexTrendPoint]) -> str:
     if not points:
         return '<div class="trend-empty">No trend data yet</div>'
     max_events = max(int(point.get("events", 0) or 0) for point in points) or 1
@@ -616,8 +622,8 @@ async def platform_asset(asset_name: str) -> Response:
 def _session_token(request: Request) -> str | None:
     auth = request.headers.get("Authorization", "")
     if auth.startswith("Bearer "):
-        return auth[7:].strip()
-    return request.cookies.get("geo_session")
+        return cast(str, auth[7:].strip())
+    return cast(Optional[str], request.cookies.get("geo_session"))
 
 
 def _secure_cookie(request: Request) -> bool:
@@ -626,7 +632,7 @@ def _secure_cookie(request: Request) -> bool:
         return True
     if forced in {"0", "false", "no", "off"}:
         return False
-    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    return cast(bool, request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https")
 
 
 def require_token(request: Request) -> str:
@@ -662,7 +668,7 @@ def require_worker_token(request: Request) -> str:
     if not provided or not secrets.compare_digest(provided, configured):
         raise HTTPException(status_code=403, detail="Invalid hosted worker token")
     _enforce_platform_rate_limit(request, bucket="expensive")
-    return provided
+    return cast(str, provided)
 
 
 # ─── HTML pages ───────────────────────────────────────────────────────────────
@@ -755,8 +761,8 @@ async def platform_dashboard_page(request: Request):
         benchmarks_html = "<li>No benchmark runs yet.</li>"
     html = html.replace("{{BENCHMARKS}}", benchmarks_html)
     runs_html = ""
-    for run in dash.recent_runs:
-        runs_html += _run_list_item(run)
+    for platform_run in dash.recent_runs:
+        runs_html += _run_list_item(platform_run)
     if not runs_html:
         runs_html = "<li>No platform runs yet.</li>"
     html = html.replace("{{RUNS}}", runs_html)

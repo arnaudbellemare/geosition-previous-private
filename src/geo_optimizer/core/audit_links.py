@@ -119,9 +119,7 @@ def audit_links(soup, base_url: str, check_external: bool = False) -> LinksResul
 
     if check_external and external_urls:
         ext_sample = external_urls[:_MAX_EXTERNAL_LINKS]
-        ext_results = _check_urls_parallel(
-            [(url, anchor) for url, anchor in ext_sample], base_url
-        )
+        ext_results = _check_urls_parallel([(url, anchor) for url, anchor in ext_sample], base_url)
         for url, anchor, status in ext_results:
             # 403 counts as broken for external links — it means the URL is
             # inaccessible (often a dead redirect or firewall block on stale links)
@@ -251,9 +249,7 @@ def _detect_breadcrumbs(soup) -> tuple[bool, str]:
 # ─── Parallel HTTP checks ─────────────────────────────────────────────────────
 
 
-def _check_urls_parallel(
-    url_anchors: list[tuple[str, str]], base_url: str
-) -> list[tuple[str, str, int]]:
+def _check_urls_parallel(url_anchors: list[tuple[str, str]], base_url: str) -> list[tuple[str, str, int]]:
     """Check a list of (url, anchor) pairs concurrently.
 
     Returns list of (url, anchor, status_code).

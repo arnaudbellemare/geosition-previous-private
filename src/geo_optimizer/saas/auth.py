@@ -6,10 +6,11 @@ import hashlib
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import cast
 
 from geo_optimizer.models.config import PLATFORM_SESSION_DAYS
 from geo_optimizer.saas.models import Organization, PlatformUser, SessionInfo
-from geo_optimizer.saas.store import PlatformStore
+from geo_optimizer.saas.store import PlatformStore, _IntInput
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _PBKDF2_ITERATIONS = 260_000
@@ -138,7 +139,7 @@ def reset_password(store: PlatformStore, *, token: str, password: str) -> None:
     if reset is None:
         raise ValueError("Invalid or expired reset link")
 
-    user_id = int(reset["user_id"])
+    user_id = int(cast(_IntInput, reset["user_id"]))
     store.update_user_password(user_id, hash_password(password))
     store.mark_password_reset_token_used(token_hash)
     store.delete_sessions_for_user(user_id)

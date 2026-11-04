@@ -85,7 +85,9 @@ def _match_recommendation_for_category(category: str, recommendations: list[str]
     return None
 
 
-def build_next_actions(score_breakdown: dict[str, int], recommendations: list[str], max_items: int = 5) -> list[NextAction]:
+def build_next_actions(
+    score_breakdown: dict[str, int], recommendations: list[str], max_items: int = 5
+) -> list[NextAction]:
     """Create prioritized next-step actions from score gaps + recommendations."""
     candidates: list[tuple[str, int]] = []
     for category, current in score_breakdown.items():

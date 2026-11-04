@@ -76,6 +76,7 @@ class PromptInjectionResult:
 
 # ─── Negative Signals Detection ───────────────────────────────────────────────
 
+
 @dataclass
 class NegativeSignalsResult:
     """Negative signals that reduce the probability of AI citation."""
@@ -120,6 +121,7 @@ class NegativeSignalsResult:
 
 # ─── Trust Stack Score (#273) ─────────────────────────────────────────────────
 
+
 @dataclass
 class TrustLayerScore:
     """Score for a single Trust Stack layer."""
@@ -136,6 +138,7 @@ class TrustLayerScore:
 def _make_layer(name: str, label: str) -> TrustLayerScore:
     """Factory to create a TrustLayerScore with clean defaults."""
     return TrustLayerScore(name=name, label=label)
+
 
 @dataclass
 class TrustStackResult:

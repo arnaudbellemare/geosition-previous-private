@@ -7,6 +7,7 @@ import io
 import json
 from dataclasses import asdict
 from html import escape
+from typing import cast
 
 from geo_optimizer.models.results.benchmark import BenchmarkRunResult, NegotiationReportData
 
@@ -109,7 +110,9 @@ def format_benchmark_text(result: BenchmarkRunResult) -> str:
     if result.task_gaps:
         lines.extend(["", "Task gaps:"])
         for gap in result.task_gaps:
-            lines.append(f"  - {gap.task}: demand {gap.ai_demand_rate:.0%}, coverage {gap.page_coverage_score:.0%} ({gap.gap_severity})")
+            lines.append(
+                f"  - {gap.task}: demand {gap.ai_demand_rate:.0%}, coverage {gap.page_coverage_score:.0%} ({gap.gap_severity})"
+            )
             lines.append(f"    {gap.recommendation}")
 
     econ = result.citation_economics
@@ -129,9 +132,10 @@ def format_benchmark_text(result: BenchmarkRunResult) -> str:
         if econ.most_cited_pages:
             lines.extend(["", "Most cited pages:"])
             for rank, page in enumerate(econ.most_cited_pages[:10], start=1):
-                pos = f", avg position {page.avg_position}" if page.avg_position is not None else ""
-                lines.append(f"  {rank}. {page.url} ({page.citation_count} citations{pos})")
+                page_position = f", avg position {page.avg_position}" if page.avg_position is not None else ""
+                lines.append(f"  {rank}. {page.url} ({page.citation_count} citations{page_position})")
 
+    fix_order = cast(list[str], plan["fix_order"])
     lines.extend(
         [
             "",
@@ -139,7 +143,7 @@ def format_benchmark_text(result: BenchmarkRunResult) -> str:
             f"  Status: {plan['status']}",
             f"  Priority: {plan['priority']}",
             f"  Next: {plan['next_step']}",
-            f"  Fix order: {', '.join(str(item) for item in plan['fix_order'])}",
+            f"  Fix order: {', '.join(str(item) for item in fix_order)}",
             f"  Then: {plan['rerun']}",
             f"  Source: {plan['source']}",
         ]
@@ -195,9 +199,7 @@ def format_negotiation_html(report: NegotiationReportData) -> str:
             f"<td>{row.competitor_rates.get(domain, 0):.0%}</td>"
             for domain in result.competitor_matrix.competitor_domains
         )
-        matrix_rows += (
-            f"<tr><td>{_h(row.task)}</td><td>{row.target_rate:.0%}</td>{comp_cells}</tr>"
-        )
+        matrix_rows += f"<tr><td>{_h(row.task)}</td><td>{row.target_rate:.0%}</td>{comp_cells}</tr>"
     comp_headers = "".join(f"<th>{_h(domain)}</th>" for domain in result.competitor_matrix.competitor_domains)
     actions = "".join(f"<li>{_h(item)}</li>" for item in report.recommended_actions)
     gaps = "".join(f"<li><strong>{_h(g.task)}</strong>: {_h(g.recommendation)}</li>" for g in result.task_gaps)

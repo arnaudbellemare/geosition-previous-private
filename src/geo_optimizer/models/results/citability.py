@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 
@@ -35,7 +36,8 @@ class MethodScore:
     score: int = 0
     max_score: int = 10
     impact: str = ""  # "+27%"
-    details: MethodEvidence = field(default_factory=MethodEvidence)
+    details: MethodEvidence | Mapping[str, object] = field(default_factory=MethodEvidence)
+
 
 @dataclass
 class CitabilityResult:
@@ -48,6 +50,7 @@ class CitabilityResult:
 
 
 # ─── AI Discovery (geo-checklist.dev) ────────────────────────────────────────
+
 
 @dataclass
 class AiDiscoveryResult:
@@ -63,6 +66,7 @@ class AiDiscoveryResult:
 
 
 # ─── CDN AI Crawler Check (#225) ─────────────────────────────────────────────
+
 
 @dataclass
 class CdnAiCrawlerResult:
@@ -86,6 +90,7 @@ class CdnAiCrawlerResult:
 
 # ─── JS Rendering Check (#226) ──────────────────────────────────────────────
 
+
 @dataclass
 class JsRenderingResult:
     """Result of checking if page content is accessible without JavaScript.
@@ -105,6 +110,7 @@ class JsRenderingResult:
 
 
 # ─── WebMCP Readiness Check (#233) ────────────────────────────────────────────
+
 
 @dataclass
 class WebMcpResult:

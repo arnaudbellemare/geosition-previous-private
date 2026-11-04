@@ -443,7 +443,7 @@ def generate_vertical_fix_templates(result: AuditResult, base_url: str) -> list[
 
     cta_block = "\n".join(
         [
-            "<section class=\"quote-cta\" data-vertical-cta=\"true\">",
+            '<section class="quote-cta" data-vertical-cta="true">',
             "  <h2>Request a tailored quote</h2>",
             "  <p>Tell us your scope and timeline. We will respond with a clear plan and pricing.</p>",
             "  <ul>",
@@ -451,8 +451,8 @@ def generate_vertical_fix_templates(result: AuditResult, base_url: str) -> list[
             "    <li>Scope clarity and next steps</li>",
             "    <li>No-obligation consultation</li>",
             "  </ul>",
-            "  <a class=\"btn btn-primary\" href=\"/contact\">Get a quote</a>",
-            "  <a class=\"btn btn-secondary\" href=\"/services\">View services</a>",
+            '  <a class="btn btn-primary" href="/contact">Get a quote</a>',
+            '  <a class="btn btn-secondary" href="/services">View services</a>',
             "</section>",
         ]
     )
@@ -647,7 +647,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
     if vertical == "financial-services-insurance":
         insurance_block = "\n".join(
             [
-                "<section class=\"insurance-comparison\" data-comparison=\"coverage\">",
+                '<section class="insurance-comparison" data-comparison="coverage">',
                 "  <h2>Coverage and pricing comparison</h2>",
                 "  <p>Use transparent ranges, assumptions, and exclusions so AI engines can quote accurately.</p>",
                 "  <table>",
@@ -658,7 +658,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
                 "      <tr><td>Premium</td><td>High-value asset protection</td><td>$X-$Y</td><td>List critical exclusions</td></tr>",
                 "    </tbody>",
                 "  </table>",
-                "  <a class=\"btn btn-primary\" href=\"/quote\">Get exact quote</a>",
+                '  <a class="btn btn-primary" href="/quote">Get exact quote</a>',
                 "</section>",
             ]
         )
@@ -839,7 +839,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
 
         product_comparison = "\n".join(
             [
-                "<section class=\"product-comparison\" data-component=\"comparison-grid\">",
+                '<section class="product-comparison" data-component="comparison-grid">',
                 "  <h2>Compare top options</h2>",
                 "  <table>",
                 "    <thead><tr><th>Model</th><th>Best for</th><th>Material/Build</th><th>Price range</th><th>Warranty</th></tr></thead>",
@@ -849,7 +849,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
                 "      <tr><td>Model C</td><td>Premium durability</td><td>TBD</td><td>$X-$Y</td><td>TBD</td></tr>",
                 "    </tbody>",
                 "  </table>",
-                "  <a class=\"btn btn-primary\" href=\"/shop\">Shop now</a>",
+                '  <a class="btn btn-primary" href="/shop">Shop now</a>',
                 "</section>",
             ]
         )
@@ -978,7 +978,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
 
         curriculum_block = "\n".join(
             [
-                "<section class=\"curriculum-alignment\" data-module=\"alignment-table\">",
+                '<section class="curriculum-alignment" data-module="alignment-table">',
                 "  <h2>Curriculum alignment by grade</h2>",
                 "  <table>",
                 "    <thead><tr><th>Grade band</th><th>Learning objective</th><th>Evidence type</th><th>Implementation time</th></tr></thead>",
@@ -989,7 +989,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
                 "      <tr><td>9-12</td><td>TBD</td><td>TBD</td><td>TBD</td></tr>",
                 "    </tbody>",
                 "  </table>",
-                "  <a class=\"btn btn-primary\" href=\"/demo\">Request demo</a>",
+                '  <a class="btn btn-primary" href="/demo">Request demo</a>',
                 "</section>",
             ]
         )
@@ -1041,7 +1041,7 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
 
         estimate_block = "\n".join(
             [
-                "<section class=\"estimate-cta\" data-intent=\"urgent-local-service\">",
+                '<section class="estimate-cta" data-intent="urgent-local-service">',
                 "  <h2>Get a same-day estimate</h2>",
                 "  <p>Share issue details, location, and preferred schedule.</p>",
                 "  <ul>",
@@ -1049,8 +1049,8 @@ def generate_vertical_content_pack(vertical: str, site_name: str, base_url: str)
                 "    <li>Transparent pricing ranges</li>",
                 "    <li>Workmanship guarantee</li>",
                 "  </ul>",
-                "  <a class=\"btn btn-primary\" href=\"/contact\">Request estimate</a>",
-                "  <a class=\"btn btn-secondary\" href=\"tel:+10000000000\">Call now</a>",
+                '  <a class="btn btn-primary" href="/contact">Request estimate</a>',
+                '  <a class="btn btn-secondary" href="tel:+10000000000">Call now</a>',
                 "</section>",
             ]
         )

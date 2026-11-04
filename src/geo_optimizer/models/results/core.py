@@ -21,6 +21,7 @@ class CachedResponse:
 
 # ─── Robots.txt ──────────────────────────────────────────────────────────────
 
+
 @dataclass
 class RobotsResult:
     found: bool = False
@@ -35,6 +36,7 @@ class RobotsResult:
 
 
 # ─── llms.txt ────────────────────────────────────────────────────────────────
+
 
 @dataclass
 class LlmsTxtResult:
@@ -60,6 +62,7 @@ class LlmsTxtResult:
 
 
 # ─── Schema JSON-LD ──────────────────────────────────────────────────────────
+
 
 @dataclass
 class SchemaResult:
@@ -90,6 +93,7 @@ class SchemaResult:
 
 # ─── Meta tags ───────────────────────────────────────────────────────────────
 
+
 @dataclass
 class MetaResult:
     has_title: bool = False
@@ -98,6 +102,8 @@ class MetaResult:
     has_og_title: bool = False
     has_og_description: bool = False
     has_og_image: bool = False
+    has_twitter_card: bool = False
+    has_twitter_title: bool = False
     title_text: str = ""
     description_text: str = ""
     description_length: int = 0
@@ -107,9 +113,11 @@ class MetaResult:
 
 # ─── Content quality ─────────────────────────────────────────────────────────
 
+
 @dataclass
 class ContentResult:
     has_h1: bool = False
+    h1_count: int = 0
     heading_count: int = 0
     has_numbers: bool = False
     has_links: bool = False
@@ -134,6 +142,7 @@ class ContentResult:
 
 # ─── Signals tecnici (v4.0) ──────────────────────────────────────────────────
 
+
 @dataclass
 class SignalsResult:
     """Technical signals for AI discoverability."""
@@ -147,6 +156,7 @@ class SignalsResult:
 
 
 # ─── Brand & Entity (v4.3) ────────────────────────────────────────────────────
+
 
 @dataclass
 class BrandEntityResult:

@@ -135,9 +135,7 @@ def compute_citation_economics(
     total_cited_domain_hits = sum(cited_count.values())
     total_present_domain_hits = sum(present_count.values())
     platform_avg_value = (platform_value_sum / sample_size) if sample_size else 0.0
-    platform_avg_exclusivity = (
-        sample_exclusivity_sum / sample_exclusivity_n if sample_exclusivity_n else 0.0
-    )
+    platform_avg_exclusivity = sample_exclusivity_sum / sample_exclusivity_n if sample_exclusivity_n else 0.0
 
     domain_universe = set(cited_count) | set(present_count) | {target} | set(competitors)
     domain_universe.discard("")
@@ -231,9 +229,7 @@ def _apply_labels_and_summaries(result: CitationEconomicsResult, *, target_prese
         result.selection_label = "overlooked"
         result.value_label = "undervalued"
         result.uniqueness_label = "substitutable"
-        result.selection_summary = (
-            f"{domain} was not cited in this sample, so it earns no selection premium yet."
-        )
+        result.selection_summary = f"{domain} was not cited in this sample, so it earns no selection premium yet."
         result.value_summary = f"{domain} has no cited answers to weight by query value."
         result.uniqueness_summary = f"{domain} has no citations to assess for substitutability."
         return
@@ -275,9 +271,7 @@ def _apply_labels_and_summaries(result: CitationEconomicsResult, *, target_prese
             "field more often than it gets chosen, so credibility or formatting may be holding it back."
         )
     else:
-        result.selection_summary = (
-            f"{domain} is cited roughly in line with its presence footprint."
-        )
+        result.selection_summary = f"{domain} is cited roughly in line with its presence footprint."
 
     if result.value_label == "valued":
         result.value_summary = (

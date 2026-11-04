@@ -254,6 +254,7 @@ class BenchmarkRunResult:
     band: str = ""
     breakdown: BenchmarkScoreBreakdown = field(default_factory=BenchmarkScoreBreakdown)
     task_metrics: list[TaskCitationMetrics] = field(default_factory=list)
+    provider_coverage: dict[str, int] = field(default_factory=dict)
     competitor_matrix: CompetitorSubstitutionMatrix = field(default_factory=CompetitorSubstitutionMatrix)
     page_coverage: list[PageTaskCoverageRecord] = field(default_factory=list)
     task_gaps: list[TaskGap] = field(default_factory=list)

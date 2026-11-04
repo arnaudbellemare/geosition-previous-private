@@ -11,8 +11,8 @@ from geo_optimizer.models.results.benchmark import PageTaskCoverageRecord, TaskG
 def _page_text_from_audit(audit: AuditResult) -> str:
     parts = [
         audit.url,
-        audit.meta.title if audit.meta else "",
-        audit.meta.description if audit.meta else "",
+        audit.meta.title_text if audit.meta else "",
+        audit.meta.description_text if audit.meta else "",
     ]
     if audit.content and audit.content.h1_text:
         parts.append(audit.content.h1_text)
@@ -26,7 +26,7 @@ def map_audit_to_page_coverage(audit: AuditResult) -> PageTaskCoverageRecord:
     supported: list[str] = [primary.task]
     missing: list[str] = []
 
-    if audit.schema and audit.schema.found:
+    if audit.schema and audit.schema.any_schema_found:
         schema_ok = True
     else:
         schema_ok = False
@@ -37,11 +37,11 @@ def map_audit_to_page_coverage(audit: AuditResult) -> PageTaskCoverageRecord:
         missing.append("citation-ready structure (lists, sources, specifics)")
 
     serp_alignment = 50
-    if audit.meta and audit.meta.title and audit.meta.description:
+    if audit.meta and audit.meta.title_text and audit.meta.description_text:
         serp_alignment = 75
 
     performance_blockers: list[str] = []
-    if audit.signals and not audit.signals.https:
+    if audit.url.lower().startswith("http://"):
         performance_blockers.append("HTTPS not enforced")
 
     lowered = page_text.lower()

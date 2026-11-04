@@ -41,13 +41,25 @@ DEFAULT_HISTORY_LIMIT = 12
 DEFAULT_SNAPSHOT_LIMIT = 20
 
 
-
-
-BLOCKED_CONSUMER_EMAIL_DOMAINS = frozenset({
-    "gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com",
-    "live.com", "icloud.com", "me.com", "aol.com", "protonmail.com", "proton.me",
-    "mail.com", "gmx.com", "yandex.com", "zoho.com",
-})
+BLOCKED_CONSUMER_EMAIL_DOMAINS = frozenset(
+    {
+        "gmail.com",
+        "googlemail.com",
+        "yahoo.com",
+        "hotmail.com",
+        "outlook.com",
+        "live.com",
+        "icloud.com",
+        "me.com",
+        "aol.com",
+        "protonmail.com",
+        "proton.me",
+        "mail.com",
+        "gmx.com",
+        "yandex.com",
+        "zoho.com",
+    }
+)
 
 # ─── Domain benchmark / task taxonomy ────────────────────────────────────────
 
@@ -491,7 +503,7 @@ SCORING = {
     "meta_description": 2,
     "meta_canonical": 3,
     "meta_og": 4,
-    "meta_twitter": 1,         # twitter:card + twitter:title both present
+    "meta_twitter": 1,  # twitter:card + twitter:title both present
     # Content quality — 12 points — structure + extractability checks
     "content_h1": 2,
     "content_numbers": 1,

@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     name: Test Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     strategy:
       fail-fast: false
@@ -71,7 +71,8 @@ jobs:
           cache: pip
 
       - name: Install linting tools
-        run: pip install ruff pip-audit mypy
+        # Mypy 2.x no longer supports the project's Python 3.9 target.
+        run: pip install ruff pip-audit 'mypy==1.18.2'
 
       - name: Run ruff
         run: |
@@ -84,7 +85,7 @@ jobs:
       - name: Audit dependencies
         run: |
           pip install .
-          pip-audit --ignore-vuln CVE-2026-4539  # pygments: no fix version available yet
+          pip-audit
           pip-audit -r apps/ai-scraper-api/requirements.txt
 
   geo-aeo-tracker:

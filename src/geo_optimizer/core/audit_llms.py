@@ -162,10 +162,7 @@ def _score_coverage(result: LlmsTxtResult, content: str, base_url: str) -> None:
     missing = []
 
     for label, slugs in important_slugs.items():
-        found = any(
-            any(slug in path for slug in slugs)
-            for path in linked_paths
-        )
+        found = any(any(slug in path for slug in slugs) for path in linked_paths)
         if found:
             linked.append(label)
         else:

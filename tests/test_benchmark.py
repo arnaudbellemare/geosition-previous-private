@@ -65,6 +65,7 @@ def test_benchmark_store_run_persistence(tmp_path):
     assert result.run_id > 0
     assert 0 <= result.benchmark_score <= 100
     assert result.task_metrics
+    assert result.provider_coverage == {"chatgpt": 1, "perplexity": 1}
     assert result.competitor_matrix.rows
     assert result.citation_economics.sample_size == 2
     assert store.get_benchmark_run(result.run_id) is not None
@@ -552,3 +553,23 @@ def test_no_site_audit_does_not_invent_unique_value():
     result = assess_unique_value(None, [])
     assert result.unique_value_score is None
     assert result.commodity_risk == "unknown"
+
+
+def test_benchmark_uses_actual_audit_result_fields():
+    from geo_optimizer.core.benchmark.page_task import map_audit_to_page_coverage
+    from geo_optimizer.core.benchmark.unique_value import assess_unique_value
+
+    audit = AuditResult(url="http://example.com/pricing")
+    audit.meta.title_text = "Local pricing"
+    audit.meta.description_text = "Compare plans for your business"
+    audit.schema.any_schema_found = True
+    audit.brand_entity.names_found = ["Example"]
+
+    page = map_audit_to_page_coverage(audit)
+    assessment = assess_unique_value(audit, [page])
+
+    assert page.schema_support is True
+    assert page.serp_alignment == 75
+    assert "HTTPS not enforced" in page.performance_blockers
+    assert "structured schema present" in assessment.positive_signals
+    assert "entity/organization signals" in assessment.positive_signals

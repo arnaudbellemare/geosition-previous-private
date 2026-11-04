@@ -59,9 +59,19 @@ def format_audit_github(result: AuditResult) -> str:
         ("Robots.txt", _robots_score(result), CATEGORY_MAX_SCORES["robots"], result.robots.citation_bots_ok),
         ("llms.txt", _llms_score(result), CATEGORY_MAX_SCORES["llms"], result.llms.found and result.llms.has_h1),
         ("Schema JSON-LD", _schema_score(result), CATEGORY_MAX_SCORES["schema"], result.schema.has_website),
-        ("Meta Tags", _meta_score(result), CATEGORY_MAX_SCORES["meta"], result.meta.has_title and result.meta.has_description),
+        (
+            "Meta Tags",
+            _meta_score(result),
+            CATEGORY_MAX_SCORES["meta"],
+            result.meta.has_title and result.meta.has_description,
+        ),
         ("Content Quality", _content_score(result), CATEGORY_MAX_SCORES["content"], result.content.has_h1),
-        ("Signals", _signals_score(result), CATEGORY_MAX_SCORES["signals"], bool(result.signals and result.signals.has_lang)),
+        (
+            "Signals",
+            _signals_score(result),
+            CATEGORY_MAX_SCORES["signals"],
+            bool(result.signals and result.signals.has_lang),
+        ),
         (
             "AI Discovery",
             result.score_breakdown.get("ai_discovery", 0),

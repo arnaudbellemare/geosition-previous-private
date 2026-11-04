@@ -71,16 +71,12 @@ def audit_indexnow(soup, base_url: str = "", response_headers: dict | None = Non
                 "(32–128 lowercase hex chars) — verify the key file content."
             )
         if result.key_url:
-            result.recommendations.append(
-                f"Verify key file is publicly accessible: {result.key_url}"
-            )
+            result.recommendations.append(f"Verify key file is publicly accessible: {result.key_url}")
     else:
         result.recommendations.append(
-            "IndexNow not detected. Add <meta name=\"indexnow-key\" content=\"{your-key}\"> "
+            'IndexNow not detected. Add <meta name="indexnow-key" content="{your-key}"> '
             "and serve the key at /{your-key}.txt to enable instant re-indexing on Bing/Yandex."
         )
-        result.recommendations.append(
-            "Generate a key at https://www.indexnow.org/ — free, no account required."
-        )
+        result.recommendations.append("Generate a key at https://www.indexnow.org/ — free, no account required.")
 
     return result

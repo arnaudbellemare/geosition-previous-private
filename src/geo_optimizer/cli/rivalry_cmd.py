@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import cast
 
 import click
 
@@ -52,7 +53,7 @@ def _category_summary(a_breakdown: dict, b_breakdown: dict | None) -> dict:
     def gap_ratio(k: str) -> float:
         score = a_breakdown.get(k, 0)
         max_score = _CATEGORY_MAX.get(k, score) or 1
-        return (max_score - score) / max_score
+        return cast(float, (max_score - score) / max_score)
 
     weakest_key = max(_CATEGORY_ORDER, key=gap_ratio)
     weakest_val = a_breakdown.get(weakest_key, 0)
@@ -153,7 +154,7 @@ def _judge(candidates: list[dict], vertical: str = "generic") -> dict:
     geo_w, trust_w, cite_w = weights["geo"], weights["trust"], weights["citation"]
 
     def composite(c: dict) -> float:
-        return c["geo_score"] * geo_w + c["trust_score"] * trust_w + c["citability_score"] * cite_w
+        return cast(float, c["geo_score"] * geo_w + c["trust_score"] * trust_w + c["citability_score"] * cite_w)
 
     ranked = sorted(candidates, key=composite, reverse=True)
     winner = ranked[0]["name"]
@@ -214,10 +215,7 @@ def _render_terminal_report(
 
     click.echo("")
     click.echo(f"Winner: {panel['winner']}")
-    click.echo(
-        "Composite scores: "
-        + " | ".join(f"{n}={v}" for n, v in cs.items())
-    )
+    click.echo("Composite scores: " + " | ".join(f"{n}={v}" for n, v in cs.items()))
     click.echo(
         f"Weights (auto): geo={rw.get('geo', 0):.0%}  "
         f"trust={rw.get('trust', 0):.0%}  "
@@ -343,7 +341,9 @@ def rivalry(url, rival_url, sitemap, max_urls, vertical, market_locale, output_f
     resolved_vertical = (
         audit_result.vertical_profile.vertical
         if getattr(audit_result, "vertical_profile", None) and audit_result.vertical_profile.checked
-        else vertical if vertical != "auto" else "generic"
+        else vertical
+        if vertical != "auto"
+        else "generic"
     )
 
     candidates = _build_candidates(audit_result, fix_plan, rival_audit=rival_audit)
@@ -415,7 +415,9 @@ def rivalry(url, rival_url, sitemap, max_urls, vertical, market_locale, output_f
             "score": rival_audit.score if rival_audit else None,
             "band": rival_audit.band if rival_audit else None,
             "score_breakdown": rival_audit.score_breakdown if rival_audit else None,
-        } if rival_url else None,
+        }
+        if rival_url
+        else None,
         "candidates": candidates,
         "judge_panel": panel,
         "critic_notes": top_critic_notes,
@@ -436,18 +438,20 @@ def rivalry(url, rival_url, sitemap, max_urls, vertical, market_locale, output_f
             ]
             if report.get("rival_url"):
                 lines.append(f"Rival: {report['rival_url']} ({report['mode']})")
-            lines.extend([
-                f"Vertical: {report['vertical']}",
-                f"Incumbent score: {report['incumbent']['score']}/100 ({report['incumbent']['band']})",
-                (
-                    f"Trend vs previous run: {report['incumbent']['history_delta']:+d}"
-                    if report["incumbent"]["history_delta"] is not None
-                    else "Trend vs previous run: n/a"
-                ),
-                f"Business readiness: {report['incumbent']['business_readiness']}/100",
-                "",
-                "## Candidates",
-            ])
+            lines.extend(
+                [
+                    f"Vertical: {report['vertical']}",
+                    f"Incumbent score: {report['incumbent']['score']}/100 ({report['incumbent']['band']})",
+                    (
+                        f"Trend vs previous run: {report['incumbent']['history_delta']:+d}"
+                        if report["incumbent"]["history_delta"] is not None
+                        else "Trend vs previous run: n/a"
+                    ),
+                    f"Business readiness: {report['incumbent']['business_readiness']}/100",
+                    "",
+                    "## Candidates",
+                ]
+            )
             rw = panel.get("readiness_weights", {})
             cs = panel.get("composite_scores", {})
             summary = panel.get("category_summary", {})
@@ -458,15 +462,16 @@ def rivalry(url, rival_url, sitemap, max_urls, vertical, market_locale, output_f
                     f"Citability {c['citability_score']}, Trust {c['trust_score']}"
                 )
 
-            lines.extend([
-                "",
-                "## Standing",
-                f"- Winner: **{panel['winner']}** "
-                f"(composite: {' | '.join(f'{n}={v}' for n, v in cs.items())})",
-                f"- Weights (auto-derived): geo={rw.get('geo', 0):.0%}  "
-                f"trust={rw.get('trust', 0):.0%}  "
-                f"citation={rw.get('citation', 0):.0%}",
-            ])
+            lines.extend(
+                [
+                    "",
+                    "## Standing",
+                    f"- Winner: **{panel['winner']}** (composite: {' | '.join(f'{n}={v}' for n, v in cs.items())})",
+                    f"- Weights (auto-derived): geo={rw.get('geo', 0):.0%}  "
+                    f"trust={rw.get('trust', 0):.0%}  "
+                    f"citation={rw.get('citation', 0):.0%}",
+                ]
+            )
             if summary:
                 if "leads" in summary:
                     lines.append(

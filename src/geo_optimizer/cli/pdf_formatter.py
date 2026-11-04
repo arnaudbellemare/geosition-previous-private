@@ -18,9 +18,7 @@ def format_audit_pdf(result: AuditResult) -> bytes:
     try:
         from weasyprint import HTML
     except ImportError as exc:
-        raise ImportError(
-            "PDF generation requires weasyprint. Install with: pip install geosition[pdf]"
-        ) from exc
+        raise ImportError("PDF generation requires weasyprint. Install with: pip install geosition[pdf]") from exc
 
     # Generate self-contained HTML and convert to PDF
     html_content = format_audit_html(result)

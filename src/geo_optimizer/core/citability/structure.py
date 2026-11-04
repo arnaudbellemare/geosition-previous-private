@@ -101,6 +101,7 @@ _SOCIAL_PROOF_RE = re.compile(
 
 _INDEXABLE_RE = re.compile(r"\b(?:noindex|nofollow)\b", re.IGNORECASE)
 
+
 def _has_product_price_schema(items: list[dict]) -> bool:
     """Detect Product schema with offer pricing."""
     for item in items:
@@ -671,7 +672,9 @@ def detect_ai_search_content_brief(soup, clean_text: str | None = None) -> Metho
                 snippet_sections += 1
         elif _SNIPPET_DEF_RE.search(first_150):
             snippet_sections += 1
-        if re.search(r"\b(?:vs\.?|versus|compare|comparison|alternatives?|pros?\s+(?:and|&)\s+cons?)\b", heading_text, re.I):
+        if re.search(
+            r"\b(?:vs\.?|versus|compare|comparison|alternatives?|pros?\s+(?:and|&)\s+cons?)\b", heading_text, re.I
+        ):
             comparison_headings += 1
 
     quotable_paragraphs = 0
@@ -711,7 +714,7 @@ def detect_ai_search_content_brief(soup, clean_text: str | None = None) -> Metho
             "with",
             "your",
         }
-        counts = {}
+        counts: dict[str, int] = {}
         for word in words:
             if len(word) < 4 or word in stop_words:
                 continue
@@ -726,7 +729,9 @@ def detect_ai_search_content_brief(soup, clean_text: str | None = None) -> Metho
     current_year_reference = bool(re.search(rf"\b{current_year}\b", body_text))
     comparison_text = bool(
         comparison_headings
-        or re.search(r"\b(?:vs\.?|versus|compare|comparison|alternatives?|pros?\s+(?:and|&)\s+cons?)\b", body_text, re.I)
+        or re.search(
+            r"\b(?:vs\.?|versus|compare|comparison|alternatives?|pros?\s+(?:and|&)\s+cons?)\b", body_text, re.I
+        )
     )
     value_proposition = bool(_VALUE_RE.search(body_text))
     social_proof_schema = _has_rating_schema(jsonld_items)
@@ -762,7 +767,10 @@ def detect_ai_search_content_brief(soup, clean_text: str | None = None) -> Metho
     static_gatekeepers_pass = checks["price_or_product_detail"] and checks["fresh_or_temporally_current"]
     readiness = (
         "pass"
-        if passed >= 10 and static_gatekeepers_pass and checks["no_keyword_stuffing"] and checks["retrievable_and_indexable"]
+        if passed >= 10
+        and static_gatekeepers_pass
+        and checks["no_keyword_stuffing"]
+        and checks["retrievable_and_indexable"]
         else "fail"
     )
     full_readiness = "manual_review" if readiness == "pass" else "fail"
@@ -940,7 +948,9 @@ def resolve_ai_search_content_brief_context(
 
     if not source_cited:
         readiness = "retrieval_gap"
-        next_step = "Focus on retrieval: improve traditional SEO, ranking, and crawl/indexability before content-factor tuning."
+        next_step = (
+            "Focus on retrieval: improve traditional SEO, ranking, and crawl/indexability before content-factor tuning."
+        )
     elif top_recommendation and topic_match is not False:
         readiness = "top_recommendation"
         next_step = "High GEO visibility reached; re-test periodically and track factor deltas."

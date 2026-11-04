@@ -68,6 +68,7 @@ class _MissingMCP:
     def run(self, *args, **kwargs):
         raise RuntimeError("mcp SDK is not installed")
 
+
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP("geo-optimizer") if FastMCP is not None else _MissingMCP()

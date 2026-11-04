@@ -3,6 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TypedDict
+
+
+class IndexTrendPoint(TypedDict):
+    date: str
+    events: int
+    cited: int
+    top: int
+    value_units: float
 
 
 @dataclass
@@ -191,7 +200,7 @@ class IndexTelemetrySummary:
     top_pages: dict[str, int] = field(default_factory=dict)
     top_cited_pages: dict[str, int] = field(default_factory=dict)
     missed_queries: dict[str, int] = field(default_factory=dict)
-    trend_points: list[dict[str, object]] = field(default_factory=list)
+    trend_points: list[IndexTrendPoint] = field(default_factory=list)
     action_plan: dict[str, object] = field(default_factory=dict)
     recent_events: list[AgentUsageEvent] = field(default_factory=list)
 

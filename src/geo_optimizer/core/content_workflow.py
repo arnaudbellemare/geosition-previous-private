@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from pathlib import Path
+from typing import cast
 
 from bs4 import BeautifulSoup
 
@@ -157,7 +158,7 @@ def _extract_target_keywords(text: str, words: list[str], targets: list[str]) ->
 def _build_recommendations(result: ContentWorkflowResult) -> list[str]:
     recs: list[str] = []
     stuffing_details = result.keyword_stuffing.details or {}
-    suspicious = stuffing_details.get("suspicious_keywords") or {}
+    suspicious = cast(dict[str, float], stuffing_details.get("suspicious_keywords") or {})
     if suspicious:
         top = ", ".join(f"{k} ({v}%)" for k, v in list(suspicious.items())[:3])
         recs.append(f"Reduce repeated terms and diversify lexical variants: {top}.")
@@ -182,4 +183,3 @@ def _build_recommendations(result: ContentWorkflowResult) -> list[str]:
     if not recs:
         recs.append("Content signals are solid. Keep monitoring drift monthly.")
     return recs
-

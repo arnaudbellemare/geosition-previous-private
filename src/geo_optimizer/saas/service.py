@@ -8,11 +8,13 @@ import json
 import os
 import re
 import smtplib
+from collections.abc import Mapping
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from html import escape
 from pathlib import Path
+from typing import SupportsFloat, SupportsIndex, TypedDict, Union, cast
 from urllib.parse import urlparse
 
 import requests
@@ -34,15 +36,23 @@ from geo_optimizer.saas.domain_verify import (
     verify_domain,
 )
 from geo_optimizer.saas.models import AgencyLoopState, AgencyLoopStep, IndexTelemetrySummary, PlatformDashboard
+from geo_optimizer.saas.store import _IntInput
 from geo_optimizer.saas.weekly_evidence import build_weekly_evidence_report, metric_objects
 from geo_optimizer.utils.validators import url_belongs_to_domain
 
 _DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_FloatInput = Union[str, bytes, bytearray, SupportsFloat, SupportsIndex]
+
+
+class _ProviderReadiness(TypedDict):
+    available_providers: list[str]
+    missing: list[str]
+    ready: bool
 
 
 def _score_value(value: object) -> float:
     try:
-        return float(value or 0)
+        return float(cast(_FloatInput, value or 0))
     except (TypeError, ValueError):
         return 0.0
 
@@ -105,9 +115,13 @@ class PlatformService:
             payload["message"] = "Password reset email is not configured yet. Contact support."
         else:
             payload["delivery"] = (
-                "plunk" if plunk_enabled else "webhook" if webhook_enabled else "email" if smtp_enabled else (
-                    "development_link" if development_links_enabled else "email_unconfigured"
-                )
+                "plunk"
+                if plunk_enabled
+                else "webhook"
+                if webhook_enabled
+                else "email"
+                if smtp_enabled
+                else ("development_link" if development_links_enabled else "email_unconfigured")
             )
         return payload
 
@@ -126,8 +140,7 @@ class PlatformService:
     @staticmethod
     def _plunk_enabled() -> bool:
         return bool(
-            os.environ.get("GEOSITION_PLUNK_API_KEY", "").strip()
-            or os.environ.get("PLUNK_API_KEY", "").strip()
+            os.environ.get("GEOSITION_PLUNK_API_KEY", "").strip() or os.environ.get("PLUNK_API_KEY", "").strip()
         )
 
     @staticmethod
@@ -281,7 +294,7 @@ class PlatformService:
                 "tables": [],
                 "error": "Platform store does not expose storage health checks.",
             }
-        return checker()
+        return cast(dict[str, object], checker())
 
     def production_health_check(self) -> dict[str, object]:
         """Return deploy-time platform readiness for protected smoke checks."""
@@ -350,12 +363,15 @@ class PlatformService:
         storage: dict[str, object],
         reset_delivery: dict[str, object],
         worker: dict[str, object],
-        providers: dict[str, object],
+        providers: Mapping[str, object],
         supabase: dict[str, object],
     ) -> list[str]:
         actions = []
         if not storage.get("ok"):
-            migrations = ", ".join(str(item) for item in storage.get("missing_migrations", [])) or "platform migrations"
+            migrations = (
+                ", ".join(str(item) for item in cast(list[str], storage.get("missing_migrations", [])))
+                or "platform migrations"
+            )
             actions.append(f"Apply missing Supabase/platform storage migrations: {migrations}.")
         if supabase.get("forced_backend") == "supabase" and not supabase.get("service_role_configured"):
             actions.append("Set SUPABASE_SERVICE_ROLE_KEY for durable platform writes.")
@@ -364,7 +380,9 @@ class PlatformService:
         if not worker.get("configured"):
             actions.append("Set GEOSITION_WORKER_TOKEN so hosted page audits and collection workers can run.")
         if not providers.get("ready"):
-            missing = ", ".join(str(item) for item in providers.get("missing", [])) or "provider credentials"
+            missing = (
+                ", ".join(str(item) for item in cast(list[str], providers.get("missing", []))) or "provider credentials"
+            )
             actions.append(f"Set hosted collection provider credentials: {missing}.")
         return actions
 
@@ -422,14 +440,18 @@ class PlatformService:
             current_step = "verify"
             next_action = "Verify domain"
             next_target = "verify"
-            summary = "Add DNS TXT or HTTPS file verification to unlock audits, benchmarks, reports, and value tracking."
+            summary = (
+                "Add DNS TXT or HTTPS file verification to unlock audits, benchmarks, reports, and value tracking."
+            )
             proof_focus = "Ownership proof is the gate before GEOSITION can store client evidence."
         elif not has_pages:
             current_step = "pages"
             next_action = "Run page audit"
             next_target = "pages"
             summary = f"{domain_label} is verified. Start by auditing sitemap URLs and page-level GEO/SEO/CRO issues."
-            proof_focus = "Creates the baseline by URL: score, title/meta/schema issues, crawler access, and recommendations."
+            proof_focus = (
+                "Creates the baseline by URL: score, title/meta/schema issues, crawler access, and recommendations."
+            )
         elif not has_benchmark:
             current_step = "benchmark"
             next_action = "Run benchmark"
@@ -440,20 +462,28 @@ class PlatformService:
             current_step = "skill"
             next_action = "Copy Skill Files"
             next_target = "skill"
-            summary = "Page and prompt baselines exist. Hand the right GEOSITION context to the AI tool that will make fixes."
+            summary = (
+                "Page and prompt baselines exist. Hand the right GEOSITION context to the AI tool that will make fixes."
+            )
             proof_focus = "Skill Files connect audit findings to concrete code/content fixes, then the same URLs and prompts can be re-run."
         elif not has_index_evidence:
             current_step = "report"
             next_action = "Record AI visibility evidence"
             next_target = "report"
-            summary = "Weekly proof exists. Add Index evidence or hosted collection so reports include citation movement."
-            proof_focus = "Completes the agency proof loop with citation/share movement, not only technical audit scores."
+            summary = (
+                "Weekly proof exists. Add Index evidence or hosted collection so reports include citation movement."
+            )
+            proof_focus = (
+                "Completes the agency proof loop with citation/share movement, not only technical audit scores."
+            )
         else:
             current_step = "report"
             next_action = "Re-run weekly proof"
             next_target = "report"
             summary = "The agency loop is active. Keep the same URLs and prompts on a weekly cadence to prove movement."
-            proof_focus = "Shows before/after deltas by URL, prompt, crawler access, citation share, and benchmark score."
+            proof_focus = (
+                "Shows before/after deltas by URL, prompt, crawler access, citation share, and benchmark score."
+            )
 
         raw_steps = [
             (
@@ -552,7 +582,7 @@ class PlatformService:
         if not domain:
             return []
         try:
-            return self.store.list_page_audits(org_id, domain=domain, limit=50)
+            return cast(list, self.store.list_page_audits(org_id, domain=domain, limit=50))
         except RuntimeError:
             return []
 
@@ -561,14 +591,14 @@ class PlatformService:
         if not domain:
             return []
         try:
-            return self.store.list_weekly_evidence_runs(org_id, domain=domain)
+            return cast(list, self.store.list_weekly_evidence_runs(org_id, domain=domain))
         except RuntimeError:
             return []
 
     def _dashboard_index_summary(self, org_id: int, *, domain: str) -> IndexTelemetrySummary:
         """Best-effort Index metrics for dashboard rendering during staged migrations."""
         try:
-            return self.store.index_summary(org_id, domain=domain)
+            return cast(IndexTelemetrySummary, self.store.index_summary(org_id, domain=domain))
         except RuntimeError:
             return IndexTelemetrySummary(domain=domain)
 
@@ -580,7 +610,10 @@ class PlatformService:
         if not normalized:
             raise ValueError("Add and verify a domain before viewing weekly reports.")
         self._require_verified(org.org_id, normalized)
-        return [asdict(report) for report in self.store.list_weekly_evidence_runs(org.org_id, domain=normalized, limit=limit)]
+        return [
+            asdict(report)
+            for report in self.store.list_weekly_evidence_runs(org.org_id, domain=normalized, limit=limit)
+        ]
 
     def latest_weekly_report(self, token: str, *, domain: str = "") -> dict | None:
         """Return the latest weekly evidence report for a verified domain."""
@@ -972,7 +1005,7 @@ class PlatformService:
             return {"status": "idle", "reason": "no_queued_sitemap_audit_run", "run": {}}
         payload = self._queued_sitemap_payload(claimed.result_summary)
         sitemap = str(payload.get("sitemap_url") or "").strip()
-        max_urls = max(1, min(int(payload.get("max_urls") or 10), 25))
+        max_urls = max(1, min(int(cast(_IntInput, payload.get("max_urls") or 10)), 25))
         try:
             return self._execute_sitemap_audit_run(
                 org_id=claimed.org_id,
@@ -1896,8 +1929,8 @@ class PlatformService:
         domains = self.store.list_domains(org_id)
         for record in domains:
             if record.status == "verified":
-                return record.domain
-        return domains[0].domain if domains else ""
+                return cast(str, record.domain)
+        return cast(str, domains[0].domain) if domains else ""
 
     def _record_benchmark_telemetry(
         self,
@@ -2026,7 +2059,7 @@ class PlatformService:
         if value in (None, ""):
             return None
         try:
-            parsed = int(value)
+            parsed = int(cast(_IntInput, value))
         except (TypeError, ValueError):
             return None
         return parsed if parsed > 0 else None
@@ -2044,7 +2077,7 @@ class PlatformService:
     @staticmethod
     def _clamp_float(value: object, minimum: float, maximum: float) -> float:
         try:
-            parsed = float(value)
+            parsed = float(cast(_FloatInput, value))
         except (TypeError, ValueError):
             parsed = maximum
         return max(minimum, min(maximum, parsed))
@@ -2097,7 +2130,7 @@ class PlatformService:
         return [f"unsupported provider: {provider}"]
 
     @classmethod
-    def _collection_provider_readiness(cls, providers: list[str] | None = None) -> dict[str, object]:
+    def _collection_provider_readiness(cls, providers: list[str] | None = None) -> _ProviderReadiness:
         selected = providers or cls._available_collection_providers()
         available = []
         missing = []

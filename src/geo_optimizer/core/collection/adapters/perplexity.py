@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import cast
 
 import requests
 
@@ -44,7 +45,7 @@ class PerplexityApiAdapter:
             timeout=self.timeout,
         )
         response.raise_for_status()
-        return response.json()
+        return cast(dict, response.json())
 
     def _from_raw(self, raw: dict, request: CollectionRequest) -> CollectedAnswer:
         choice = (raw.get("choices") or [{}])[0]

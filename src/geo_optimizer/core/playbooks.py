@@ -95,4 +95,3 @@ def list_playbooks() -> list[Playbook]:
 def get_playbook(name: str) -> Playbook | None:
     """Return a playbook by name (exact key)."""
     return _PLAYBOOKS.get(name.strip().lower())
-

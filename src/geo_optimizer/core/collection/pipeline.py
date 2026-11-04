@@ -25,7 +25,7 @@ def load_prompt_specs(path: Path) -> list[PromptSpec]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     items = payload.get("prompts", payload) if isinstance(payload, dict) else payload
     if not isinstance(items, list):
-        raise ValueError("Prompts file must contain a list or {\"prompts\": [...]}")
+        raise ValueError('Prompts file must contain a list or {"prompts": [...]}')
     specs: list[PromptSpec] = []
     for index, item in enumerate(items):
         query = str(item.get("query_text", item.get("prompt", ""))).strip()
@@ -144,9 +144,7 @@ def normalize_raw_directory(
             answers.append(from_brightdata_scrape(raw))
         elif raw.get("choices"):
             # OpenAI-style — minimal fallback
-            text = (
-                ((raw.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-            )
+            text = ((raw.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
             answers.append(
                 CollectedAnswer(
                     query_text=str(raw.get("query_text", "")),

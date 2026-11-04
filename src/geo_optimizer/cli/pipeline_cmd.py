@@ -124,11 +124,11 @@ def pipeline_cmd(mode: str, url: str | None, repo_path: str | None, keyword: str
                     "=" * 64,
                     f"URL: {url}",
                     f"Keyword: {payload['keyword']}",
-                    f"Competitors analyzed: {len(payload['competitors'])}",
+                    f"Competitors analyzed: {len(serp.competitors[:10])}",
                     f"SERP crowdedness: {payload['crowdedness_score']}/100 ({payload['crowdedness_label']})",
                     f"Word-count gap: {payload['word_count_gap']}",
                     "Top requirements:",
-                    *[f"  - {item}" for item in payload["page1_requirements"][:6]],
+                    *[f"  - {item}" for item in serp.page1_requirements[:6]],
                 ]
             )
         )
