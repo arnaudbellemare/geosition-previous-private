@@ -123,12 +123,12 @@ GEOSITION_BASE_URL=https://geositionai.com npm run test:dashboard
 Set `GEOSITION_PLAYWRIGHT_VERIFIED_EMAIL`, `GEOSITION_PLAYWRIGHT_VERIFIED_PASSWORD`, and
 `GEOSITION_PLAYWRIGHT_VERIFIED_DOMAIN` to enable the unlocked-dashboard portion of the Playwright test.
 
-## Gestion Velora example
+## Fictional demo
 
-See **`examples/gestionvelora/README.md`** — workspace `info@gestionvelora.com`, site `www.gestionvelora.com`.
+See **`examples/demo/README.md`** for fictional benchmark prompts and answers.
 
 ```bash
-python scripts/seed-gestionvelora-platform.py --skip-verify --import-prompts
+geosition demo
 ```
 
 ## Run locally

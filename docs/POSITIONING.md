@@ -44,8 +44,6 @@ GEOSITION Platform is the **open, self-hostable** stack for the GEOSITION CLI, A
 
 Commercial settlement layers (automatic micropayments, agent network distribution) are **optional extensions** on top of measured citation contribution.
 
-## Gestion Velora reference customer
+## Demo examples
 
-- Email: `info@gestionvelora.com`
-- Site: `www.gestionvelora.com`
-- Examples: `examples/gestionvelora/`
+The fictional demo workspace and benchmark fixtures are in `examples/demo/`.

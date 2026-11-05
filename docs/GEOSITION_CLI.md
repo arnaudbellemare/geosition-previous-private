@@ -50,7 +50,7 @@ The planned-after score comes from the existing fixer estimate. A live post-depl
 
 ## Seeded Demo
 
-`geosition demo` installs a complete demo workspace for `gestionvelora.com`:
+`geosition demo` installs a fictional demo workspace for `example.com`:
 
 - benchmark prompts
 - seeded AI answer snapshots

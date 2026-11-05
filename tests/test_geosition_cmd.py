@@ -10,6 +10,22 @@ from click.testing import CliRunner
 from geo_optimizer.cli.geosition_cmd import geosition
 
 
+def test_geosition_demo_uses_fictional_workspace(tmp_path, monkeypatch):
+    """The bundled demo runs locally without exposing a real customer's data."""
+    monkeypatch.setenv("GEOSITION_HOME", str(tmp_path / "home"))
+
+    result = CliRunner().invoke(geosition, ["demo", "--output-dir", str(tmp_path / "runs")])
+
+    assert result.exit_code == 0, result.output
+    demo_dir = tmp_path / "demo" / "example.com"
+    workspace = json.loads((demo_dir / "workspace.json").read_text(encoding="utf-8"))
+    answers = json.loads((demo_dir / "benchmark-answers.json").read_text(encoding="utf-8"))
+    assert workspace["domain"] == "example.com"
+    assert answers["target_domain"] == "example.com"
+    assert (demo_dir / "benchmark-run.json").exists()
+    assert (demo_dir / "ai-citation-report.html").exists()
+
+
 def test_geosition_init_creates_local_config(tmp_path, monkeypatch):
     """`geosition init` prepares the local app home and next-step config."""
     monkeypatch.setenv("GEOSITION_HOME", str(tmp_path / "home"))

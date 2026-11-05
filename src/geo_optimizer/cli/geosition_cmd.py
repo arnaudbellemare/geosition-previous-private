@@ -34,7 +34,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8001
 DEFAULT_PLATFORM_PATH = "/platform"
 DEFAULT_PACKAGE_SOURCE = "geosition[web]"
-DEMO_DOMAIN = "gestionvelora.com"
+DEMO_DOMAIN = "example.com"
 
 
 def _geosition_home() -> Path:
@@ -318,11 +318,11 @@ def _render_citation_report_html(payload: Dict[str, Any]) -> str:
 
 
 def _examples_dir() -> Path:
-    return Path(__file__).resolve().parents[3] / "examples" / "gestionvelora"
+    return Path(__file__).resolve().parents[3] / "examples" / "demo"
 
 
 def _starter_competitors() -> list[str]:
-    return ["condo-expert.ca", "regiesqc.com", "reddit.com"]
+    return ["rival-one.example", "rival-two.example"]
 
 
 def _citation_report_payload(
@@ -890,7 +890,7 @@ def demo(output_dir: Optional[str]) -> None:
         workspace_path,
         {
             "domain": DEMO_DOMAIN,
-            "work_email": "ops@gestionvelora.com",
+            "work_email": "owner@example.com",
             "verified": True,
             "competitors": competitors,
             "benchmark_artifact": str(benchmark_path),
